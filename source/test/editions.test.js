@@ -8,17 +8,18 @@ let n = 0;
 const ok = (name, fn) => { fn(); n++; };
 
 ok('three editions, 10 powers each, 2 per colour, unique ids', () => {
-  assert.deepStrictEqual(SW.EDITION_LIST.map(e => e.id), ['spiderman', 'groot', 'boba']);
+  assert.strictEqual(SW.EDITION_LIST.length, 11);
+  assert.deepStrictEqual(SW.EDITION_LIST.slice(0, 3).map(e => e.id), ['spiderman', 'groot', 'boba']);
   const seen = new Set();
   SW.EDITION_LIST.forEach(e => {
     assert.strictEqual(e.powers.length, 10, e.id);
     SW.COLORS.forEach(c => assert.strictEqual(e.powers.filter(p => p.color === c).length, 2, e.id + ' ' + c));
     e.powers.forEach(p => { assert.ok(!seen.has(p.id), 'dup id ' + p.id); seen.add(p.id); assert.ok(p.name && p.text && p.kind); });
   });
-  assert.strictEqual(SW.ALL_POWERS.length, 30);
+  assert.strictEqual(SW.ALL_POWERS.length, 110);
 });
 ok('newGame deals the chosen edition’s powers', () => {
-  ['spiderman', 'groot', 'boba'].forEach(id => {
+  SW.EDITION_LIST.map(e => e.id).forEach(id => {
     const st = SW.newGame({ players: [{ name: 'a' }, { name: 'b' }], edition: id, seed: 3 });
     const ids = st.powerPile.concat([st.center]).map(p => p.id).sort();
     assert.deepStrictEqual(ids, SW.EDITIONS[id].powers.map(p => p.id).sort());

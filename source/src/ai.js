@@ -45,14 +45,24 @@
   /* How many of the three cards a Power's special scoring combo do these cards already cover? (0-3) */
   function modeProgress(mode, all) {
     switch (mode.type) {
-      case 'color3': return Math.min(3, all.filter(c => c.color === mode.color).length);
+      case 'color3': {
+        const cols = Array.isArray(mode.color) ? mode.color : [mode.color];
+        return Math.min(3, Math.max(...cols.map(col => all.filter(c => c.color === col).length)));
+      }
+      case 'any': return Math.min(3, all.length);
+      case 'numrun': {
+        let best = Math.min(1, all.length);
+        const ns = new Set(all.map(c => c.num));
+        for (let n = 1; n <= 7; n++) best = Math.max(best, [n, n + 1, n + 2].filter(x => ns.has(x)).length);
+        return best;
+      }
       case 'nums': return new Set(all.filter(c => mode.nums.includes(c.num)).map(c => c.num)).size;
       case 'colors': return new Set(all.filter(c => mode.colors.includes(c.color)).map(c => c.color)).size;
       case 'sum': {
         let best = all.length ? 1 : 0;
         for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-          const need = mode.total - all[i].num - all[j].num;
-          if (need >= 1 && need <= 9) best = 2;
+          const need = (mode.total != null ? mode.total : mode.min) - all[i].num - all[j].num;
+          if (mode.total != null ? (need >= 1 && need <= 9) : need <= 9) best = 2;
         }
         return best;
       }
@@ -224,7 +234,7 @@
             if (v >= 5000) options.push({ kind: 'power', id: pw.id, val: v });
           } else if (pw.kind === 'swap') {
             const tmpState = { ...state, players: state.players.map(pl => (pl === p ? { ...pl, tableau: newTab } : pl)) };
-            for (const pr of swapPairs(tmpState, me)) {
+            for (const pr of swapPairs(tmpState, me, pw)) {
               const mine = newTab.find(c => c.id === pr.mine);
               const theirs = state.players[pr.other].tableau.find(c => c.id === pr.theirs);
               const tab2 = newTab.map(c => (c === mine ? theirs : c));
@@ -238,13 +248,22 @@
               }
               if (v > baseVal + 0.5) options.push({ kind: 'swap', id: pw.id, pair: pr, val: v });
             }
-          } else if (pw.kind === 'discardplay') {
+          } else if (pw.kind === 'discardplay' || pw.kind === 'flipplay') {
             for (const d of state.discard) {
               const v = valueOutcome(state, me, newTab.concat([d]), newHand, null, held, ctx);
               if (v < 5000 && !skill.risky) continue;
               if (v > baseVal + 0.5) options.push({ kind: 'pick', id: pw.id, pick: d.id, val: v });
             }
-          } else if (pw.kind === 'extra') {
+          } else if (pw.kind === 'give2') {
+            if (newTab.length >= 5) {
+              const v = valueOutcome(state, me, newTab, newHand, { kind: 'score', mode: { type: 'any' } }, held, ctx);
+              if (v >= 5000) options.push({ kind: 'power', id: pw.id, val: v });
+            }
+          } else if (pw.kind === 'bigstrip' && skill.disrupt) {
+            let ev = 0;
+            state.players.forEach((o, oi) => { if (oi !== me && o.tableau.length) ev += 0.25 * oppThreat(state, oi, ctx.uc, ctx.total); });
+            if (ev > 3) options.push({ kind: 'strip', id: pw.id, val: baseVal + 0.6 * ev });
+          } else if (pw.kind === 'extra' || pw.kind === 'dropextra' || pw.kind === 'giveextra') {
             // draw and play an extra card: best play from the cards we hold, plus (hard) a look at what the draw might be
             const bestPlay = (tab0, hand0) => {
               let bv = -1e9;
@@ -259,7 +278,7 @@
                 v = sample.reduce((t, d) => t + bestPlay(newTab, newHand.concat([d])), 0) / sample.length;
               }
             }
-            options.push({ kind: 'extra', id: pw.id, val: v });
+            options.push({ kind: 'extra', id: pw.id, val: v - (pw.kind === 'extra' ? 0 : 10) });
           } else if (pw.kind === 'strip' && skill.disrupt) {
             const ev = stripGain(state, me, pw, ctx);
             if (ev > 3) options.push({ kind: 'strip', id: pw.id, val: baseVal + 0.6 * ev });
@@ -302,6 +321,14 @@
       choosePassCard: (s, i, allowed) => pick(allowed || s.players[i].hand, rng).id,
       chooseStrip: (s, i, ids) => pick(ids, rng),
       chooseExtraPlay: (s, i) => pick(s.players[i].hand, rng).id,
+      chooseTarget: (s, i, t) => pick(t, rng),
+      chooseOwnDiscard: (s, i, ids) => pick(ids, rng),
+      chooseGive: (s, i, req) => {
+        const src = (req.zone === 'hand' ? s.players[i].hand : s.players[i].tableau).slice();
+        const out = [];
+        while (out.length < req.count && src.length) out.push({ id: src.splice(Math.floor(rng() * src.length), 1)[0].id, to: pick(req.targets, rng) });
+        return out;
+      },
       chooseTriple: (s, i, triples) => Math.floor(rng() * triples.length),
       chooseDiscards: (s, i, n) => {
         const t = s.players[i].tableau.slice();
@@ -383,6 +410,41 @@
       }
       return best.id;
     };
+    a.chooseOwnDiscard = (s, i, ids) => {
+      const p = s.players[i], ctx = ctxFor(s, i);
+      let best = null;
+      for (const id of ids) {
+        const v = evalTab(s, i, p.tableau.filter(c => c.id !== id), p.hand, ctx, true);
+        if (!best || v > best.v) best = { v, id };
+      }
+      return best.id;
+    };
+    a.chooseTarget = (s, i, t) => {
+      // strongest opponent by board
+      let best = null;
+      const { uc, total } = buildCounts(s, i, skill.counting);
+      for (const k of t) { const v = oppThreat(s, k, uc, total) + s.players[k].hand.length; if (!best || v > best.v) best = { v, k }; }
+      return best.k;
+    };
+    a.chooseGive = (s, i, req) => {
+      const p = s.players[i], ctx = ctxFor(s, i);
+      const { uc, total } = buildCounts(s, i, skill.counting);
+      const weakest = req.targets.slice().sort((x, y) => oppThreat(s, x, uc, total) - oppThreat(s, y, uc, total))[0];
+      const pool = (req.zone === 'hand' ? p.hand : p.tableau).slice();
+      const out = [];
+      while (out.length < req.count && pool.length) {
+        let best = null;
+        for (const c of pool) {
+          const tab = req.zone === 'hand' ? p.tableau : p.tableau.filter(x => x !== c && !out.some(o => o.id === x.id));
+          const hand = req.zone === 'hand' ? p.hand.filter(x => x !== c && !out.some(o => o.id === x.id)) : p.hand;
+          const v = evalTab(s, i, tab, hand, ctx, true);
+          if (!best || v > best.v) best = { v, c };
+        }
+        pool.splice(pool.indexOf(best.c), 1);
+        out.push({ id: best.c.id, to: weakest });
+      }
+      return out;
+    };
     a.chooseExtraPlay = (s, i) => {
       const p = s.players[i], ctx = ctxFor(s, i);
       let best = null;
@@ -439,7 +501,7 @@
     const a = {};
     a.choosePlay = (s, i) => { mood = roll(); return styles[mood].choosePlay(s, i); };
     ['choosePower', 'chooseColor', 'chooseNumber', 'chooseSwap', 'chooseDiscardPick',
-     'choosePassCard', 'chooseTriple', 'chooseDiscards', 'chooseStrip', 'chooseExtraPlay'].forEach(m => {
+     'choosePassCard', 'chooseTriple', 'chooseDiscards', 'chooseStrip', 'chooseExtraPlay', 'chooseGive', 'chooseTarget', 'chooseOwnDiscard'].forEach(m => {
       a[m] = (...args) => styles[mood][m](...args);
     });
     a.mood = () => mood;
@@ -454,7 +516,7 @@
     const a = {};
     a.choosePlay = (s, i) => { cur = rng() < smartProb ? smart : rand; return cur.choosePlay(s, i); };
     ['choosePower', 'chooseColor', 'chooseNumber', 'chooseSwap', 'chooseDiscardPick',
-     'choosePassCard', 'chooseTriple', 'chooseDiscards', 'chooseStrip', 'chooseExtraPlay'].forEach(m => {
+     'choosePassCard', 'chooseTriple', 'chooseDiscards', 'chooseStrip', 'chooseExtraPlay', 'chooseGive', 'chooseTarget', 'chooseOwnDiscard'].forEach(m => {
       a[m] = (...args) => cur[m](...args);
     });
     return a;

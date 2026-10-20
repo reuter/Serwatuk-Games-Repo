@@ -66,5 +66,49 @@ with sync_playwright() as p:
     hand = page.evaluate("window.SWUI.U.state.players[0].hand.map(c=>c.id).sort()")
     print('C hand:', hand); assert hand == ['green2', 'green7', 'red9'], hand
     b.close()
+
+    # D. Big Giveaway: human gives two cards in play to chosen players
+    b, page = fresh(p, 'peppermint', 3)
+    page.evaluate("""() => { const S=window.SW, U=window.SWUI.U, st=U.state, me=st.players[0];
+      me.tableau=[S.CARD_BY_ID.red1, S.CARD_BY_ID.green5, S.CARD_BY_ID.yellow9, S.CARD_BY_ID.purple4];
+      window.__p = S.applyPower(st, 0, S.POWER_BY_ID.pl_giveaway, U.agents, {event: async()=>{}}); }""")
+    page.wait_for_function("window.SWUI.U.ask && window.SWUI.U.ask.text.indexOf('give away')>=0")
+    page.locator('[data-card="red1"].selectable').first.click(); page.click('.promptbar [data-btn="ok"]')
+    page.wait_for_selector('#overlay .popt'); page.click('#overlay [data-res="1"]')
+    page.wait_for_function("window.SWUI.U.ask && window.SWUI.U.ask.text.indexOf('2 of 2')>=0")
+    page.locator('[data-card="purple4"].selectable').first.click(); page.click('.promptbar [data-btn="ok"]')
+    page.wait_for_selector('#overlay .popt'); page.click('#overlay [data-res="2"]')
+    page.evaluate("window.__p")
+    r = page.evaluate("[window.SWUI.U.state.players.map(p=>p.tableau.map(c=>c.id).sort())]")[0]
+    print('D tableaus:', r); assert r[1].count('red1') == 1 and r[2].count('purple4') == 1 and 'red1' not in r[0], r
+    b.close()
+
+    # E. Mind Reader: human picks the player to guess about
+    b, page = fresh(p, 'starwars', 3)
+    page.evaluate("""() => { const S=window.SW, U=window.SWUI.U, st=U.state;
+      st.players[1].hand=[S.CARD_BY_ID.red7]; st.players[2].hand=[S.CARD_BY_ID.blue3];
+      window.__p = S.applyPower(st, 0, S.POWER_BY_ID.sw_peekcolor, U.agents, {event: async()=>{}}); }""")
+    page.wait_for_selector('#overlay .popt'); page.click('#overlay [data-res="1"]')
+    page.wait_for_selector('#overlay .colorgrid'); page.click('#overlay [data-res="red"]')
+    page.evaluate("window.__p")
+    t = page.evaluate("window.SWUI.U.state.players[0].tableau.map(c=>c.id)")
+    print('E tableau:', t); assert 'red7' in t, t
+    b.close()
+
+    # F. Trim and Draw: human chooses which of the 3 / 8 to discard
+    b, page = fresh(p, 'spongebob')
+    page.evaluate("""() => { const S=window.SW, U=window.SWUI.U, st=U.state, me=st.players[0];
+      me.tableau=[S.CARD_BY_ID.green3, S.CARD_BY_ID.blue8]; me.hand=[S.CARD_BY_ID.red7];
+      st.deck=[S.CARD_BY_ID.yellow4, S.CARD_BY_ID.red9];
+      window.__p = S.applyPower(st, 0, S.POWER_BY_ID.sb_38, U.agents, {event: async()=>{}}); }""")
+    page.wait_for_function("window.SWUI.U.ask && window.SWUI.U.ask.text.indexOf('discard one')>=0")
+    assert sorted(page.evaluate("window.SWUI.U.ask.ids")) == ['blue8', 'green3']
+    page.locator('[data-card="blue8"].selectable').first.click(); page.click('.promptbar [data-btn="ok"]')
+    page.wait_for_function("window.SWUI.U.ask && window.SWUI.U.ask.text.indexOf('extra card')>=0")
+    page.locator('[data-card="red7"].selectable').first.click(); page.click('.promptbar [data-btn="ok"]')
+    page.evaluate("window.__p")
+    t = page.evaluate("window.SWUI.U.state.players[0].tableau.map(c=>c.id).sort()")
+    print('F tableau:', t); assert 'blue8' not in t and 'red7' in t, t
+    b.close()
 print('ERRORS' if errs else 'no errors', errs)
 sys.exit(1 if errs else 0)

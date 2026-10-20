@@ -10,9 +10,10 @@ with sync_playwright() as p:
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.goto('file://' + html); page.wait_for_selector('.setup')
-    assert page.locator('.ed').count() == 3
+    assert page.locator('.ed').count() == 11
     assert page.locator('.ed[aria-pressed="true"]').get_attribute('data-ed') == 'spiderman'
-    for ed in ['spiderman', 'groot', 'boba']:
+    EDS = ['spiderman', 'groot', 'boba', 'ironman', 'starwars', 'mando', 'indy', 'jurassic', 'spongebob', 'fnaf', 'peppermint']
+    for ed in EDS:
         page.click(f'.ed[data-ed="{ed}"]')
         assert page.locator('html').get_attribute('data-ed') == ed
         assert page.locator('.ed[aria-pressed="true"]').get_attribute('data-ed') == ed
@@ -28,11 +29,11 @@ with sync_playwright() as p:
         page.click('#overlay [data-res="close"]')
     # setting persists across reload
     page.reload(); page.wait_for_selector('.setup')
-    assert page.locator('.ed[aria-pressed="true"]').get_attribute('data-ed') == 'boba'
+    assert page.locator('.ed[aria-pressed="true"]').get_attribute('data-ed') == 'peppermint'
     # start a game in boba, check themed game screen + wording
     page.click('[data-act="start"]'); page.wait_for_selector('.game')
     page.wait_for_selector('.centerpower .pcard')
-    assert 'Boba Fett' in page.locator('.logo').inner_text()
+    assert 'Peppermint' in page.locator('.logo').inner_text()
     txt = page.locator('.centerpower .hint').inner_text(); print('hint:', txt)
     assert 'Figure' in txt
     page.screenshot(path=f'{out}/game-boba.png')

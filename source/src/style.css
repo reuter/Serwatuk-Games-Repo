@@ -396,3 +396,16 @@ button { font: inherit; cursor: pointer; }
 :root[data-ed="groot"] { --navy: #1f6b4f; --navy-d: #134733; }
 :root[data-ed="boba"] { --navy: #23252d; --navy-d: #0c0d11; --logo-red: #f2b800; }
 :root[data-ed="boba"] .logo b, :root[data-ed="boba"] .hero h1 em { color: #15161a; }
+
+/* ---- eight more editions ---- */
+.ed b { font-size: 12px; overflow-wrap: anywhere; }
+:root[data-ed="ironman"] { --navy: #8c1c1c; --navy-d: #5a0f0f; --logo-red: #f2b800; }
+:root[data-ed="starwars"] { --navy: #0f1b3d; --navy-d: #060c1f; --logo-red: #d8193a; }
+:root[data-ed="mando"] { --navy: #2a2c31; --navy-d: #101114; --logo-red: #c7c9cf; }
+:root[data-ed="indy"] { --navy: #7a5a2a; --navy-d: #4b3515; --logo-red: #e6b34a; }
+:root[data-ed="jurassic"] { --navy: #4a5a1e; --navy-d: #2c3711; --logo-red: #f2b800; }
+:root[data-ed="spongebob"] { --navy: #1ba3ad; --navy-d: #0d6a72; --logo-red: #f2c200; }
+:root[data-ed="fnaf"] { --navy: #8f1020; --navy-d: #4f0812; --logo-red: #15161a; }
+:root[data-ed="peppermint"] { --navy: #1f6b3a; --navy-d: #0f4122; --logo-red: #d92b3a; }
+:root[data-ed="ironman"] .logo b, :root[data-ed="mando"] .logo b, :root[data-ed="jurassic"] .logo b, :root[data-ed="indy"] .logo b, :root[data-ed="spongebob"] .logo b,
+:root[data-ed="ironman"] .hero h1 em, :root[data-ed="mando"] .hero h1 em, :root[data-ed="jurassic"] .hero h1 em, :root[data-ed="indy"] .hero h1 em, :root[data-ed="spongebob"] .hero h1 em { color: #15161a; }

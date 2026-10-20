@@ -160,7 +160,66 @@
       `<rect x="46" y="22" width="8" height="26" rx="3" fill="#e8404e"/>` +
       `<rect x="34" y="76" width="32" height="6" rx="3" fill="#5d6b4a"/></svg>`;
   }
-  const MOVERS = { spiderman: moverHero, groot: moverSprout, boba: moverScout };
+
+  /* ---- eight more original figures (generic characters, not the licensed ones) ---- */
+  const EYES = (y, rx, ry, dx) => `<ellipse cx="${50 - dx}" cy="${y}" rx="${rx}" ry="${ry}" fill="#17171c"/><ellipse cx="${50 + dx}" cy="${y}" rx="${rx}" ry="${ry}" fill="#17171c"/>` +
+    `<circle cx="${50 - dx + 2}" cy="${y - 3}" r="2.2" fill="#fff"/><circle cx="${50 + dx + 2}" cy="${y - 3}" r="2.2" fill="#fff"/>`;
+  const SMILE = (y) => `<path d="M43 ${y} Q50 ${y + 6} 57 ${y}" stroke="#6b2d1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  const SHELL = (body, hand) => `<ellipse cx="50" cy="87" rx="30" ry="5.5" fill="rgba(0,0,0,.25)"/>` +
+    `<path d="M22 118 L27 90 Q50 80 73 90 L78 118 Z" fill="${body}"/><ellipse cx="23" cy="102" rx="7.5" ry="11" fill="${hand || body}"/><ellipse cx="77" cy="102" rx="7.5" ry="11" fill="${hand || body}"/>`;
+  const wrapM = inner => `<svg viewBox="0 0 100 130" aria-hidden="true">` + BASE + inner + `</svg>`;
+  function moverArmor() { // chrome-blue armoured robot knight
+    return wrapM(SHELL('#3b4f73', '#8fa3c4') + `<circle cx="50" cy="104" r="7" fill="#7be4ff"/><circle cx="50" cy="104" r="3.5" fill="#fff"/>` +
+      `<rect x="16" y="21" width="68" height="64" rx="27" fill="#aeb9cc"/><path d="M16 50 Q16 18 50 18 Q84 18 84 50Z" fill="#8fa3c4"/>` +
+      `<rect x="24" y="48" width="52" height="22" rx="9" fill="#17202e"/><rect x="29" y="54" width="16" height="7" rx="3.5" fill="#7be4ff"/><rect x="55" y="54" width="16" height="7" rx="3.5" fill="#7be4ff"/>` +
+      `<rect x="46" y="8" width="8" height="14" rx="3" fill="#e8404e"/><rect x="38" y="74" width="24" height="5" rx="2.5" fill="#6d7d99"/>`);
+  }
+  function moverPilot() { // space-farm pilot, white suit and round helmet
+    return wrapM(SHELL('#e9edf2', '#cfd6e0') + `<rect x="40" y="96" width="20" height="9" rx="2" fill="#ff9a2e"/>` +
+      `<rect x="14" y="19" width="72" height="68" rx="30" fill="#f4f6f9"/><path d="M14 50 Q14 19 50 19 Q86 19 86 50Z" fill="#e1e6ed"/>` +
+      `<rect x="24" y="40" width="52" height="34" rx="15" fill="#223048"/><rect x="28" y="43" width="22" height="9" rx="4.5" fill="rgba(255,255,255,.28)"/>` +
+      EYES(58, 5.5, 7.5, 12) + SMILE(69) + `<path d="M72 21 L77 3" stroke="#aab2bd" stroke-width="3" stroke-linecap="round"/><circle cx="77" cy="3.5" r="3.5" fill="#e8404e"/>`);
+  }
+  function moverWanderer() { // cloaked lantern traveller
+    return wrapM(`<ellipse cx="50" cy="87" rx="30" ry="5.5" fill="rgba(0,0,0,.25)"/><path d="M18 120 L26 88 Q50 78 74 88 L82 120Z" fill="#6b6f78"/><path d="M50 90 L50 120" stroke="#4d5058" stroke-width="2.4"/>` +
+      `<rect x="80" y="86" width="10" height="14" rx="2" fill="#ffd25e" stroke="#4d5058" stroke-width="2"/><path d="M85 86 V80" stroke="#4d5058" stroke-width="2"/>` +
+      `<rect x="16" y="21" width="68" height="64" rx="27" fill="#6b6f78"/><path d="M12 62 Q8 14 50 12 Q92 14 88 62 Q80 34 50 32 Q20 34 12 62Z" fill="#4d5058"/>` +
+      `<rect x="28" y="42" width="44" height="34" rx="16" fill="#e7c8a4"/>` + EYES(58, 5, 7, 11) + SMILE(69));
+  }
+  function moverExplorer() { // brimmed hat, satchel
+    return wrapM(SHELL('#a3733a', '#e7c08f') + `<path d="M30 92 L70 116" stroke="#5b3a1e" stroke-width="5"/><rect x="58" y="104" width="20" height="14" rx="3" fill="#7a5028"/>` +
+      `<rect x="16" y="26" width="68" height="60" rx="26" fill="#e7c08f"/>` +
+      `<ellipse cx="50" cy="31" rx="42" ry="9" fill="#7a5028"/><path d="M26 31 Q26 6 50 6 Q74 6 74 31Z" fill="#8c5e30"/><rect x="26" y="22" width="48" height="6" fill="#4a2f16"/>` +
+      EYES(58, 5.5, 7.5, 12) + SMILE(70));
+  }
+  function moverDino() { // friendly green dino
+    return wrapM(`<ellipse cx="50" cy="87" rx="30" ry="5.5" fill="rgba(0,0,0,.25)"/><path d="M24 118 Q22 92 50 88 Q78 92 76 118Z" fill="#5fb55a"/><path d="M76 108 Q96 108 98 92 Q86 96 76 100Z" fill="#5fb55a"/>` +
+      `<ellipse cx="50" cy="108" rx="14" ry="10" fill="#cfe9a8"/><circle cx="34" cy="98" r="3" fill="#3f8c3d"/><circle cx="66" cy="100" r="3" fill="#3f8c3d"/>` +
+      `<path d="M30 28 L36 12 L44 24 L52 8 L60 24 L68 12 L72 30Z" fill="#f2a93b"/><rect x="14" y="24" width="72" height="62" rx="30" fill="#6cc466"/>` +
+      `<circle cx="35" cy="45" r="4" fill="#4a9e47"/><circle cx="68" cy="42" r="3" fill="#4a9e47"/><ellipse cx="50" cy="72" rx="23" ry="12" fill="#a6e08e"/>` +
+      `<circle cx="43" cy="70" r="1.8" fill="#3f8c3d"/><circle cx="57" cy="70" r="1.8" fill="#3f8c3d"/>` + EYES(54, 6, 8, 14) + SMILE(77));
+  }
+  function moverJelly() { // round blue jellyfish buddy
+    return wrapM(`<ellipse cx="50" cy="87" rx="28" ry="5" fill="rgba(0,0,0,.22)"/>` +
+      `<path d="M30 92 Q26 108 32 120 M42 94 Q40 110 44 122 M58 94 Q60 110 56 122 M70 92 Q74 108 68 120" stroke="#6ec6ff" stroke-width="6" stroke-linecap="round" fill="none"/>` +
+      `<path d="M10 62 Q10 8 50 8 Q90 8 90 62 Q90 86 70 88 Q50 80 30 88 Q10 86 10 62Z" fill="#8fd6ff"/>` +
+      `<circle cx="30" cy="30" r="5" fill="#c9ecff"/><circle cx="68" cy="24" r="3.5" fill="#c9ecff"/><circle cx="74" cy="44" r="4" fill="#5db3e8"/>` + EYES(54, 6.5, 9, 14) +
+      `<path d="M42 70 Q50 80 58 70Z" fill="#6b2d1f"/><circle cx="25" cy="66" r="5" fill="#ff9ab0" opacity=".5"/><circle cx="75" cy="66" r="5" fill="#ff9ab0" opacity=".5"/>`);
+  }
+  function moverBot() { // old stage robot with a mic
+    return wrapM(SHELL('#5a4a8a', '#b8a6e8') + `<rect x="38" y="96" width="24" height="12" rx="3" fill="#2d2548"/><circle cx="44" cy="102" r="3" fill="#ffd25e"/><circle cx="56" cy="102" r="3" fill="#e8404e"/>` +
+      `<rect x="86" y="86" width="4" height="22" fill="#2d2548"/><circle cx="88" cy="84" r="5" fill="#8a8a96"/>` +
+      `<rect x="16" y="21" width="68" height="64" rx="18" fill="#b8a6e8"/><rect x="24" y="30" width="52" height="46" rx="12" fill="#2d2548"/>` +
+      `<circle cx="38" cy="52" r="9" fill="#ffd25e"/><circle cx="62" cy="52" r="9" fill="#ffd25e"/><circle cx="38" cy="52" r="4.5" fill="#17171c"/><circle cx="62" cy="52" r="4.5" fill="#17171c"/>` +
+      `<path d="M36 67 H64" stroke="#ffd25e" stroke-width="3" stroke-dasharray="4 3"/><path d="M50 21 V8" stroke="#8a8a96" stroke-width="3"/><circle cx="50" cy="7" r="4" fill="#e8404e"/>`);
+  }
+  function moverElf() { // cheery elf in a striped hat
+    return wrapM(SHELL('#2f9e5c', '#f6d2b0') + `<rect x="24" y="106" width="52" height="7" fill="#b8892e"/><rect x="45" y="104" width="10" height="11" rx="2" fill="#f2c200"/>` +
+      `<rect x="16" y="30" width="68" height="56" rx="26" fill="#f6d2b0"/><path d="M12 42 Q50 32 88 42 L88 50 Q50 40 12 50Z" fill="#fff"/>` +
+      `<path d="M16 42 Q22 6 62 4 Q70 4 80 14 Q70 8 62 14 Q40 18 84 42Z" fill="#d92b3a"/><path d="M28 30 L40 20 M46 28 L56 16" stroke="#fff" stroke-width="5"/><circle cx="82" cy="14" r="7" fill="#fff"/>` +
+      EYES(60, 5, 7, 12) + SMILE(72) + `<circle cx="29" cy="68" r="5" fill="#ff7b86" opacity=".4"/><circle cx="71" cy="68" r="5" fill="#ff7b86" opacity=".4"/>`);
+  }
+  const MOVERS = { spiderman: moverHero, groot: moverSprout, boba: moverScout, ironman: moverArmor, starwars: moverPilot, mando: moverWanderer, indy: moverExplorer, jurassic: moverDino, spongebob: moverJelly, fnaf: moverBot, peppermint: moverElf };
   function moverSVG(edition) { return (MOVERS[edition] || moverHero)(); }
 
   /* the grey "take a mover" silhouette printed on the 1 cards */
@@ -229,9 +288,63 @@
     b_passhigh: () => miniCard(8, 12, PAL.yellow.c, '', -10) + miniCard(48, 12, PAL.blue.c, '', 10) + `<path d="M22 10 Q36 -4 50 10 M45 4 L50 10 L43 12" ${stroke}/>` + passBadge(true),
     b_passlow: () => miniCard(8, 12, PAL.yellow.c, '', -10) + miniCard(48, 12, PAL.blue.c, '', 10) + `<path d="M22 10 Q36 -4 50 10 M45 4 L50 10 L43 12" ${stroke}/>` + passBadge(false),
   };
+
+  /* ---- icons for the later editions are built from the Power's own data ---- */
+  const bigText = (x, t, size) => `<text x="${x}" y="28" text-anchor="middle" font-size="${size || 15}" font-weight="900" fill="#17171c" font-family="Arial,sans-serif">${t}</text>`;
+  const trio = cols => [0, 1, 2].map(k => miniCard(8 + k * 9, k === 1 ? 8 : 10, PAL[cols[k % cols.length]].c, '', (k - 1) * 14)).join('') + trophy(55, 17);
+  const stack = () => miniCard(34, 12, '#9aa3ad', '', -8) + miniCard(40, 12, '#7d8793', '', 0);
+  const swapIcon = () => miniCard(6, 14, PAL.purple.c, '', -8) + miniCard(50, 14, PAL.green.c, '', 8) + `<path d="M24 14 Q36 2 48 12 M44 8 L48 12 L43 15" ${stroke}/><path d="M48 32 Q36 44 24 34 M28 38 L24 34 L29 31" ${stroke}/>`;
+  function autoIcon(p) {
+    if (!p) return '';
+    switch (p.kind) {
+      case 'wild': {
+        const w = p.wild, tgt = w.as === 'color' ? rainbowBox(46, 10) : qBox(46, 10);
+        return (w.by === 'color' ? miniCard(10, 10, PAL[w.value].c, '', 0) : numBox(10, 10, String(w.value))) + eq(36) + tgt;
+      }
+      case 'score': {
+        const m = p.mode;
+        if (m.type === 'color3') return trio(Array.isArray(m.color) ? m.color : [m.color]);
+        if (m.type === 'colors') return trio(m.colors);
+        if (m.type === 'nums') return m.nums.map((n, k) => numBox(4 + k * 17, 10, String(n))).join('') + trophy(63, 17);
+        if (m.type === 'numrun') return [4, 5, 6].map((n, k) => miniCard(4 + k * 12, 12 - (k === 1 ? 2 : 0), '#7d8793', n, 0)).join('') + bigText(52, '123…', 9) + trophy(64, 17);
+        if (m.type === 'sum') return miniCard(4, 12, '#9aa3ad', '', -12) + miniCard(11, 10, '#7d8793', '', 0) + miniCard(18, 12, '#aab2bd', '', 12) +
+          bigText(46, m.total != null ? '=' + m.total : m.min + '+') + trophy(64, 17);
+        return miniCard(8, 10, '#9aa3ad', '', -14) + miniCard(17, 8, '#7d8793', '', 0) + miniCard(26, 10, '#aab2bd', '', 14) + trophy(55, 17);
+      }
+      case 'guess': {
+        const inner = p.guess === 'color'
+          ? [PAL.red, PAL.yellow, PAL.green, PAL.blue].map((q, k) => `<rect x="${8 + k * 6}" y="9" width="5" height="9" fill="${q.c}"/>`).join('')
+          : `<text x="20" y="19" text-anchor="middle" font-size="14" font-weight="900" fill="#17171c" font-family="Arial,sans-serif">#?</text>`;
+        return cloud(2, 5, inner) + (p.on === 'strip' ? cross(52, 14) + cross(64, 28) : playArrow(60, 22));
+      }
+      case 'peek': return miniCard(6, 12, '#9aa3ad', '', -8) + miniCard(14, 12, '#7d8793', '', 0) +
+        `<circle cx="46" cy="20" r="9" fill="#fff" stroke="#17171c" stroke-width="2.6"/><path d="M53 27 L61 36" stroke="#17171c" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<text x="46" y="24.5" text-anchor="middle" font-size="12" font-weight="900" fill="#17171c" font-family="Arial,sans-serif">${p.guess === 'color' ? '?' : '#'}</text>`;
+      case 'strip': return sweep(p.by === 'color' ? 'color' : 'number');
+      case 'bigstrip': return bigText(16, p.min + '+', 14) + `<path d="M34 22 L42 22 M38 18 L42 22 L38 26" ${stroke}/>` + miniCard(46, 8, '#9aa3ad', '', -6) + miniCard(58, 14, '#7d8793', '', 6) + cross(53, 20) + cross(65, 26);
+      case 'flipwild': return qBox(8, 10) + `<path d="M30 14 Q38 4 48 12 M44 8 L48 12 L43 15 M48 30 Q40 40 30 32 M34 36 L30 32 L35 29" ${stroke}/>` + (p.flip === 'color' ? rainbowBox(50, 10) : numBox(50, 10, '?'));
+      case 'swap': {
+        const b = p.swap || p.by;
+        const badge = b === 'higher' ? passBadge(true) : b === 'lower' ? passBadge(false) : b === 'number' ? `<circle cx="36" cy="34" r="8" fill="#17171c"/><text x="36" y="38.5" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="Arial,sans-serif">#</text>` : '';
+        return swapIcon() + badge;
+      }
+      case 'discardplay': {
+        const c = p.cond || {};
+        return (c.color ? miniCard(6, 12, PAL[c.color].c, '', 0) : numBox(6, 10, String(c.num))) + `<path d="M26 26 Q34 36 42 26" ${stroke}/>` + stack() + playArrow(62, 22);
+      }
+      case 'flipplay': return miniCard(8, 12, '#9aa3ad', '', 0) + `<path d="M26 14 Q36 2 46 12 M42 8 L46 12 L41 15" ${stroke}/>` + stack() + playArrow(62, 22);
+      case 'extra': return numBox(6, 10, String((p.cond || {}).num)) + stack() + playArrow(62, 22);
+      case 'dropextra': return p.nums.map((n, k) => numBox(3 + k * 17, 10, String(n))).join('') + cross(18, 22) + playArrow(58, 22);
+      case 'pass': return (p.pick === 'high' ? ICONS.b_passhigh : p.pick === 'low' ? ICONS.b_passlow : ICONS.pass)();
+      case 'drawgive': return stack() + `<path d="M12 22 L26 22 M21 17 L26 22 L21 27" ${stroke}/>` + miniCard(52, 12, PAL.red.c, '', 8) + `<circle cx="14" cy="34" r="0" fill="none"/>`;
+      case 'giveextra': return miniCard(6, 12, PAL.red.c, '', -8) + `<path d="M24 22 L36 22 M31 17 L36 22 L31 27" ${stroke}/>` + miniCard(40, 12, PAL.blue.c, '', 6) + playArrow(62, 22);
+      case 'give2': return miniCard(4, 14, PAL.red.c, '', -8) + miniCard(12, 12, PAL.yellow.c, '', 0) + `<path d="M28 22 L40 22 M35 17 L40 22 L35 27" ${stroke}/>` + miniCard(42, 14, PAL.blue.c, '', 4) + trophy(64, 17);
+    }
+    return '';
+  }
   function powerIcon(id) {
     const f = ICONS[ALIAS[id] || id];
-    return `<svg viewBox="0 0 72 44" aria-hidden="true">${f ? f() : ''}</svg>`;
+    return `<svg viewBox="0 0 72 44" aria-hidden="true">${f ? f() : autoIcon(SW.POWER_BY_ID && SW.POWER_BY_ID[id])}</svg>`;
   }
 
   return { PAL, NAMES, charName, figureSVG, avatarSVG, moverSVG, moverSymbolSVG, powerIcon };

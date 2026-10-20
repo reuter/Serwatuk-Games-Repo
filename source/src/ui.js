@@ -143,7 +143,7 @@
       `<div class="fine"><button class="linkbtn" data-act="rules">How to play</button></div></div>`;
   }
 
-  const THEME = { spiderman: '#2c5f9e', groot: '#1f6b4f', boba: '#1d1f26' };
+  const THEME = { spiderman: '#2c5f9e', groot: '#1f6b4f', boba: '#1d1f26', ironman: '#8c1c1c', starwars: '#0f1b3d', mando: '#202226', indy: '#7a5a2a', jurassic: '#4a5a1e', spongebob: '#1ba3ad', fnaf: '#8f1020', peppermint: '#1f6b3a' };
   function render() {
     const root = $('#app');
     document.documentElement.setAttribute('data-ed', edId());
@@ -240,12 +240,14 @@
         `<div class="numgrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-res="${n}">${n}</button>`).join('')}</div>`, { peek: true });
       return parseInt(r, 10);
     },
-    async chooseSwap(state, i, pairs) {
+    async chooseSwap(state, i, pairs, power) {
+      const by = (power && (power.swap || power.by)) || 'color';
+      const rule = by === 'number' ? 'a card with the same number' : by === 'higher' ? 'a card with a HIGHER number' : by === 'lower' ? 'a card with a LOWER number' : 'a card of the same color';
       const mineIds = pairs.map(p => p.mine).filter((x, k, a) => a.indexOf(x) === k);
-      const r1 = await ask({ text: 'Swap: pick YOUR card to give away', sub: 'Highlighted cards have a same-color card on the table.', ids: mineIds, auto: true, buttons: [] });
+      const r1 = await ask({ text: 'Swap: pick YOUR card to give away', sub: 'Highlighted cards have a match on the table: ' + rule + '.', ids: mineIds, auto: true, buttons: [] });
       const options = pairs.filter(p => p.mine === r1.id);
-      const r2 = await ask({ text: 'Now pick the card you want', sub: 'It must be the same color as the one you give.', ids: options.map(p => p.theirs), auto: true, buttons: [{ id: 'back', label: 'Back' }] });
-      if (r2.button === 'back') return human.chooseSwap(state, i, pairs);
+      const r2 = await ask({ text: 'Now pick the card you want', sub: 'It must be ' + rule + ' than yours'.replace(' than yours', '') + '.', ids: options.map(p => p.theirs), auto: true, buttons: [{ id: 'back', label: 'Back' }] });
+      if (r2.button === 'back') return human.chooseSwap(state, i, pairs, power);
       return options.find(p => p.theirs === r2.id) || options[0];
     },
     async choosePassCard(state, i, allowed) {
@@ -260,9 +262,33 @@
       return r.id;
     },
     async chooseStrip(state, i, ids, info) {
-      const what = info.by === 'color' ? lc(COLOR_LABEL[info.card.color]) : 'number ' + info.card.num;
-      const r = await ask({ text: `${state.players[info.player].name} flipped ${cardName(info.card)}: discard a ${what} card`, sub: 'Tap one of the highlighted cards, then press Discard.', ids, buttons: [{ id: 'ok', label: 'Discard', primary: true, needsChoice: true }] });
+      const any = info.by === 'any' || !info.card;
+      const what = any ? '' : info.by === 'color' ? lc(COLOR_LABEL[info.card.color]) : 'number ' + info.card.num;
+      const r = await ask({ text: any ? `${state.players[info.player].name} used ${state.turn.power.name}: discard any card` : `${state.players[info.player].name} flipped ${cardName(info.card)}: discard a ${what} card`, sub: 'Tap one of the highlighted cards, then press Discard.', ids, buttons: [{ id: 'ok', label: 'Discard', primary: true, needsChoice: true }] });
       return r.id;
+    },
+    async chooseTarget(state, i, targets, info) {
+      const r = await openSheet(`<h2>Pick a player</h2><p class="sub">${info && info.why === 'peek' ? 'Guess what is in their hand.' : 'Choose a player.'}</p><div class="plist">` +
+        targets.map(k => `<button class="popt" data-res="${k}"><div class="info"><b>${state.players[k].name}</b>${state.players[k].hand.length} cards in hand, ${state.players[k].tableau.length} in play</div></button>`).join('') + `</div>`, { peek: true });
+      return parseInt(r, 10);
+    },
+    async chooseOwnDiscard(state, i, ids) {
+      const r = await ask({ text: `${state.turn.power.name}: discard one of your cards`, sub: 'Tap the card to discard, then press Discard.', ids, buttons: [{ id: 'ok', label: 'Discard', primary: true, needsChoice: true }] });
+      return r.id;
+    },
+    async chooseGive(state, i, req) {
+      const out = [];
+      for (let k = 0; k < req.count; k++) {
+        const pool = (req.zone === 'hand' ? state.players[i].hand : state.players[i].tableau).filter(c => !out.some(o => o.id === c.id));
+        const r = await ask({ text: `${state.turn.power.name}: pick a card to give away${req.count > 1 ? ` (${k + 1} of ${req.count})` : ''}`, sub: req.zone === 'hand' ? 'It comes from your hand.' : 'It comes from the cards in front of you.', ids: pool.map(c => c.id), buttons: [{ id: 'ok', label: 'Give', primary: true, needsChoice: true }] });
+        let to = req.targets[0];
+        if (req.targets.length > 1) {
+          const t = await openSheet(`<h2>Give it to…</h2><div class="plist">` + req.targets.map(q => `<button class="popt" data-res="${q}"><div class="info"><b>${state.players[q].name}</b></div></button>`).join('') + `</div>`, {});
+          const tt = parseInt(t, 10); if (req.targets.includes(tt)) to = tt;
+        }
+        out.push({ id: r.id, to });
+      }
+      return out;
     },
     async chooseExtraPlay(state, i) {
       const hand = state.players[i].hand;
@@ -333,8 +359,8 @@
             break;
           case 'guess': {
             const g = d.type === 'color' ? COLOR_LABEL[d.guess] : d.guess;
-            pushLog(`${who(d.player)} ${verb(d.player, 'guess', 'guesses')} ${g}. Flipped ${cardName(d.card)}: ${d.match ? 'a match, played!' : 'no match'}`);
-            if (d.match) U.fresh.add(d.card.id);
+            pushLog(`${who(d.player)} ${verb(d.player, 'guess', 'guesses')} ${g}. Flipped ${cardName(d.card)}: ${d.match ? (d.on === 'strip' ? 'a match! Everyone else discards a card' : 'a match, played!') : 'no match'}`);
+            if (d.match && d.on !== 'strip') U.fresh.add(d.card.id);
             ms = 1400;
             break;
           }
@@ -360,9 +386,34 @@
             break;
           }
           case 'strip':
+            if (d.by === 'any') { pushLog(`Everyone else discards a card`); }
             if (!d.hits.length) pushLog('Nobody had a match');
             d.hits.forEach(h => pushLog(`${who(h.player)} ${verb(h.player, 'discard', 'discards')} ${cardName(h.card)}`));
             ms = d.hits.length ? 1300 : 700;
+            break;
+          case 'flip':
+            pushLog(`${who(d.player)} flipped ${cardName(d.card)}`);
+            if (d.power && d.power.kind) showBanner(cardName(d.card), d.power.text || '');
+            ms = 1300;
+            break;
+          case 'peek':
+            pushLog(`${who(d.player)} ${verb(d.player, 'guess', 'guesses')} ${d.type === 'color' ? lc(COLOR_LABEL[d.guess]) : d.guess} in ${d.target === 0 ? 'your' : who(d.target) + '’s'} hand: ${d.match ? 'a hit!' : 'a miss'}`);
+            ms = 1300;
+            break;
+          case 'peek-take':
+            U.fresh.add(d.card.id);
+            pushLog(`${who(d.player)} ${verb(d.player, 'take', 'takes')} ${cardName(d.card)} and ${verb(d.player, 'play', 'plays')} it`);
+            ms = 1000;
+            break;
+          case 'give': {
+            d.moves.forEach(m => pushLog(`${who(m.from)} ${verb(m.from, 'give', 'gives')} ${m.to === 0 ? 'you' : who(m.to)} ${m.from === 0 || m.to === 0 || m.zone === 'tableau' ? cardName(m.card) : 'a card'}`));
+            d.moves.forEach(m => { if (m.to === 0) U.fresh.add(m.card.id); });
+            ms = 1100;
+            break;
+          }
+          case 'self-discard':
+            pushLog(`${who(d.player)} ${verb(d.player, 'discard', 'discards')} ${cardName(d.card)}`);
+            ms = 800;
             break;
           case 'discard-pick':
             U.fresh.add(d.card.id);

@@ -410,6 +410,19 @@ button { font: inherit; cursor: pointer; }
 :root[data-ed="boba"] { --navy: #23252d; --navy-d: #0c0d11; --logo-red: #f2b800; }
 :root[data-ed="boba"] .logo b, :root[data-ed="boba"] .hero h1 em { color: #15161a; }
 
+/* ---- eight more editions ---- */
+.ed b { font-size: 12px; overflow-wrap: anywhere; }
+:root[data-ed="ironman"] { --navy: #8c1c1c; --navy-d: #5a0f0f; --logo-red: #f2b800; }
+:root[data-ed="starwars"] { --navy: #0f1b3d; --navy-d: #060c1f; --logo-red: #d8193a; }
+:root[data-ed="mando"] { --navy: #2a2c31; --navy-d: #101114; --logo-red: #c7c9cf; }
+:root[data-ed="indy"] { --navy: #7a5a2a; --navy-d: #4b3515; --logo-red: #e6b34a; }
+:root[data-ed="jurassic"] { --navy: #4a5a1e; --navy-d: #2c3711; --logo-red: #f2b800; }
+:root[data-ed="spongebob"] { --navy: #1ba3ad; --navy-d: #0d6a72; --logo-red: #f2c200; }
+:root[data-ed="fnaf"] { --navy: #8f1020; --navy-d: #4f0812; --logo-red: #15161a; }
+:root[data-ed="peppermint"] { --navy: #1f6b3a; --navy-d: #0f4122; --logo-red: #d92b3a; }
+:root[data-ed="ironman"] .logo b, :root[data-ed="mando"] .logo b, :root[data-ed="jurassic"] .logo b, :root[data-ed="indy"] .logo b, :root[data-ed="spongebob"] .logo b,
+:root[data-ed="ironman"] .hero h1 em, :root[data-ed="mando"] .hero h1 em, :root[data-ed="jurassic"] .hero h1 em, :root[data-ed="indy"] .hero h1 em, :root[data-ed="spongebob"] .hero h1 em { color: #15161a; }
+
 </style>
 </head>
 <body>
@@ -482,12 +495,116 @@ button { font: inherit; cursor: pointer; }
     P('b_passhigh', 'red', 'Pass the High', 'pass', { pick: 'high' }, 'All players pass the highest-numbered card from their hand to the previous player.'),
     P('b_passlow', 'purple', 'Pass the Low', 'pass', { pick: 'low' }, 'All players pass the lowest-numbered card from their hand to the previous player.'),
   ];
+  const IRONMAN_POWERS = [
+    P('ir_ninewild', 'purple', 'Nines Are Wild', 'wild', { wild: { by: 'num', value: 9, as: 'num' } }, 'Treat 9s in play as any NUMBER.'),
+    P('ir_sevenwild', 'green', 'Sevens Are Wild', 'wild', { wild: { by: 'num', value: 7, as: 'num' } }, 'Treat 7s in play as any NUMBER.'),
+    P('ir_redwild', 'red', 'Red Is Wild', 'wild', { wild: { by: 'color', value: 'red', as: 'color' } }, 'Treat RED cards in play as any COLOR.'),
+    P('ir_swap', 'yellow', 'Swap', 'swap', { by: 'color' }, 'Swap a card in play with another player’s card of the same COLOR.'),
+    P('ir_yellow3', 'yellow', 'Yellow Trio', 'score', { mode: { type: 'color3', color: 'yellow' } }, 'With three YELLOW cards in play, you may score with them.'),
+    P('ir_358', 'blue', '3-5-8', 'score', { mode: { type: 'nums', nums: [3, 5, 8] } }, 'With a 3, a 5 and an 8 in play, you may score with them.'),
+    P('ir_sum21', 'red', 'Twenty-One Plus', 'score', { mode: { type: 'sum', min: 21 } }, 'With three cards in play that total 21 or more, you may score with them.'),
+    P('ir_bigstrip', 'blue', 'Heavy Hitter', 'bigstrip', { min: 21 }, 'If you have three cards in play that total 21 or more, all other players discard a card in play.'),
+    P('ir_ones', 'purple', 'Ones Bonus', 'extra', { cond: { num: 1 } }, 'If you have any 1s in play, draw and play an extra card.'),
+    P('ir_sixes', 'green', 'Sixes Bonus', 'extra', { cond: { num: 6 } }, 'If you have any 6s in play, draw and play an extra card.'),
+  ];
+  const STARWARS_POWERS = [
+    P('sw_blue3', 'blue', 'Blue Trio', 'score', { mode: { type: 'color3', color: 'blue' } }, 'With three BLUE cards in play, you may score with them.'),
+    P('sw_red3', 'red', 'Red Trio', 'score', { mode: { type: 'color3', color: 'red' } }, 'With three RED cards in play, you may score with them.'),
+    P('sw_numrun', 'green', 'Number Order', 'score', { mode: { type: 'numrun' } }, 'With three cards in number order in play (any colors), you may score with them.'),
+    P('sw_guesscolor', 'purple', 'Guess a Color', 'guess', { guess: 'color', on: 'play' }, 'Guess a COLOR. Discard the top card of the deck. If it matches, play the card.'),
+    P('sw_seven', 'red', 'Sevens Bonus', 'extra', { cond: { num: 7 } }, 'If you have any 7s in play, draw and play an extra card.'),
+    P('sw_three', 'blue', 'Threes Bonus', 'extra', { cond: { num: 3 } }, 'If you have any 3s in play, draw and play an extra card.'),
+    P('sw_fourwild', 'yellow', 'Fours Are Wild', 'wild', { wild: { by: 'num', value: 4, as: 'num' } }, 'Treat 4s in play as any NUMBER.'),
+    P('sw_greenwild', 'green', 'Green Is Wild', 'wild', { wild: { by: 'color', value: 'green', as: 'color' } }, 'Treat GREEN cards in play as any COLOR.'),
+    P('sw_peeknum', 'purple', 'Mind Reader #', 'peek', { guess: 'number' }, 'Guess a NUMBER. Look at a random card from another player’s hand. If it matches, take the card and play it. That player draws a new card.'),
+    P('sw_peekcolor', 'yellow', 'Mind Reader', 'peek', { guess: 'color' }, 'Guess a COLOR. Look at a random card from another player’s hand. If it matches, take the card and play it. That player draws a new card.'),
+  ];
+  const MANDO_POWERS = [
+    P('md_purple3', 'purple', 'Purple Trio', 'score', { mode: { type: 'color3', color: 'purple' } }, 'With three PURPLE cards in play, you may score with them.'),
+    P('md_136', 'red', '1-3-6', 'score', { mode: { type: 'nums', nums: [1, 3, 6] } }, 'With a 1, a 3 and a 6 in play, you may score with them.'),
+    P('md_swaphigh', 'blue', 'Swap Up', 'swap', { by: 'higher' }, 'Swap one of your cards in play with another player’s higher-numbered card.'),
+    P('md_swaplow', 'yellow', 'Swap Down', 'swap', { by: 'lower' }, 'Swap one of your cards in play with another player’s lower-numbered card.'),
+    P('md_ones', 'green', 'Ones Revival', 'discardplay', { cond: { num: 1 } }, 'If you have any 1s in play, play a card from the discard pile.'),
+    P('md_nines', 'purple', 'Nines Revival', 'discardplay', { cond: { num: 9 } }, 'If you have any 9s in play, play a card from the discard pile.'),
+    P('md_fivenum', 'red', 'Fives Are Wild', 'wild', { wild: { by: 'num', value: 5, as: 'num' } }, 'Treat 5s in play as any NUMBER.'),
+    P('md_fivecolor', 'blue', 'Fives Are Colorful', 'wild', { wild: { by: 'num', value: 5, as: 'color' } }, 'Treat 5s in play as any COLOR.'),
+    P('md_sweepcolor', 'green', 'Color Sweep', 'strip', { by: 'color' }, 'Discard the top card of the deck. All other players discard a card in play that matches that card’s COLOR, if possible.'),
+    P('md_sweepnum', 'yellow', 'Number Sweep', 'strip', { by: 'number' }, 'Discard the top card of the deck. All other players discard a card in play that matches that card’s NUMBER, if possible.'),
+  ];
+  const INDY_POWERS = [
+    P('ij_249', 'red', '2-4-9', 'score', { mode: { type: 'nums', nums: [2, 4, 9] } }, 'With a 2, a 4 and a 9 in play, you may score with them.'),
+    P('ij_bgy', 'blue', 'Tri-Color', 'score', { mode: { type: 'colors', colors: ['blue', 'yellow', 'green'] } }, 'With a BLUE, a YELLOW and a GREEN card in play, you may score with them.'),
+    P('ij_sum10', 'green', 'Ten Exactly', 'score', { mode: { type: 'sum', total: 10 } }, 'With three cards in play that total exactly 10, you may score with them.'),
+    P('ij_swap', 'yellow', 'Swap', 'swap', { by: 'color' }, 'Swap one of your cards in play with another player’s card of the same COLOR.'),
+    P('ij_swaphigh', 'purple', 'Swap Up', 'swap', { by: 'higher' }, 'Swap one of your cards in play with another player’s higher-numbered card.'),
+    P('ij_swaplow', 'red', 'Swap Down', 'swap', { by: 'lower' }, 'Swap one of your cards in play with another player’s lower-numbered card.'),
+    P('ij_sixwild', 'blue', 'Sixes Are Colorful', 'wild', { wild: { by: 'num', value: 6, as: 'color' } }, 'Treat 6s in play as any COLOR.'),
+    P('ij_threewild', 'green', 'Threes Are Wild', 'wild', { wild: { by: 'num', value: 3, as: 'num' } }, 'Treat 3s in play as any NUMBER.'),
+    P('ij_fives', 'yellow', 'Fives Bonus', 'extra', { cond: { num: 5 } }, 'If you have any 5s in play, draw and play an extra card.'),
+    P('ij_fours', 'purple', 'Fours Revival', 'discardplay', { cond: { num: 4 } }, 'If you have any 4s in play, play a card from the discard pile.'),
+  ];
+  const JURASSIC_POWERS = [
+    P('jp_ones', 'red', 'Ones Bonus', 'extra', { cond: { num: 1 } }, 'If you have any 1s in play, draw and play an extra card.'),
+    P('jp_eights', 'blue', 'Eights Bonus', 'extra', { cond: { num: 8 } }, 'If you have any 8s in play, draw and play an extra card.'),
+    P('jp_sum7', 'purple', 'Seven Exactly', 'score', { mode: { type: 'sum', total: 7 } }, 'With three cards in play that total exactly 7, you may score with them.'),
+    P('jp_gb3', 'green', 'Green or Blue Trio', 'score', { mode: { type: 'color3', color: ['green', 'blue'] } }, 'With three GREEN cards or three BLUE cards in play, you may score with them.'),
+    P('jp_yellowwild', 'yellow', 'Yellow Is Wild', 'wild', { wild: { by: 'color', value: 'yellow', as: 'num' } }, 'Treat YELLOW cards in play as any NUMBER.'),
+    P('jp_bluewild', 'blue', 'Blue Is Colorful', 'wild', { wild: { by: 'color', value: 'blue', as: 'color' } }, 'Treat BLUE cards in play as any COLOR.'),
+    P('jp_flipnum', 'yellow', 'Mystery Number', 'flipwild', { flip: 'number' }, 'Discard the top card of the deck. Treat cards of this NUMBER in play as any NUMBER.'),
+    P('jp_flipcolor', 'red', 'Mystery Color', 'flipwild', { flip: 'color' }, 'Discard the top card of the deck. Treat cards of this COLOR in play as any COLOR.'),
+    P('jp_passlow', 'green', 'Pass the Low', 'pass', { pick: 'low' }, 'All players pass a lowest-numbered card from their hand to the previous player.'),
+    P('jp_passhigh', 'purple', 'Pass the High', 'pass', { pick: 'high' }, 'All players pass a highest-numbered card from their hand to the previous player.'),
+  ];
+  const SPONGE_POWERS = [
+    P('sb_oneswild', 'red', 'Ones Are Wild', 'wild', { wild: { by: 'num', value: 1, as: 'num' } }, 'Treat 1s in play as any NUMBER.'),
+    P('sb_greenwild', 'green', 'Green Is Wild', 'wild', { wild: { by: 'color', value: 'green', as: 'num' } }, 'Treat GREEN cards in play as any NUMBER.'),
+    P('sb_yellowwild', 'yellow', 'Yellow Is Colorful', 'wild', { wild: { by: 'color', value: 'yellow', as: 'color' } }, 'Treat YELLOW cards in play as any COLOR.'),
+    P('sb_pass', 'green', 'Pass It On', 'pass', { pick: 'any' }, 'All players pass a card from their hand to the previous player.'),
+    P('sb_yellow3', 'yellow', 'Yellow Trio', 'score', { mode: { type: 'color3', color: 'yellow' } }, 'With three YELLOW cards in play, you may score with them.'),
+    P('sb_sum18', 'blue', 'Eighteen Plus', 'score', { mode: { type: 'sum', min: 18 } }, 'With three cards in play that total 18 or more, you may score with them.'),
+    P('sb_169', 'purple', '1-6-9', 'score', { mode: { type: 'nums', nums: [1, 6, 9] } }, 'With a 1, a 6 and a 9 in play, you may score with them.'),
+    P('sb_38', 'purple', 'Trim and Draw', 'dropextra', { nums: [3, 8] }, 'If you have a 3 and an 8 in play, discard one of them. Draw and play an extra card.'),
+    P('sb_swaplow', 'red', 'Swap Down', 'swap', { by: 'lower' }, 'Swap one of your cards in play with another player’s lower-numbered card.'),
+    P('sb_swaphigh', 'blue', 'Swap Up', 'swap', { by: 'higher' }, 'Swap one of your cards in play with another player’s higher-numbered card.'),
+  ];
+  const FNAF_POWERS = [
+    P('fn_guesscolor', 'purple', 'Color Scare', 'guess', { guess: 'color', on: 'strip' }, 'Guess a COLOR. Discard the top card of the deck. If it matches, all other players discard a card in play.'),
+    P('fn_guessnum', 'purple', 'Number Scare', 'guess', { guess: 'number', on: 'strip' }, 'Guess a NUMBER. Discard the top card of the deck. If it matches, all other players discard a card in play.'),
+    P('fn_sweepcolor', 'blue', 'Color Sweep', 'strip', { by: 'color' }, 'Discard the top card of the deck. All other players discard a card in play that matches that card’s COLOR, if possible.'),
+    P('fn_digdeep', 'yellow', 'Dig Deep', 'flipplay', {}, 'Discard the top card of the deck. Play a card from the discard pile.'),
+    P('fn_red', 'red', 'Red Revival', 'discardplay', { cond: { color: 'red' } }, 'If you have any RED cards in play, play a card from the discard pile.'),
+    P('fn_gb3', 'green', 'Green or Blue Trio', 'score', { mode: { type: 'color3', color: ['green', 'blue'] } }, 'With three GREEN cards or three BLUE cards in play, you may score with them.'),
+    P('fn_twowild', 'red', 'Twos Are Wild', 'wild', { wild: { by: 'num', value: 2, as: 'num' } }, 'Treat 2s in play as any NUMBER.'),
+    P('fn_ninewild', 'green', 'Nines Are Wild', 'wild', { wild: { by: 'num', value: 9, as: 'num' } }, 'Treat 9s in play as any NUMBER.'),
+    P('fn_159', 'yellow', '1-5-9', 'score', { mode: { type: 'nums', nums: [1, 5, 9] } }, 'With a 1, a 5 and a 9 in play, you may score with them.'),
+    P('fn_468', 'blue', '4-6-8', 'score', { mode: { type: 'nums', nums: [4, 6, 8] } }, 'With a 4, a 6 and an 8 in play, you may score with them.'),
+  ];
+  const PEPPERMINT_POWERS = [
+    P('pl_secret', 'purple', 'Secret Santa', 'drawgive', {}, 'Draw two cards. Give a card in your hand to another player.'),
+    P('pl_swap', 'yellow', 'Swap', 'swap', { by: 'color' }, 'Swap one of your cards in play with another player’s card of the same COLOR.'),
+    P('pl_holly', 'red', 'Holly Trio', 'score', { mode: { type: 'color3', color: ['red', 'green'] } }, 'With three RED cards or three GREEN cards in play, you may score with them.'),
+    P('pl_greenwild', 'green', 'Green Is Colorful', 'wild', { wild: { by: 'color', value: 'green', as: 'color' } }, 'Treat GREEN cards in play as any COLOR.'),
+    P('pl_giveaway', 'blue', 'Big Giveaway', 'give2', {}, 'Give two of your cards in play to other player(s). You may score with any three cards.'),
+    P('pl_numswap', 'blue', 'Number Swap', 'swap', { by: 'number' }, 'Swap one of your cards in play with another player’s card of the same NUMBER.'),
+    P('pl_sum12', 'yellow', 'Twelve Exactly', 'score', { mode: { type: 'sum', total: 12 } }, 'With three cards in play that total exactly 12, you may score with them.'),
+    P('pl_twowild', 'red', 'Twos Are Colorful', 'wild', { wild: { by: 'num', value: 2, as: 'color' } }, 'Treat 2s in play as any COLOR.'),
+    P('pl_forward', 'purple', 'Pay It Forward', 'giveextra', {}, 'Give one of your cards in play to another player. Draw a card. Play an extra card.'),
+    P('pl_ninewild', 'green', 'Nines Are Wild', 'wild', { wild: { by: 'num', value: 9, as: 'num' } }, 'Treat 9s in play as any NUMBER.'),
+  ];
   const EDITIONS = {
     spiderman: { id: 'spiderman', name: 'Spider-Man', blurb: 'Swing for sets and runs. Guess, swap and pass.', moverWord: 'Mover', powers: SPIDERMAN_POWERS },
     groot: { id: 'groot', name: 'Baby Groot', blurb: 'Sweep rivals’ cards and bend colors.', moverWord: 'Mover', powers: GROOT_POWERS },
     boba: { id: 'boba', name: 'Boba Fett', blurb: 'Wild colors, swaps and sneaky passes.', moverWord: 'Figure', powers: BOBA_POWERS },
+    ironman: { id: 'ironman', name: 'Iron Man', blurb: 'Big totals, wild numbers and extra plays.', moverWord: 'Mover', powers: IRONMAN_POWERS },
+    starwars: { id: 'starwars', name: 'Star Wars', blurb: 'Number order scoring and mind-reading guesses.', moverWord: 'Figure', powers: STARWARS_POWERS },
+    mando: { id: 'mando', name: 'The Mandalorian', blurb: 'Swap up or down, and sweep the table.', moverWord: 'Figure', powers: MANDO_POWERS },
+    indy: { id: 'indy', name: 'Indiana Jones', blurb: 'Swap higher or lower, dig through the discards.', moverWord: 'Figure', powers: INDY_POWERS },
+    jurassic: { id: 'jurassic', name: 'Jurassic Park', blurb: 'Mystery wilds and high/low passes.', moverWord: 'Figure', powers: JURASSIC_POWERS },
+    spongebob: { id: 'spongebob', name: 'SpongeBob', blurb: 'Big totals, wild yellows and trade-ups.', moverWord: 'Figure', powers: SPONGE_POWERS },
+    fnaf: { id: 'fnaf', name: 'Five Nights at Freddy’s', blurb: 'Spooky guesses that wipe the table.', moverWord: 'Figure', powers: FNAF_POWERS },
+    peppermint: { id: 'peppermint', name: 'Peppermint Lane', blurb: 'Holiday gifts: give cards away, then score.', moverWord: 'Figure', powers: PEPPERMINT_POWERS },
   };
-  const EDITION_LIST = ['spiderman', 'groot', 'boba'].map(k => EDITIONS[k]);
+  const EDITION_LIST = ['spiderman', 'groot', 'boba', 'ironman', 'starwars', 'mando', 'indy', 'jurassic', 'spongebob', 'fnaf', 'peppermint'].map(k => EDITIONS[k]);
   const POWERS = SPIDERMAN_POWERS; // default edition (kept for older callers)
   const ALL_POWERS = EDITION_LIST.reduce((a, e) => a.concat(e.powers), []);
   const POWER_BY_ID = {};
@@ -564,12 +681,23 @@ button { font: inherit; cursor: pointer; }
     if (!power || power.kind !== 'score') return false;
     const m = power.mode;
     switch (m.type) {
-      case 'color3': return cards.every(c => c.color === m.color);
+      case 'color3': {
+        const set = [].concat(m.color);
+        return cards.every(c => c.color === cards[0].color) && set.includes(cards[0].color);
+      }
       case 'nums': {
         const a = cards.map(c => c.num).sort((x, y) => x - y), b = m.nums.slice().sort((x, y) => x - y);
         return a.length === b.length && a.every((v, i) => v === b[i]);
       }
-      case 'sum': return cards.reduce((t, c) => t + c.num, 0) === m.total;
+      case 'sum': {
+        const t = cards.reduce((x, c) => x + c.num, 0);
+        return m.min != null ? t >= m.min : t === m.total;
+      }
+      case 'numrun': {
+        const a = cards.map(c => c.num).sort((x, y) => x - y);
+        return a[1] === a[0] + 1 && a[2] === a[1] + 1;
+      }
+      case 'any': return true;
       case 'colors': {
         const a = cards.map(c => c.color).sort(), b = m.colors.slice().sort();
         return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -595,36 +723,69 @@ button { font: inherit; cursor: pointer; }
   const condText = cond => (cond.num != null ? `a ${cond.num}` : `a ${COLOR_LABEL[cond.color].toLowerCase()} card`);
 
   /* ---- Power feasibility ------------------------------------------------- */
-  function swapPairs(state, pi) {
+  /** Legal swaps. `power.by`: 'color' (default) = same colour, 'number' = same number,
+      'higher' / 'lower' = their card's number is higher / lower than the one you give. */
+  function swapOk(by, mine, theirs) {
+    switch (by) {
+      case 'number': return theirs.num === mine.num;
+      case 'higher': return theirs.num > mine.num;
+      case 'lower': return theirs.num < mine.num;
+      default: return theirs.color === mine.color;
+    }
+  }
+  function swapPairs(state, pi, power) {
     const me = state.players[pi];
+    const by = (power && power.by) || 'color';
     const pairs = [];
     me.tableau.forEach(mine => {
       state.players.forEach((o, oi) => {
         if (oi === pi) return;
         o.tableau.forEach(theirs => {
-          if (theirs.color === mine.color) pairs.push({ mine: mine.id, theirs: theirs.id, other: oi });
+          if (swapOk(by, mine, theirs)) pairs.push({ mine: mine.id, theirs: theirs.id, other: oi });
         });
       });
     });
     return pairs;
   }
+  const swapReason = by => ({ number: 'No matching numbers to swap', higher: 'No higher-numbered card to swap for', lower: 'No lower-numbered card to swap for' }[by] || 'No matching colors to swap');
+  const sumOf = cs => cs.reduce((t, c) => t + c.num, 0);
+  const bigTriples = (tab, min) => combos3(tab).filter(t => sumOf(t) >= min);
   function powerFeasibility(state, pi, power) {
     const me = state.players[pi];
+    const others = state.players.filter((_, i) => i !== pi);
+    const cardsLeft = state.deck.length + state.discard.length > 0;
     switch (power.kind) {
       case 'guess':
       case 'strip':
-        return state.deck.length + state.discard.length > 0 ? { ok: true } : { ok: false, reason: 'No cards left to reveal' };
+      case 'flipwild':
+        return cardsLeft ? { ok: true } : { ok: false, reason: 'No cards left to reveal' };
       case 'swap':
-        return swapPairs(state, pi).length ? { ok: true } : { ok: false, reason: 'No matching colors to swap' };
+        return swapPairs(state, pi, power).length ? { ok: true } : { ok: false, reason: swapReason(power.by) };
       case 'discardplay':
         if (!condMet(power.cond, me.tableau)) return { ok: false, reason: `You have no ${condText(power.cond).replace(/^a /, '')} in play` };
         if (!state.discard.length) return { ok: false, reason: 'Discard pile is empty' };
         return { ok: true };
+      case 'flipplay':
+        return cardsLeft ? { ok: true } : { ok: false, reason: 'No cards left to reveal' };
       case 'extra':
         if (!condMet(power.cond, me.tableau)) return { ok: false, reason: `You have no ${condText(power.cond).replace(/^a /, '')} in play` };
-        return state.deck.length + state.discard.length > 0 ? { ok: true } : { ok: false, reason: 'No cards left to draw' };
+        return cardsLeft ? { ok: true } : { ok: false, reason: 'No cards left to draw' };
+      case 'dropextra': {
+        const have = power.nums.every(n => me.tableau.some(c => c.num === n));
+        return have ? { ok: true } : { ok: false, reason: `You need a ${power.nums.join(' and a ')} in play` };
+      }
+      case 'bigstrip':
+        return bigTriples(me.tableau, power.min).length ? { ok: true } : { ok: false, reason: `No three cards in play total ${power.min}+` };
       case 'pass':
         return state.players.every(p => p.hand.length > 0) ? { ok: true } : { ok: false, reason: 'Nobody has cards to pass' };
+      case 'peek':
+        return others.some(o => o.hand.length > 0) ? { ok: true } : { ok: false, reason: 'Nobody has cards in hand' };
+      case 'drawgive':
+        return cardsLeft || me.hand.length ? { ok: true } : { ok: false, reason: 'No cards to draw or give' };
+      case 'giveextra':
+        return me.tableau.length >= 1 ? { ok: true } : { ok: false, reason: 'You have no cards in play to give' };
+      case 'give2':
+        return me.tableau.length >= 2 ? { ok: true } : { ok: false, reason: 'You need two cards in play to give' };
       default:
         return { ok: true };
     }
@@ -676,6 +837,64 @@ button { font: inherit; cursor: pointer; }
   }
 
   /* ---- Power effects -------------------------------------------------------- */
+  const fallbackAgent = (ag, name, dflt) => (ag[name] ? ag[name].bind(ag) : dflt);
+
+  /** Opponents (in turn order) each discard a card in play. `pick(card)` limits which cards count;
+      the victim chooses when several qualify. Returns [{player, card}]. */
+  async function stripOthers(state, pi, agents, info, pick) {
+    const n = state.players.length, hits = [];
+    for (let k = 1; k < n; k++) {
+      const oi = (pi + k) % n, o = state.players[oi];
+      const match = o.tableau.filter(pick);
+      if (!match.length) continue;
+      const ag2 = agents[oi];
+      let id = match.length === 1 || !ag2.chooseStrip ? match[0].id
+        : await ag2.chooseStrip(state, oi, match.map(x => x.id), Object.assign({ player: pi }, info));
+      if (!match.some(x => x.id === id)) id = match[0].id;
+      hits.push({ player: oi, card: removeById(o.tableau, id) });
+    }
+    hits.forEach(h => state.discard.push(h.card));
+    return hits;
+  }
+  /** Draw a card, then play a card from hand (the "extra card"). */
+  async function extraCard(state, pi, agents, hooks) {
+    const p = state.players[pi], ag = agents[pi];
+    const c = await drawCard(state, hooks);
+    if (c) p.hand.push(c);
+    await emit(hooks, 'draw', { player: pi, card: c, extra: true });
+    if (!p.hand.length) return;
+    let id = await (ag.chooseExtraPlay || ag.choosePlay).call(ag, state, pi);
+    if (!p.hand.some(x => x.id === id)) id = p.hand[0].id;
+    const played = removeById(p.hand, id);
+    p.tableau.push(played);
+    await emit(hooks, 'play', { player: pi, card: played, extra: true });
+  }
+  /** Ask the agent to give `count` cards (from hand or from play) to other players. */
+  async function giveCards(state, pi, agents, hooks, zone, count) {
+    const p = state.players[pi], ag = agents[pi];
+    const targets = state.players.map((_, i) => i).filter(i => i !== pi);
+    const src = () => (zone === 'hand' ? p.hand : p.tableau);
+    let picks = (await (ag.chooseGive ? ag.chooseGive(state, pi, { zone, count, targets }) : null)) || [];
+    const moves = [];
+    const used = new Set();
+    for (let k = 0; k < count; k++) {
+      let pk = picks[k];
+      if (!pk || used.has(pk.id) || !src().some(c => c.id === pk.id)) {
+        const c = src().find(x => !used.has(x.id)); if (!c) break;
+        pk = { id: c.id, to: pk && targets.includes(pk.to) ? pk.to : targets[0] };
+      }
+      if (!targets.includes(pk.to)) pk.to = targets[0];
+      used.add(pk.id);
+      moves.push({ from: pi, to: pk.to, card: src().find(c => c.id === pk.id), zone });
+    }
+    moves.forEach(m => {
+      removeById(src(), m.card.id);
+      (zone === 'hand' ? state.players[m.to].hand : state.players[m.to].tableau).push(m.card);
+    });
+    await emit(hooks, 'give', { player: pi, zone, moves });
+    return moves;
+  }
+
   async function applyPower(state, pi, power, agents, hooks) {
     const p = state.players[pi];
     const ag = agents[pi];
@@ -690,13 +909,68 @@ button { font: inherit; cursor: pointer; }
         const c = await drawCard(state, hooks);
         if (!c) break;
         const match = power.guess === 'color' ? c.color === guess : c.num === guess;
+        if (power.on === 'strip') {
+          state.discard.push(c);
+          await emit(hooks, 'guess', { player: pi, type: power.guess, guess, card: c, match, on: 'strip' });
+          if (match) {
+            const hits = await stripOthers(state, pi, agents, { by: 'any', power }, () => true);
+            await emit(hooks, 'strip', { player: pi, by: 'any', card: null, hits });
+          }
+          break;
+        }
         if (match) p.tableau.push(c); else state.discard.push(c);
         await emit(hooks, 'guess', { player: pi, type: power.guess, guess, card: c, match });
         break;
       }
+      case 'peek': {
+        // guess what is in another player's hand; a hit steals the card and plays it
+        const targets = state.players.map((_, i) => i).filter(i => i !== pi && state.players[i].hand.length > 0);
+        let t = targets.length === 1 ? targets[0] : await (ag.chooseTarget ? ag.chooseTarget(state, pi, targets, { why: 'peek' }) : targets[0]);
+        if (!targets.includes(t)) t = targets[0];
+        const guess = power.guess === 'color' ? await ag.chooseColor(state, pi) : await ag.chooseNumber(state, pi);
+        const th = state.players[t].hand;
+        const c = th[Math.floor(state.rng() * th.length)];
+        const match = power.guess === 'color' ? c.color === guess : c.num === guess;
+        await emit(hooks, 'peek', { player: pi, target: t, type: power.guess, guess, card: c, match });
+        if (match) {
+          removeById(th, c.id);
+          p.tableau.push(c);
+          const nc = await drawCard(state, hooks);
+          if (nc) th.push(nc);
+          await emit(hooks, 'peek-take', { player: pi, target: t, card: c });
+        }
+        break;
+      }
+      case 'strip': {
+        // flip the top card; every other player (in turn order) discards a card in play that matches it
+        const c = await drawCard(state, hooks);
+        if (!c) break;
+        state.discard.push(c);
+        await emit(hooks, 'strip-reveal', { player: pi, by: power.by, card: c });
+        const hits = await stripOthers(state, pi, agents, { by: power.by, card: c },
+          x => (power.by === 'color' ? x.color === c.color : x.num === c.num));
+        await emit(hooks, 'strip', { player: pi, by: power.by, card: c, hits });
+        break;
+      }
+      case 'bigstrip': {
+        const hits = await stripOthers(state, pi, agents, { by: 'any', power }, () => true);
+        await emit(hooks, 'strip', { player: pi, by: 'any', card: null, hits });
+        break;
+      }
+      case 'flipwild': {
+        // flip the top card; cards in play of its number / colour become wild for this turn
+        const c = await drawCard(state, hooks);
+        if (!c) break;
+        state.discard.push(c);
+        const eff = Object.assign({}, power, { kind: 'wild', flipped: c,
+          wild: power.flip === 'number' ? { by: 'num', value: c.num, as: 'num' } : { by: 'color', value: c.color, as: 'color' } });
+        state.turn.power = eff;
+        await emit(hooks, 'flip', { player: pi, card: c, power: eff });
+        break;
+      }
       case 'swap': {
-        const pairs = swapPairs(state, pi);
-        let ch = await ag.chooseSwap(state, pi, pairs);
+        const pairs = swapPairs(state, pi, power);
+        let ch = await ag.chooseSwap(state, pi, pairs, power);
         if (!ch || !pairs.some(x => x.mine === ch.mine && x.theirs === ch.theirs)) ch = pairs[0];
         const other = state.players[ch.other !== undefined ? ch.other : pairs.find(x => x.theirs === ch.theirs).other];
         const mi = p.tableau.findIndex(c => c.id === ch.mine);
@@ -730,8 +1004,14 @@ button { font: inherit; cursor: pointer; }
         await emit(hooks, 'pass', { player: pi, moves, pick: power.pick });
         break;
       }
-      case 'discardplay': {
+      case 'discardplay':
+      case 'flipplay': {
+        if (power.kind === 'flipplay') {
+          const c = await drawCard(state, hooks);
+          if (c) { state.discard.push(c); await emit(hooks, 'flip', { player: pi, card: c, power }); }
+        }
         const pile = state.discard.slice();
+        if (!pile.length) break;
         let id = await ag.chooseDiscardPick(state, pi, pile);
         if (!pile.some(c => c.id === id)) id = pile[pile.length - 1].id;
         const c = removeById(state.discard, id);
@@ -739,38 +1019,37 @@ button { font: inherit; cursor: pointer; }
         await emit(hooks, 'discard-pick', { player: pi, card: c });
         break;
       }
-      case 'strip': {
-        // flip the top card; every other player (in turn order) discards a card in play that matches it
-        const c = await drawCard(state, hooks);
-        if (!c) break;
-        state.discard.push(c);
-        await emit(hooks, 'strip-reveal', { player: pi, by: power.by, card: c });
-        const n = state.players.length;
-        const hits = [];
-        for (let k = 1; k < n; k++) {
-          const oi = (pi + k) % n, o = state.players[oi];
-          const match = o.tableau.filter(x => (power.by === 'color' ? x.color === c.color : x.num === c.num));
-          if (!match.length) continue;
-          const ag2 = agents[oi];
-          let id = match.length === 1 || !ag2.chooseStrip ? match[0].id
-            : await ag2.chooseStrip(state, oi, match.map(x => x.id), { by: power.by, card: c, player: pi });
-          if (!match.some(x => x.id === id)) id = match[0].id;
-          hits.push({ player: oi, card: removeById(o.tableau, id) });
-        }
-        hits.forEach(h => state.discard.push(h.card));
-        await emit(hooks, 'strip', { player: pi, by: power.by, card: c, hits });
+      case 'extra':
+        await extraCard(state, pi, agents, hooks);
+        break;
+      case 'dropextra': {
+        // discard one of the named numbers from play, then draw and play an extra card
+        const ids = p.tableau.filter(c => power.nums.includes(c.num)).map(c => c.id);
+        let id = ids.length === 1 ? ids[0] : await (ag.chooseOwnDiscard ? ag.chooseOwnDiscard(state, pi, ids, { power }) : ids[0]);
+        if (!ids.includes(id)) id = ids[0];
+        const gone = removeById(p.tableau, id);
+        state.discard.push(gone);
+        await emit(hooks, 'self-discard', { player: pi, card: gone });
+        await extraCard(state, pi, agents, hooks);
         break;
       }
-      case 'extra': {
-        const c = await drawCard(state, hooks);
-        if (c) p.hand.push(c);
-        await emit(hooks, 'draw', { player: pi, card: c, extra: true });
-        if (!p.hand.length) break;
-        let id = await (ag.chooseExtraPlay || ag.choosePlay).call(ag, state, pi);
-        if (!p.hand.some(x => x.id === id)) id = p.hand[0].id;
-        const played = removeById(p.hand, id);
-        p.tableau.push(played);
-        await emit(hooks, 'play', { player: pi, card: played, extra: true });
+      case 'drawgive': {
+        for (let k = 0; k < 2; k++) {
+          const c = await drawCard(state, hooks);
+          if (c) p.hand.push(c);
+          await emit(hooks, 'draw', { player: pi, card: c, extra: true });
+        }
+        if (p.hand.length) await giveCards(state, pi, agents, hooks, 'hand', 1);
+        break;
+      }
+      case 'giveextra':
+        await giveCards(state, pi, agents, hooks, 'play', 1);
+        await extraCard(state, pi, agents, hooks);
+        break;
+      case 'give2': {
+        await giveCards(state, pi, agents, hooks, 'play', Math.min(2, p.tableau.length));
+        // afterwards ANY three cards in play may score
+        state.turn.power = Object.assign({}, power, { kind: 'score', mode: { type: 'any' } });
         break;
       }
     }
@@ -921,14 +1200,24 @@ button { font: inherit; cursor: pointer; }
   /* How many of the three cards a Power's special scoring combo do these cards already cover? (0-3) */
   function modeProgress(mode, all) {
     switch (mode.type) {
-      case 'color3': return Math.min(3, all.filter(c => c.color === mode.color).length);
+      case 'color3': {
+        const cols = Array.isArray(mode.color) ? mode.color : [mode.color];
+        return Math.min(3, Math.max(...cols.map(col => all.filter(c => c.color === col).length)));
+      }
+      case 'any': return Math.min(3, all.length);
+      case 'numrun': {
+        let best = Math.min(1, all.length);
+        const ns = new Set(all.map(c => c.num));
+        for (let n = 1; n <= 7; n++) best = Math.max(best, [n, n + 1, n + 2].filter(x => ns.has(x)).length);
+        return best;
+      }
       case 'nums': return new Set(all.filter(c => mode.nums.includes(c.num)).map(c => c.num)).size;
       case 'colors': return new Set(all.filter(c => mode.colors.includes(c.color)).map(c => c.color)).size;
       case 'sum': {
         let best = all.length ? 1 : 0;
         for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-          const need = mode.total - all[i].num - all[j].num;
-          if (need >= 1 && need <= 9) best = 2;
+          const need = (mode.total != null ? mode.total : mode.min) - all[i].num - all[j].num;
+          if (mode.total != null ? (need >= 1 && need <= 9) : need <= 9) best = 2;
         }
         return best;
       }
@@ -1100,7 +1389,7 @@ button { font: inherit; cursor: pointer; }
             if (v >= 5000) options.push({ kind: 'power', id: pw.id, val: v });
           } else if (pw.kind === 'swap') {
             const tmpState = { ...state, players: state.players.map(pl => (pl === p ? { ...pl, tableau: newTab } : pl)) };
-            for (const pr of swapPairs(tmpState, me)) {
+            for (const pr of swapPairs(tmpState, me, pw)) {
               const mine = newTab.find(c => c.id === pr.mine);
               const theirs = state.players[pr.other].tableau.find(c => c.id === pr.theirs);
               const tab2 = newTab.map(c => (c === mine ? theirs : c));
@@ -1114,13 +1403,22 @@ button { font: inherit; cursor: pointer; }
               }
               if (v > baseVal + 0.5) options.push({ kind: 'swap', id: pw.id, pair: pr, val: v });
             }
-          } else if (pw.kind === 'discardplay') {
+          } else if (pw.kind === 'discardplay' || pw.kind === 'flipplay') {
             for (const d of state.discard) {
               const v = valueOutcome(state, me, newTab.concat([d]), newHand, null, held, ctx);
               if (v < 5000 && !skill.risky) continue;
               if (v > baseVal + 0.5) options.push({ kind: 'pick', id: pw.id, pick: d.id, val: v });
             }
-          } else if (pw.kind === 'extra') {
+          } else if (pw.kind === 'give2') {
+            if (newTab.length >= 5) {
+              const v = valueOutcome(state, me, newTab, newHand, { kind: 'score', mode: { type: 'any' } }, held, ctx);
+              if (v >= 5000) options.push({ kind: 'power', id: pw.id, val: v });
+            }
+          } else if (pw.kind === 'bigstrip' && skill.disrupt) {
+            let ev = 0;
+            state.players.forEach((o, oi) => { if (oi !== me && o.tableau.length) ev += 0.25 * oppThreat(state, oi, ctx.uc, ctx.total); });
+            if (ev > 3) options.push({ kind: 'strip', id: pw.id, val: baseVal + 0.6 * ev });
+          } else if (pw.kind === 'extra' || pw.kind === 'dropextra' || pw.kind === 'giveextra') {
             // draw and play an extra card: best play from the cards we hold, plus (hard) a look at what the draw might be
             const bestPlay = (tab0, hand0) => {
               let bv = -1e9;
@@ -1135,7 +1433,7 @@ button { font: inherit; cursor: pointer; }
                 v = sample.reduce((t, d) => t + bestPlay(newTab, newHand.concat([d])), 0) / sample.length;
               }
             }
-            options.push({ kind: 'extra', id: pw.id, val: v });
+            options.push({ kind: 'extra', id: pw.id, val: v - (pw.kind === 'extra' ? 0 : 10) });
           } else if (pw.kind === 'strip' && skill.disrupt) {
             const ev = stripGain(state, me, pw, ctx);
             if (ev > 3) options.push({ kind: 'strip', id: pw.id, val: baseVal + 0.6 * ev });
@@ -1178,6 +1476,14 @@ button { font: inherit; cursor: pointer; }
       choosePassCard: (s, i, allowed) => pick(allowed || s.players[i].hand, rng).id,
       chooseStrip: (s, i, ids) => pick(ids, rng),
       chooseExtraPlay: (s, i) => pick(s.players[i].hand, rng).id,
+      chooseTarget: (s, i, t) => pick(t, rng),
+      chooseOwnDiscard: (s, i, ids) => pick(ids, rng),
+      chooseGive: (s, i, req) => {
+        const src = (req.zone === 'hand' ? s.players[i].hand : s.players[i].tableau).slice();
+        const out = [];
+        while (out.length < req.count && src.length) out.push({ id: src.splice(Math.floor(rng() * src.length), 1)[0].id, to: pick(req.targets, rng) });
+        return out;
+      },
       chooseTriple: (s, i, triples) => Math.floor(rng() * triples.length),
       chooseDiscards: (s, i, n) => {
         const t = s.players[i].tableau.slice();
@@ -1259,6 +1565,41 @@ button { font: inherit; cursor: pointer; }
       }
       return best.id;
     };
+    a.chooseOwnDiscard = (s, i, ids) => {
+      const p = s.players[i], ctx = ctxFor(s, i);
+      let best = null;
+      for (const id of ids) {
+        const v = evalTab(s, i, p.tableau.filter(c => c.id !== id), p.hand, ctx, true);
+        if (!best || v > best.v) best = { v, id };
+      }
+      return best.id;
+    };
+    a.chooseTarget = (s, i, t) => {
+      // strongest opponent by board
+      let best = null;
+      const { uc, total } = buildCounts(s, i, skill.counting);
+      for (const k of t) { const v = oppThreat(s, k, uc, total) + s.players[k].hand.length; if (!best || v > best.v) best = { v, k }; }
+      return best.k;
+    };
+    a.chooseGive = (s, i, req) => {
+      const p = s.players[i], ctx = ctxFor(s, i);
+      const { uc, total } = buildCounts(s, i, skill.counting);
+      const weakest = req.targets.slice().sort((x, y) => oppThreat(s, x, uc, total) - oppThreat(s, y, uc, total))[0];
+      const pool = (req.zone === 'hand' ? p.hand : p.tableau).slice();
+      const out = [];
+      while (out.length < req.count && pool.length) {
+        let best = null;
+        for (const c of pool) {
+          const tab = req.zone === 'hand' ? p.tableau : p.tableau.filter(x => x !== c && !out.some(o => o.id === x.id));
+          const hand = req.zone === 'hand' ? p.hand.filter(x => x !== c && !out.some(o => o.id === x.id)) : p.hand;
+          const v = evalTab(s, i, tab, hand, ctx, true);
+          if (!best || v > best.v) best = { v, c };
+        }
+        pool.splice(pool.indexOf(best.c), 1);
+        out.push({ id: best.c.id, to: weakest });
+      }
+      return out;
+    };
     a.chooseExtraPlay = (s, i) => {
       const p = s.players[i], ctx = ctxFor(s, i);
       let best = null;
@@ -1315,7 +1656,7 @@ button { font: inherit; cursor: pointer; }
     const a = {};
     a.choosePlay = (s, i) => { mood = roll(); return styles[mood].choosePlay(s, i); };
     ['choosePower', 'chooseColor', 'chooseNumber', 'chooseSwap', 'chooseDiscardPick',
-     'choosePassCard', 'chooseTriple', 'chooseDiscards', 'chooseStrip', 'chooseExtraPlay'].forEach(m => {
+     'choosePassCard', 'chooseTriple', 'chooseDiscards', 'chooseStrip', 'chooseExtraPlay', 'chooseGive', 'chooseTarget', 'chooseOwnDiscard'].forEach(m => {
       a[m] = (...args) => styles[mood][m](...args);
     });
     a.mood = () => mood;
@@ -1330,7 +1671,7 @@ button { font: inherit; cursor: pointer; }
     const a = {};
     a.choosePlay = (s, i) => { cur = rng() < smartProb ? smart : rand; return cur.choosePlay(s, i); };
     ['choosePower', 'chooseColor', 'chooseNumber', 'chooseSwap', 'chooseDiscardPick',
-     'choosePassCard', 'chooseTriple', 'chooseDiscards', 'chooseStrip', 'chooseExtraPlay'].forEach(m => {
+     'choosePassCard', 'chooseTriple', 'chooseDiscards', 'chooseStrip', 'chooseExtraPlay', 'chooseGive', 'chooseTarget', 'chooseOwnDiscard'].forEach(m => {
       a[m] = (...args) => cur[m](...args);
     });
     return a;
@@ -1523,7 +1864,66 @@ button { font: inherit; cursor: pointer; }
       `<rect x="46" y="22" width="8" height="26" rx="3" fill="#e8404e"/>` +
       `<rect x="34" y="76" width="32" height="6" rx="3" fill="#5d6b4a"/></svg>`;
   }
-  const MOVERS = { spiderman: moverHero, groot: moverSprout, boba: moverScout };
+
+  /* ---- eight more original figures (generic characters, not the licensed ones) ---- */
+  const EYES = (y, rx, ry, dx) => `<ellipse cx="${50 - dx}" cy="${y}" rx="${rx}" ry="${ry}" fill="#17171c"/><ellipse cx="${50 + dx}" cy="${y}" rx="${rx}" ry="${ry}" fill="#17171c"/>` +
+    `<circle cx="${50 - dx + 2}" cy="${y - 3}" r="2.2" fill="#fff"/><circle cx="${50 + dx + 2}" cy="${y - 3}" r="2.2" fill="#fff"/>`;
+  const SMILE = (y) => `<path d="M43 ${y} Q50 ${y + 6} 57 ${y}" stroke="#6b2d1f" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+  const SHELL = (body, hand) => `<ellipse cx="50" cy="87" rx="30" ry="5.5" fill="rgba(0,0,0,.25)"/>` +
+    `<path d="M22 118 L27 90 Q50 80 73 90 L78 118 Z" fill="${body}"/><ellipse cx="23" cy="102" rx="7.5" ry="11" fill="${hand || body}"/><ellipse cx="77" cy="102" rx="7.5" ry="11" fill="${hand || body}"/>`;
+  const wrapM = inner => `<svg viewBox="0 0 100 130" aria-hidden="true">` + BASE + inner + `</svg>`;
+  function moverArmor() { // chrome-blue armoured robot knight
+    return wrapM(SHELL('#3b4f73', '#8fa3c4') + `<circle cx="50" cy="104" r="7" fill="#7be4ff"/><circle cx="50" cy="104" r="3.5" fill="#fff"/>` +
+      `<rect x="16" y="21" width="68" height="64" rx="27" fill="#aeb9cc"/><path d="M16 50 Q16 18 50 18 Q84 18 84 50Z" fill="#8fa3c4"/>` +
+      `<rect x="24" y="48" width="52" height="22" rx="9" fill="#17202e"/><rect x="29" y="54" width="16" height="7" rx="3.5" fill="#7be4ff"/><rect x="55" y="54" width="16" height="7" rx="3.5" fill="#7be4ff"/>` +
+      `<rect x="46" y="8" width="8" height="14" rx="3" fill="#e8404e"/><rect x="38" y="74" width="24" height="5" rx="2.5" fill="#6d7d99"/>`);
+  }
+  function moverPilot() { // space-farm pilot, white suit and round helmet
+    return wrapM(SHELL('#e9edf2', '#cfd6e0') + `<rect x="40" y="96" width="20" height="9" rx="2" fill="#ff9a2e"/>` +
+      `<rect x="14" y="19" width="72" height="68" rx="30" fill="#f4f6f9"/><path d="M14 50 Q14 19 50 19 Q86 19 86 50Z" fill="#e1e6ed"/>` +
+      `<rect x="24" y="40" width="52" height="34" rx="15" fill="#223048"/><rect x="28" y="43" width="22" height="9" rx="4.5" fill="rgba(255,255,255,.28)"/>` +
+      EYES(58, 5.5, 7.5, 12) + SMILE(69) + `<path d="M72 21 L77 3" stroke="#aab2bd" stroke-width="3" stroke-linecap="round"/><circle cx="77" cy="3.5" r="3.5" fill="#e8404e"/>`);
+  }
+  function moverWanderer() { // cloaked lantern traveller
+    return wrapM(`<ellipse cx="50" cy="87" rx="30" ry="5.5" fill="rgba(0,0,0,.25)"/><path d="M18 120 L26 88 Q50 78 74 88 L82 120Z" fill="#6b6f78"/><path d="M50 90 L50 120" stroke="#4d5058" stroke-width="2.4"/>` +
+      `<rect x="80" y="86" width="10" height="14" rx="2" fill="#ffd25e" stroke="#4d5058" stroke-width="2"/><path d="M85 86 V80" stroke="#4d5058" stroke-width="2"/>` +
+      `<rect x="16" y="21" width="68" height="64" rx="27" fill="#6b6f78"/><path d="M12 62 Q8 14 50 12 Q92 14 88 62 Q80 34 50 32 Q20 34 12 62Z" fill="#4d5058"/>` +
+      `<rect x="28" y="42" width="44" height="34" rx="16" fill="#e7c8a4"/>` + EYES(58, 5, 7, 11) + SMILE(69));
+  }
+  function moverExplorer() { // brimmed hat, satchel
+    return wrapM(SHELL('#a3733a', '#e7c08f') + `<path d="M30 92 L70 116" stroke="#5b3a1e" stroke-width="5"/><rect x="58" y="104" width="20" height="14" rx="3" fill="#7a5028"/>` +
+      `<rect x="16" y="26" width="68" height="60" rx="26" fill="#e7c08f"/>` +
+      `<ellipse cx="50" cy="31" rx="42" ry="9" fill="#7a5028"/><path d="M26 31 Q26 6 50 6 Q74 6 74 31Z" fill="#8c5e30"/><rect x="26" y="22" width="48" height="6" fill="#4a2f16"/>` +
+      EYES(58, 5.5, 7.5, 12) + SMILE(70));
+  }
+  function moverDino() { // friendly green dino
+    return wrapM(`<ellipse cx="50" cy="87" rx="30" ry="5.5" fill="rgba(0,0,0,.25)"/><path d="M24 118 Q22 92 50 88 Q78 92 76 118Z" fill="#5fb55a"/><path d="M76 108 Q96 108 98 92 Q86 96 76 100Z" fill="#5fb55a"/>` +
+      `<ellipse cx="50" cy="108" rx="14" ry="10" fill="#cfe9a8"/><circle cx="34" cy="98" r="3" fill="#3f8c3d"/><circle cx="66" cy="100" r="3" fill="#3f8c3d"/>` +
+      `<path d="M30 28 L36 12 L44 24 L52 8 L60 24 L68 12 L72 30Z" fill="#f2a93b"/><rect x="14" y="24" width="72" height="62" rx="30" fill="#6cc466"/>` +
+      `<circle cx="35" cy="45" r="4" fill="#4a9e47"/><circle cx="68" cy="42" r="3" fill="#4a9e47"/><ellipse cx="50" cy="72" rx="23" ry="12" fill="#a6e08e"/>` +
+      `<circle cx="43" cy="70" r="1.8" fill="#3f8c3d"/><circle cx="57" cy="70" r="1.8" fill="#3f8c3d"/>` + EYES(54, 6, 8, 14) + SMILE(77));
+  }
+  function moverJelly() { // round blue jellyfish buddy
+    return wrapM(`<ellipse cx="50" cy="87" rx="28" ry="5" fill="rgba(0,0,0,.22)"/>` +
+      `<path d="M30 92 Q26 108 32 120 M42 94 Q40 110 44 122 M58 94 Q60 110 56 122 M70 92 Q74 108 68 120" stroke="#6ec6ff" stroke-width="6" stroke-linecap="round" fill="none"/>` +
+      `<path d="M10 62 Q10 8 50 8 Q90 8 90 62 Q90 86 70 88 Q50 80 30 88 Q10 86 10 62Z" fill="#8fd6ff"/>` +
+      `<circle cx="30" cy="30" r="5" fill="#c9ecff"/><circle cx="68" cy="24" r="3.5" fill="#c9ecff"/><circle cx="74" cy="44" r="4" fill="#5db3e8"/>` + EYES(54, 6.5, 9, 14) +
+      `<path d="M42 70 Q50 80 58 70Z" fill="#6b2d1f"/><circle cx="25" cy="66" r="5" fill="#ff9ab0" opacity=".5"/><circle cx="75" cy="66" r="5" fill="#ff9ab0" opacity=".5"/>`);
+  }
+  function moverBot() { // old stage robot with a mic
+    return wrapM(SHELL('#5a4a8a', '#b8a6e8') + `<rect x="38" y="96" width="24" height="12" rx="3" fill="#2d2548"/><circle cx="44" cy="102" r="3" fill="#ffd25e"/><circle cx="56" cy="102" r="3" fill="#e8404e"/>` +
+      `<rect x="86" y="86" width="4" height="22" fill="#2d2548"/><circle cx="88" cy="84" r="5" fill="#8a8a96"/>` +
+      `<rect x="16" y="21" width="68" height="64" rx="18" fill="#b8a6e8"/><rect x="24" y="30" width="52" height="46" rx="12" fill="#2d2548"/>` +
+      `<circle cx="38" cy="52" r="9" fill="#ffd25e"/><circle cx="62" cy="52" r="9" fill="#ffd25e"/><circle cx="38" cy="52" r="4.5" fill="#17171c"/><circle cx="62" cy="52" r="4.5" fill="#17171c"/>` +
+      `<path d="M36 67 H64" stroke="#ffd25e" stroke-width="3" stroke-dasharray="4 3"/><path d="M50 21 V8" stroke="#8a8a96" stroke-width="3"/><circle cx="50" cy="7" r="4" fill="#e8404e"/>`);
+  }
+  function moverElf() { // cheery elf in a striped hat
+    return wrapM(SHELL('#2f9e5c', '#f6d2b0') + `<rect x="24" y="106" width="52" height="7" fill="#b8892e"/><rect x="45" y="104" width="10" height="11" rx="2" fill="#f2c200"/>` +
+      `<rect x="16" y="30" width="68" height="56" rx="26" fill="#f6d2b0"/><path d="M12 42 Q50 32 88 42 L88 50 Q50 40 12 50Z" fill="#fff"/>` +
+      `<path d="M16 42 Q22 6 62 4 Q70 4 80 14 Q70 8 62 14 Q40 18 84 42Z" fill="#d92b3a"/><path d="M28 30 L40 20 M46 28 L56 16" stroke="#fff" stroke-width="5"/><circle cx="82" cy="14" r="7" fill="#fff"/>` +
+      EYES(60, 5, 7, 12) + SMILE(72) + `<circle cx="29" cy="68" r="5" fill="#ff7b86" opacity=".4"/><circle cx="71" cy="68" r="5" fill="#ff7b86" opacity=".4"/>`);
+  }
+  const MOVERS = { spiderman: moverHero, groot: moverSprout, boba: moverScout, ironman: moverArmor, starwars: moverPilot, mando: moverWanderer, indy: moverExplorer, jurassic: moverDino, spongebob: moverJelly, fnaf: moverBot, peppermint: moverElf };
   function moverSVG(edition) { return (MOVERS[edition] || moverHero)(); }
 
   /* the grey "take a mover" silhouette printed on the 1 cards */
@@ -1592,9 +1992,63 @@ button { font: inherit; cursor: pointer; }
     b_passhigh: () => miniCard(8, 12, PAL.yellow.c, '', -10) + miniCard(48, 12, PAL.blue.c, '', 10) + `<path d="M22 10 Q36 -4 50 10 M45 4 L50 10 L43 12" ${stroke}/>` + passBadge(true),
     b_passlow: () => miniCard(8, 12, PAL.yellow.c, '', -10) + miniCard(48, 12, PAL.blue.c, '', 10) + `<path d="M22 10 Q36 -4 50 10 M45 4 L50 10 L43 12" ${stroke}/>` + passBadge(false),
   };
+
+  /* ---- icons for the later editions are built from the Power's own data ---- */
+  const bigText = (x, t, size) => `<text x="${x}" y="28" text-anchor="middle" font-size="${size || 15}" font-weight="900" fill="#17171c" font-family="Arial,sans-serif">${t}</text>`;
+  const trio = cols => [0, 1, 2].map(k => miniCard(8 + k * 9, k === 1 ? 8 : 10, PAL[cols[k % cols.length]].c, '', (k - 1) * 14)).join('') + trophy(55, 17);
+  const stack = () => miniCard(34, 12, '#9aa3ad', '', -8) + miniCard(40, 12, '#7d8793', '', 0);
+  const swapIcon = () => miniCard(6, 14, PAL.purple.c, '', -8) + miniCard(50, 14, PAL.green.c, '', 8) + `<path d="M24 14 Q36 2 48 12 M44 8 L48 12 L43 15" ${stroke}/><path d="M48 32 Q36 44 24 34 M28 38 L24 34 L29 31" ${stroke}/>`;
+  function autoIcon(p) {
+    if (!p) return '';
+    switch (p.kind) {
+      case 'wild': {
+        const w = p.wild, tgt = w.as === 'color' ? rainbowBox(46, 10) : qBox(46, 10);
+        return (w.by === 'color' ? miniCard(10, 10, PAL[w.value].c, '', 0) : numBox(10, 10, String(w.value))) + eq(36) + tgt;
+      }
+      case 'score': {
+        const m = p.mode;
+        if (m.type === 'color3') return trio(Array.isArray(m.color) ? m.color : [m.color]);
+        if (m.type === 'colors') return trio(m.colors);
+        if (m.type === 'nums') return m.nums.map((n, k) => numBox(4 + k * 17, 10, String(n))).join('') + trophy(63, 17);
+        if (m.type === 'numrun') return [4, 5, 6].map((n, k) => miniCard(4 + k * 12, 12 - (k === 1 ? 2 : 0), '#7d8793', n, 0)).join('') + bigText(52, '123…', 9) + trophy(64, 17);
+        if (m.type === 'sum') return miniCard(4, 12, '#9aa3ad', '', -12) + miniCard(11, 10, '#7d8793', '', 0) + miniCard(18, 12, '#aab2bd', '', 12) +
+          bigText(46, m.total != null ? '=' + m.total : m.min + '+') + trophy(64, 17);
+        return miniCard(8, 10, '#9aa3ad', '', -14) + miniCard(17, 8, '#7d8793', '', 0) + miniCard(26, 10, '#aab2bd', '', 14) + trophy(55, 17);
+      }
+      case 'guess': {
+        const inner = p.guess === 'color'
+          ? [PAL.red, PAL.yellow, PAL.green, PAL.blue].map((q, k) => `<rect x="${8 + k * 6}" y="9" width="5" height="9" fill="${q.c}"/>`).join('')
+          : `<text x="20" y="19" text-anchor="middle" font-size="14" font-weight="900" fill="#17171c" font-family="Arial,sans-serif">#?</text>`;
+        return cloud(2, 5, inner) + (p.on === 'strip' ? cross(52, 14) + cross(64, 28) : playArrow(60, 22));
+      }
+      case 'peek': return miniCard(6, 12, '#9aa3ad', '', -8) + miniCard(14, 12, '#7d8793', '', 0) +
+        `<circle cx="46" cy="20" r="9" fill="#fff" stroke="#17171c" stroke-width="2.6"/><path d="M53 27 L61 36" stroke="#17171c" stroke-width="3.4" stroke-linecap="round"/>` +
+        `<text x="46" y="24.5" text-anchor="middle" font-size="12" font-weight="900" fill="#17171c" font-family="Arial,sans-serif">${p.guess === 'color' ? '?' : '#'}</text>`;
+      case 'strip': return sweep(p.by === 'color' ? 'color' : 'number');
+      case 'bigstrip': return bigText(16, p.min + '+', 14) + `<path d="M34 22 L42 22 M38 18 L42 22 L38 26" ${stroke}/>` + miniCard(46, 8, '#9aa3ad', '', -6) + miniCard(58, 14, '#7d8793', '', 6) + cross(53, 20) + cross(65, 26);
+      case 'flipwild': return qBox(8, 10) + `<path d="M30 14 Q38 4 48 12 M44 8 L48 12 L43 15 M48 30 Q40 40 30 32 M34 36 L30 32 L35 29" ${stroke}/>` + (p.flip === 'color' ? rainbowBox(50, 10) : numBox(50, 10, '?'));
+      case 'swap': {
+        const b = p.swap || p.by;
+        const badge = b === 'higher' ? passBadge(true) : b === 'lower' ? passBadge(false) : b === 'number' ? `<circle cx="36" cy="34" r="8" fill="#17171c"/><text x="36" y="38.5" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="Arial,sans-serif">#</text>` : '';
+        return swapIcon() + badge;
+      }
+      case 'discardplay': {
+        const c = p.cond || {};
+        return (c.color ? miniCard(6, 12, PAL[c.color].c, '', 0) : numBox(6, 10, String(c.num))) + `<path d="M26 26 Q34 36 42 26" ${stroke}/>` + stack() + playArrow(62, 22);
+      }
+      case 'flipplay': return miniCard(8, 12, '#9aa3ad', '', 0) + `<path d="M26 14 Q36 2 46 12 M42 8 L46 12 L41 15" ${stroke}/>` + stack() + playArrow(62, 22);
+      case 'extra': return numBox(6, 10, String((p.cond || {}).num)) + stack() + playArrow(62, 22);
+      case 'dropextra': return p.nums.map((n, k) => numBox(3 + k * 17, 10, String(n))).join('') + cross(18, 22) + playArrow(58, 22);
+      case 'pass': return (p.pick === 'high' ? ICONS.b_passhigh : p.pick === 'low' ? ICONS.b_passlow : ICONS.pass)();
+      case 'drawgive': return stack() + `<path d="M12 22 L26 22 M21 17 L26 22 L21 27" ${stroke}/>` + miniCard(52, 12, PAL.red.c, '', 8) + `<circle cx="14" cy="34" r="0" fill="none"/>`;
+      case 'giveextra': return miniCard(6, 12, PAL.red.c, '', -8) + `<path d="M24 22 L36 22 M31 17 L36 22 L31 27" ${stroke}/>` + miniCard(40, 12, PAL.blue.c, '', 6) + playArrow(62, 22);
+      case 'give2': return miniCard(4, 14, PAL.red.c, '', -8) + miniCard(12, 12, PAL.yellow.c, '', 0) + `<path d="M28 22 L40 22 M35 17 L40 22 L35 27" ${stroke}/>` + miniCard(42, 14, PAL.blue.c, '', 4) + trophy(64, 17);
+    }
+    return '';
+  }
   function powerIcon(id) {
     const f = ICONS[ALIAS[id] || id];
-    return `<svg viewBox="0 0 72 44" aria-hidden="true">${f ? f() : ''}</svg>`;
+    return `<svg viewBox="0 0 72 44" aria-hidden="true">${f ? f() : autoIcon(SW.POWER_BY_ID && SW.POWER_BY_ID[id])}</svg>`;
   }
 
   return { PAL, NAMES, charName, figureSVG, avatarSVG, moverSVG, moverSymbolSVG, powerIcon };
@@ -1747,7 +2201,7 @@ button { font: inherit; cursor: pointer; }
       `<div class="fine"><button class="linkbtn" data-act="rules">How to play</button></div></div>`;
   }
 
-  const THEME = { spiderman: '#2c5f9e', groot: '#1f6b4f', boba: '#1d1f26' };
+  const THEME = { spiderman: '#2c5f9e', groot: '#1f6b4f', boba: '#1d1f26', ironman: '#8c1c1c', starwars: '#0f1b3d', mando: '#202226', indy: '#7a5a2a', jurassic: '#4a5a1e', spongebob: '#1ba3ad', fnaf: '#8f1020', peppermint: '#1f6b3a' };
   function render() {
     const root = $('#app');
     document.documentElement.setAttribute('data-ed', edId());
@@ -1844,12 +2298,14 @@ button { font: inherit; cursor: pointer; }
         `<div class="numgrid">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-res="${n}">${n}</button>`).join('')}</div>`, { peek: true });
       return parseInt(r, 10);
     },
-    async chooseSwap(state, i, pairs) {
+    async chooseSwap(state, i, pairs, power) {
+      const by = (power && (power.swap || power.by)) || 'color';
+      const rule = by === 'number' ? 'a card with the same number' : by === 'higher' ? 'a card with a HIGHER number' : by === 'lower' ? 'a card with a LOWER number' : 'a card of the same color';
       const mineIds = pairs.map(p => p.mine).filter((x, k, a) => a.indexOf(x) === k);
-      const r1 = await ask({ text: 'Swap: pick YOUR card to give away', sub: 'Highlighted cards have a same-color card on the table.', ids: mineIds, auto: true, buttons: [] });
+      const r1 = await ask({ text: 'Swap: pick YOUR card to give away', sub: 'Highlighted cards have a match on the table: ' + rule + '.', ids: mineIds, auto: true, buttons: [] });
       const options = pairs.filter(p => p.mine === r1.id);
-      const r2 = await ask({ text: 'Now pick the card you want', sub: 'It must be the same color as the one you give.', ids: options.map(p => p.theirs), auto: true, buttons: [{ id: 'back', label: 'Back' }] });
-      if (r2.button === 'back') return human.chooseSwap(state, i, pairs);
+      const r2 = await ask({ text: 'Now pick the card you want', sub: 'It must be ' + rule + ' than yours'.replace(' than yours', '') + '.', ids: options.map(p => p.theirs), auto: true, buttons: [{ id: 'back', label: 'Back' }] });
+      if (r2.button === 'back') return human.chooseSwap(state, i, pairs, power);
       return options.find(p => p.theirs === r2.id) || options[0];
     },
     async choosePassCard(state, i, allowed) {
@@ -1864,9 +2320,33 @@ button { font: inherit; cursor: pointer; }
       return r.id;
     },
     async chooseStrip(state, i, ids, info) {
-      const what = info.by === 'color' ? lc(COLOR_LABEL[info.card.color]) : 'number ' + info.card.num;
-      const r = await ask({ text: `${state.players[info.player].name} flipped ${cardName(info.card)}: discard a ${what} card`, sub: 'Tap one of the highlighted cards, then press Discard.', ids, buttons: [{ id: 'ok', label: 'Discard', primary: true, needsChoice: true }] });
+      const any = info.by === 'any' || !info.card;
+      const what = any ? '' : info.by === 'color' ? lc(COLOR_LABEL[info.card.color]) : 'number ' + info.card.num;
+      const r = await ask({ text: any ? `${state.players[info.player].name} used ${state.turn.power.name}: discard any card` : `${state.players[info.player].name} flipped ${cardName(info.card)}: discard a ${what} card`, sub: 'Tap one of the highlighted cards, then press Discard.', ids, buttons: [{ id: 'ok', label: 'Discard', primary: true, needsChoice: true }] });
       return r.id;
+    },
+    async chooseTarget(state, i, targets, info) {
+      const r = await openSheet(`<h2>Pick a player</h2><p class="sub">${info && info.why === 'peek' ? 'Guess what is in their hand.' : 'Choose a player.'}</p><div class="plist">` +
+        targets.map(k => `<button class="popt" data-res="${k}"><div class="info"><b>${state.players[k].name}</b>${state.players[k].hand.length} cards in hand, ${state.players[k].tableau.length} in play</div></button>`).join('') + `</div>`, { peek: true });
+      return parseInt(r, 10);
+    },
+    async chooseOwnDiscard(state, i, ids) {
+      const r = await ask({ text: `${state.turn.power.name}: discard one of your cards`, sub: 'Tap the card to discard, then press Discard.', ids, buttons: [{ id: 'ok', label: 'Discard', primary: true, needsChoice: true }] });
+      return r.id;
+    },
+    async chooseGive(state, i, req) {
+      const out = [];
+      for (let k = 0; k < req.count; k++) {
+        const pool = (req.zone === 'hand' ? state.players[i].hand : state.players[i].tableau).filter(c => !out.some(o => o.id === c.id));
+        const r = await ask({ text: `${state.turn.power.name}: pick a card to give away${req.count > 1 ? ` (${k + 1} of ${req.count})` : ''}`, sub: req.zone === 'hand' ? 'It comes from your hand.' : 'It comes from the cards in front of you.', ids: pool.map(c => c.id), buttons: [{ id: 'ok', label: 'Give', primary: true, needsChoice: true }] });
+        let to = req.targets[0];
+        if (req.targets.length > 1) {
+          const t = await openSheet(`<h2>Give it to…</h2><div class="plist">` + req.targets.map(q => `<button class="popt" data-res="${q}"><div class="info"><b>${state.players[q].name}</b></div></button>`).join('') + `</div>`, {});
+          const tt = parseInt(t, 10); if (req.targets.includes(tt)) to = tt;
+        }
+        out.push({ id: r.id, to });
+      }
+      return out;
     },
     async chooseExtraPlay(state, i) {
       const hand = state.players[i].hand;
@@ -1937,8 +2417,8 @@ button { font: inherit; cursor: pointer; }
             break;
           case 'guess': {
             const g = d.type === 'color' ? COLOR_LABEL[d.guess] : d.guess;
-            pushLog(`${who(d.player)} ${verb(d.player, 'guess', 'guesses')} ${g}. Flipped ${cardName(d.card)}: ${d.match ? 'a match, played!' : 'no match'}`);
-            if (d.match) U.fresh.add(d.card.id);
+            pushLog(`${who(d.player)} ${verb(d.player, 'guess', 'guesses')} ${g}. Flipped ${cardName(d.card)}: ${d.match ? (d.on === 'strip' ? 'a match! Everyone else discards a card' : 'a match, played!') : 'no match'}`);
+            if (d.match && d.on !== 'strip') U.fresh.add(d.card.id);
             ms = 1400;
             break;
           }
@@ -1964,9 +2444,34 @@ button { font: inherit; cursor: pointer; }
             break;
           }
           case 'strip':
+            if (d.by === 'any') { pushLog(`Everyone else discards a card`); }
             if (!d.hits.length) pushLog('Nobody had a match');
             d.hits.forEach(h => pushLog(`${who(h.player)} ${verb(h.player, 'discard', 'discards')} ${cardName(h.card)}`));
             ms = d.hits.length ? 1300 : 700;
+            break;
+          case 'flip':
+            pushLog(`${who(d.player)} flipped ${cardName(d.card)}`);
+            if (d.power && d.power.kind) showBanner(cardName(d.card), d.power.text || '');
+            ms = 1300;
+            break;
+          case 'peek':
+            pushLog(`${who(d.player)} ${verb(d.player, 'guess', 'guesses')} ${d.type === 'color' ? lc(COLOR_LABEL[d.guess]) : d.guess} in ${d.target === 0 ? 'your' : who(d.target) + '’s'} hand: ${d.match ? 'a hit!' : 'a miss'}`);
+            ms = 1300;
+            break;
+          case 'peek-take':
+            U.fresh.add(d.card.id);
+            pushLog(`${who(d.player)} ${verb(d.player, 'take', 'takes')} ${cardName(d.card)} and ${verb(d.player, 'play', 'plays')} it`);
+            ms = 1000;
+            break;
+          case 'give': {
+            d.moves.forEach(m => pushLog(`${who(m.from)} ${verb(m.from, 'give', 'gives')} ${m.to === 0 ? 'you' : who(m.to)} ${m.from === 0 || m.to === 0 || m.zone === 'tableau' ? cardName(m.card) : 'a card'}`));
+            d.moves.forEach(m => { if (m.to === 0) U.fresh.add(m.card.id); });
+            ms = 1100;
+            break;
+          }
+          case 'self-discard':
+            pushLog(`${who(d.player)} ${verb(d.player, 'discard', 'discards')} ${cardName(d.card)}`);
+            ms = 800;
             break;
           case 'discard-pick':
             U.fresh.add(d.card.id);
