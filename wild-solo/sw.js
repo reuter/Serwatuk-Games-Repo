@@ -1,4 +1,4 @@
-// Offline cache for Something Wild Solo
+// Offline cache for Something Wild Solo. Only clears its own (wild-solo-*) caches: other games share this site.
 // Notes: hosts such as Cloudflare Pages redirect /index.html to /. A redirected response must never be
 // handed to a page navigation (Chrome shows ERR_FAILED), so every cached copy is rebuilt as a clean,
 // non-redirected response, and every page navigation is answered with the cached app shell.
@@ -13,7 +13,7 @@ self.addEventListener('install', e => {
   })());
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('wild-solo-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
