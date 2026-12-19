@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Serwatuk Games</title>
+<meta name="theme-color" content="#fbf7f2">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>try{if(localStorage.getItem('sg-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style>
+:root{--bg:#fbf7f2;--panel:#ffffff;--ink:#231a17;--mute:#6f625d;--line:#e8ded6;--accent:#c8161f;color-scheme:light}
+:root[data-theme=dark]{--bg:#17120f;--panel:#241c18;--ink:#f4ebe6;--mute:#b3a59f;--line:#3a2f2a;--accent:#ff5a5f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+.wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;gap:14px;margin:8px 0 26px}
+header img{width:52px;height:52px;border-radius:12px}
+header h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.01em;flex:1}
+header p{margin:2px 0 0;color:var(--mute);font-size:15px}
+#themeBtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:20px;cursor:pointer}
+#themeBtn:focus-visible,.game:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.game{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line);text-decoration:none;transition:transform .15s,box-shadow .15s;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.game:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
+.game img,.game .tile{width:64px;height:64px;border-radius:14px;flex:none}
+.game .tile{display:grid;place-items:center;font-weight:800;font-size:28px;color:#fff;background:linear-gradient(135deg,#1f6feb,#7b3fbf)}
+.game h2{margin:0 0 2px;font-size:19px;line-height:1.2}
+.game p{margin:0;color:var(--mute);font-size:14px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.tags .ext{border-color:var(--accent);color:var(--accent)}
+footer{margin-top:30px;color:var(--mute);font-size:14px}
+footer a{color:var(--accent)}
+@media (prefers-reduced-motion:reduce){.game{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icon-192.png" alt="">
+    <div><h1>Serwatuk Games</h1><p>Pick a game. Each one installs as its own app and works offline.</p></div>
+    <button id="themeBtn" aria-label="Switch to dark mode">🌙</button>
+  </header>
+
+  <main class="grid">
+    <a class="game" href="ace-catraz/">
+      <img src="ace-catraz/icon-192.png" alt="">
+      <div><h2>Escape from Ace-catraz</h2><p>Co-op prison-break card game. Play with CPU inmates or pass and play.</p>
+      <div class="tags"><span>2–4 players</span><span>20–30 min</span><span>Offline</span></div></div>
+    </a>
+    <a class="game" href="wild-solo/">
+      <img src="wild-solo/icon-192.png" alt="">
+      <div><h2>Wild Solo</h2><p>Something Wild! against the computer, with several character editions.</p>
+      <div class="tags"><span>Solo vs CPU</span><span>Offline</span></div></div>
+    </a>
+    <a class="game" href="roll-for-it/">
+      <img src="roll-for-it/icon-192.png" alt="">
+      <div><h2>Roll For It!</h2><p>Roll, match dice to cards and race to the target. One phone, passed around.</p>
+      <div class="tags"><span>2–8 players</span><span>Hotseat</span><span>Offline</span></div></div>
+    </a>
+    <a class="game" href="https://gotfive.serwatuk.ca/">
+      <span class="tile" aria-hidden="true">5</span>
+      <div><h2>Got Five!</h2><p>Async online multiplayer. Take your turn whenever you get the alert.</p>
+      <div class="tags"><span>Online</span><span class="ext">Separate site</span></div></div>
+    </a>
+  </main>
+
+  <footer>Feedback or publishing questions: <a href="mailto:games@serwatuk.ca">games@serwatuk.ca</a></footer>
+</div>
+<script>
+(function(){
+  var b=document.getElementById('themeBtn');
+  function set(t){document.documentElement.dataset.theme=t;b.textContent=t==='dark'?'☀️':'🌙';b.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode');document.querySelector('meta[name=theme-color]').content=t==='dark'?'#17120f':'#fbf7f2';try{localStorage.setItem('sg-theme',t)}catch(e){}}
+  b.addEventListener('click',function(){set(document.documentElement.dataset.theme==='dark'?'light':'dark')});
+  set(document.documentElement.dataset.theme==='dark'?'dark':'light');
+  if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+})();
+</script>
+</body>
+</html>

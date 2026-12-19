@@ -1,0 +1,9 @@
+# Service workers and manifests must never be served stale, or installed games stop updating.
+/sw.js
+  Cache-Control: no-cache
+/*/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
+/*/*.webmanifest
+  Cache-Control: no-cache
