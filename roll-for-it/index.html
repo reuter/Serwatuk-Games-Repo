@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roll For It!</title>
+<meta name="theme-color" content="#d7192b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>try{var t=localStorage.getItem('rfi-theme');if(t==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f2,#1b1414);--panel:light-dark(#ffffff,#2a2020);--ink:light-dark(#2a1a1a,#f6ece8);--mute:light-dark(#7a6763,#b9a7a2);--line:light-dark(#eadfd8,#453535);--red:#d7192b;--redd:#a50f1e;--gold:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn{min-height:46px;padding:0 18px;border-radius:14px;border:0;font-weight:800;background:var(--line);color:var(--ink)}
+.btn.go{background:var(--red);color:#fff;box-shadow:0 4px 0 var(--redd)}
+.btn.go:active{transform:translateY(2px);box-shadow:0 2px 0 var(--redd)}
+.btn:disabled{opacity:.4;cursor:default}
+.d{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);aspect-ratio:1;border-radius:22%;padding:14%;background:#fff;box-shadow:inset 0 -2px 0 rgba(0,0,0,.15),0 1px 2px rgba(0,0,0,.25)}
+.d i{border-radius:50%;margin:12%;background:transparent}.d i.p{background:var(--pip,#1a1a1a)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.06) 0 14px,transparent 14px 28px)}
+header h1{margin:0;font-size:26px;line-height:1.05;flex:1;color:var(--gold);text-shadow:0 2px 0 var(--redd)}
+header .btn{min-height:40px;padding:0 12px;background:rgba(255,255,255,.18);color:#fff;font-size:14px}
+header #themeBtn{min-width:40px;padding:0;font-size:18px}
+main{max-width:760px;margin:0 auto;padding:12px 12px 240px}
+</style>
+<header>
+  <h1>Roll For It!</h1>
+  <button class="btn" id="themeBtn" aria-label="Switch to dark mode">🌙</button>
+  <button class="btn" id="rulesBtn">Rules</button>
+  <button class="btn" id="newBtn">New game</button>
+</header>
+
+<style>
+#setup{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:8px}
+#setup h2{margin:0 0 4px;font-size:30px;line-height:1.05}
+#setup p{margin:0 0 14px;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.row label{font-weight:700}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:800}
+.seg button[aria-pressed=true]{border-color:var(--red);background:var(--red);color:#fff}
+#names{display:grid;gap:8px;margin:12px 0 16px}
+.pn{display:flex;gap:8px;align-items:center}
+.pn .sw{width:36px;height:36px;flex:none}
+.pn input{flex:1;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+#resume{margin-top:10px}
+</style>
+<main>
+<section id="setup">
+  <h2>Who's playing?</h2>
+  <p>One phone, passed around the table. Each player gets six dice of one colour.</p>
+  <div class="row"><label>Players</label><div class="seg" id="count"></div></div>
+  <div class="row"><label>Play to</label><div class="seg" id="target"></div></div>
+  <div id="names"></div>
+  <button class="btn go" id="startBtn" style="width:100%">Roll for first player</button>
+  <button class="btn" id="resume" hidden style="width:100%">Resume saved game</button>
+</section>
+
+<style>
+#game[hidden],#setup[hidden]{display:none}
+#scores{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:14px;background:var(--panel);border:2px solid var(--line);min-width:92px}
+.chip.on{border-color:var(--pc);box-shadow:0 0 0 2px var(--pc)}
+.chip .nm{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;white-space:nowrap}
+.chip .nm .sw{width:16px;height:16px;padding:0;border-radius:5px}
+.chip .sc{font-family:Fredoka;font-size:24px;line-height:1}
+.chip .sc small{font-size:13px;color:var(--mute);font-family:Nunito}
+.hand{display:flex;gap:3px}.hand b{width:9px;height:9px;border-radius:3px;background:var(--pc)}.hand b.out{background:transparent;border:1.5px solid var(--pc);opacity:.6}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--pc)}
+</style>
+<section id="game" hidden>
+  <div id="scores"></div>
+
+<style>
+#tablehead{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px 8px;color:var(--mute);font-size:14px;font-weight:700}
+#cards{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:10px}
+@media(max-width:520px){#cards.four{--cols:2}}
+.card{position:relative;border:0;border-radius:16px;padding:10px 10px 30px;text-align:left;background:var(--tc);box-shadow:0 3px 0 rgba(0,0,0,.18);transition:transform .15s,box-shadow .15s;min-height:150px}
+.card.t2{--tc:#1fa0c8}.card.t5{--tc:#f2c230}.card.t10{--tc:#6fbf3f}.card.t15{--tc:#b45bb0}
+.card .inner{background:rgba(255,255,255,.28);border-radius:10px;padding:8px;display:grid;gap:8px;grid-template-columns:repeat(var(--ic),minmax(0,1fr))}
+.card .pts{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);background:var(--red);color:#fff;font-family:Fredoka;font-size:20px;min-width:46px;height:40px;border-radius:50%/50%;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 2px 0 var(--redd)}
+.card.ok{transform:translateY(-4px);box-shadow:0 0 0 4px var(--gold),0 8px 14px rgba(0,0,0,.2)}
+.card.dim{opacity:.45}
+.card.empty{background:repeating-linear-gradient(45deg,var(--line) 0 8px,transparent 8px 16px);display:grid;place-items:center;color:var(--mute);font-weight:700;box-shadow:none}
+.slot{display:flex;flex-direction:column;gap:3px}
+.marks{display:flex;gap:2px;justify-content:center;min-height:9px;flex-wrap:wrap}
+.marks b{width:9px;height:9px;border-radius:3px;background:var(--pc);box-shadow:0 0 0 1.5px #fff}
+.slot.mine .d{box-shadow:0 0 0 3px var(--cur),inset 0 -2px 0 rgba(0,0,0,.15)}
+.prog{position:absolute;right:8px;top:-9px;background:var(--panel);color:var(--ink);font-size:12px;font-weight:800;padding:1px 8px;border-radius:10px;border:2px solid var(--cur)}
+</style>
+  <div id="tablehead"><span id="deckInfo"></span><span id="turnNo"></span></div>
+  <div id="cards"></div>
+
+<style>
+#log{margin-top:22px;font-size:14px;color:var(--mute)}
+#log h3{font-size:16px;margin:0 0 6px;color:var(--ink)}
+#log h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#logBtn{min-height:44px;padding:0 14px;font-size:14px}
+#log.off ol{display:none}
+#log ol{margin:0;padding-left:20px;display:grid;gap:3px}
+</style>
+  <div id="log"><h3><span>What's happened</span><button class="btn" id="logBtn" aria-expanded="true">Hide</button></h3><ol id="logList" reversed></ol></div>
+</section>
+</main>
+
+<style>
+#tray{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--cur,var(--red));box-shadow:0 -6px 20px rgba(0,0,0,.12);padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:5}
+#tray[hidden]{display:none}
+#tray .wrap{max-width:760px;margin:0 auto;display:grid;gap:10px}
+#who{display:flex;align-items:center;gap:8px;font-family:Fredoka;font-size:20px;line-height:1.1}
+#who .sw{width:22px;height:22px;padding:0;flex:none}
+#msg{color:var(--mute);font-size:14px;font-weight:600;min-height:20px}
+#rolled{display:flex;gap:10px;flex-wrap:wrap;min-height:52px;align-items:center}
+#rolled button{width:52px;padding:0;border:0;background:none;border-radius:12px;transition:transform .15s,opacity .15s}
+#rolled button .d{background:var(--cur);--pip:var(--curpip)}
+#rolled button.sel{transform:translateY(-6px) scale(1.08)}
+#rolled button.sel .d{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--gold)}
+#rolled button.no{opacity:.35}
+#rolled .roll{animation:tumble .5s ease-out}
+@keyframes tumble{0%{transform:rotate(-200deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+#acts{display:flex;gap:8px;flex-wrap:wrap}
+#acts .btn{flex:1 1 auto}
+</style>
+<div id="tray" hidden>
+  <div class="wrap">
+    <div id="who"></div>
+    <div id="msg"></div>
+    <div id="rolled"></div>
+    <div id="acts"></div>
+  </div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(30,10,10,.6);display:grid;place-items:center;padding:20px;z-index:10}
+.ov[hidden]{display:none}
+.ov .box{background:var(--panel);border-radius:22px;padding:22px;max-width:460px;width:100%;max-height:88vh;overflow:auto;text-align:center}
+.ov h2{margin:0 0 8px;font-size:32px;line-height:1.05}
+.ov p{margin:0 0 14px;color:var(--mute)}
+.ov .big{width:64px;height:64px;margin:0 auto 12px;border-radius:18px}
+#rulesBox{text-align:left}
+#rulesBox h3{margin:14px 0 4px;font-size:18px}
+#rulesBox p,#rulesBox li{color:var(--ink);font-size:15px}
+#rulesBox ul{padding-left:20px;margin:0}
+.starts{display:grid;gap:6px;margin:0 0 16px;text-align:left}
+.starts div{display:flex;align-items:center;gap:8px;font-weight:700}
+.starts .mini{width:26px}
+.starts .tot{margin-left:auto;font-family:Fredoka;font-size:18px}
+</style>
+<div class="ov" id="pass" hidden><div class="box" id="passBox"></div></div>
+<div class="ov" id="rules" hidden><div class="box" id="rulesBox">
+  <h2 class="f">How to play</h2>
+  <h3>Your turn</h3>
+  <ul>
+    <li><b>Roll</b> every die you still hold (dice left beside cards stay there).</li>
+    <li><b>Match</b>: tap one of your dice, then tap a card that shows that face. Each die fills one picture. Placed dice can't move. Leftover dice come back to you at the end of your turn.</li>
+    <li><b>Score</b>: fill every picture on a card with your own colour and it's yours. Everyone's dice on that card go back to their owners, and a new card is flipped. You can keep placing on the new card.</li>
+  </ul>
+  <h3>Take back</h3>
+  <p>Before rolling, you may pull all your dice off the cards and roll all six.</p>
+  <h3>Winning</h3>
+  <p>First to the target (40 by default) wins on the spot. If the deck runs dry and the table empties, the highest score wins.</p>
+  <h3>About this version</h3>
+  <p>Card tiers follow the real game (2 pts = 2 dice, 5 = 3, 10 = 4, 15 = 6), but the exact faces on each card are generated, not copied from the printed deck. 5+ players use two decks and four face-up cards.</p>
+  <button class="btn go" id="rulesClose" style="width:100%;margin-top:14px">Got it</button>
+</div></div>
+
+<script>
+{
+const COLORS=[
+ {n:'Red',c:'#d7263d',p:'#fff'},{n:'Blue',c:'#1f6feb',p:'#fff'},{n:'Amber',c:'#f2b705',p:'#222'},{n:'Black',c:'#2b2b2b',p:'#fff'},
+ {n:'Green',c:'#1a9e55',p:'#fff'},{n:'Purple',c:'#7b3fbf',p:'#fff'},{n:'Orange',c:'#f26b1d',p:'#fff'},{n:'Teal',c:'#0fa3a3',p:'#fff'}];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const KEY='rfi-hotseat-v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const die=(v,style='')=>`<span class="d" style="${style}">${Array.from({length:9},(_,i)=>`<i class="${PIPS[v].includes(i)?'p':''}"></i>`).join('')}</span>`;
+const r6=()=>1+Math.floor(Math.random()*6);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+function makeDecks(n){
+  const tiers=[[2,2,10],[5,3,10],[10,4,6],[15,6,4]],seen=new Set,out=[];let uid=0;
+  for(let d=0;d<n;d++)for(const [pts,k,count] of tiers){let m=0;while(m<count){const dice=Array.from({length:k},r6).sort((a,b)=>a-b),key=dice.join('');if(seen.has(key))continue;seen.add(key);out.push({id:uid++,pts,dice,fill:{}});m++}}
+  return shuffle(out);
+}
+
+let S=null; // game state
+let setup={count:2,target:40,names:['','','','','','','','']};
+let sel=null; // selected rolled die index
+let hist=[]; // undo stack within turn
+
+// ---------- theme (light by default, dark on request) ----------
+function setTheme(t){document.documentElement.dataset.theme=t;const b=$('themeBtn');b.textContent=t==='dark'?'☀️':'🌙';b.setAttribute('aria-label',t==='dark'?'Switch to light mode':'Switch to dark mode');try{localStorage.setItem('rfi-theme',t)}catch(e){}}
+$('themeBtn').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+setTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
+
+// ---------- setup ----------
+function drawSetup(){
+  $('count').innerHTML=[2,3,4,5,6,7,8].map(n=>`<button data-n="${n}" aria-pressed="${n===setup.count}">${n}</button>`).join('');
+  $('target').innerHTML=[25,30,40,50].map(n=>`<button data-t="${n}" aria-pressed="${n===setup.target}">${n}</button>`).join('');
+  $('names').innerHTML=Array.from({length:setup.count},(_,i)=>`<div class="pn">${die(i%6+1,`background:${COLORS[i].c};--pip:${COLORS[i].p}`).replace('class="d"','class="d sw"')}<input id="pn${i}" maxlength="14" placeholder="${COLORS[i].n} player" value="${esc(setup.names[i])}" aria-label="Player ${i+1} name"></div>`).join('');
+  let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+  $('resume').hidden=!(saved&&saved.phase!=='over');
+}
+$('count').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;grabNames();setup.count=+b.dataset.n;drawSetup()});
+$('target').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;grabNames();setup.target=+b.dataset.t;drawSetup()});
+function grabNames(){for(let i=0;i<setup.count;i++){const el=$('pn'+i);if(el)setup.names[i]=el.value.trim()}}
+
+$('startBtn').addEventListener('click',()=>{
+  grabNames();
+  const players=Array.from({length:setup.count},(_,i)=>({name:setup.names[i]||COLORS[i].n,col:i,score:0,won:[]}));
+  const two=setup.count>4,deck=makeDecks(two?2:1),faceN=two?4:3;
+  const face=deck.splice(0,faceN);
+  // roll for first player, reroll ties among leaders
+  let pool=players.map((_,i)=>i),rounds=[];
+  while(true){const rolls=pool.map(i=>({i,a:r6(),b:r6()}));rounds.push(rolls);const hi=Math.max(...rolls.map(r=>r.a+r.b));const top=rolls.filter(r=>r.a+r.b===hi).map(r=>r.i);if(top.length===1){pool=top;break}pool=top}
+  S={players,deck,face,cur:pool[0],phase:'start',rolled:[],target:setup.target,turn:1,log:[],handoff:true,first:rounds};
+  addLog(`${players[S.cur].name} rolled highest and goes first.`);
+  hist=[];sel=null;show();
+});
+$('resume').addEventListener('click',()=>{try{S=JSON.parse(localStorage.getItem(KEY));S.handoff=true;hist=[];sel=null;show()}catch(e){}});
+$('newBtn').addEventListener('click',()=>{if(S&&S.phase!=='over'&&!$('newBtn').dataset.sure){$('newBtn').dataset.sure=1;$('newBtn').textContent='Tap to confirm';setTimeout(()=>{delete $('newBtn').dataset.sure;$('newBtn').textContent='New game'},2500);return}
+  delete $('newBtn').dataset.sure;$('newBtn').textContent='New game';S=null;try{localStorage.removeItem(KEY)}catch(e){}show()});
+$('rulesBtn').addEventListener('click',()=>$('rules').hidden=false);
+$('rulesClose').addEventListener('click',()=>$('rules').hidden=true);
+$('rules').addEventListener('click',e=>{if(e.target.id==='rules')$('rules').hidden=true});
+
+// ---------- game helpers ----------
+const P=()=>S.players[S.cur];
+const onCards=p=>S.face.reduce((n,c)=>n+(c&&c.fill[p]?c.fill[p].length:0),0);
+const inHand=p=>6-onCards(p);
+function canPlace(card,v,p){if(!card)return -1;const f=card.fill[p]||[];return card.dice.findIndex((d,i)=>d===v&&!f.includes(i))}
+const cardsFor=v=>S.face.map((c,i)=>canPlace(c,v,S.cur)>=0?i:-1).filter(i=>i>=0);
+function addLog(t){S.log.unshift(t);S.log=S.log.slice(0,60)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+function doRoll(takeBack){
+  const p=S.cur;
+  if(takeBack){S.face.forEach(c=>{if(c)delete c.fill[p]});addLog(`${P().name} took back all dice.`)}
+  S.rolled=Array.from({length:inHand(p)},()=>({v:r6(),used:false}));
+  S.phase='rolled';S.justRolled=true;hist=[];sel=null;
+  const hits=S.rolled.filter(d=>cardsFor(d.v).length).length;
+  if(!hits)addLog(`${P().name} rolled ${S.rolled.map(d=>d.v).join(', ')} with no matches.`);
+  show();S.justRolled=false;
+}
+function place(ci){
+  if(sel===null)return;const d=S.rolled[sel],card=S.face[ci],p=S.cur,idx=canPlace(card,d.v,p);if(idx<0)return;
+  hist.push(JSON.stringify(S));
+  (card.fill[p]=card.fill[p]||[]).push(idx);d.used=true;
+  if(card.fill[p].length===card.dice.length){
+    P().score+=card.pts;P().won.push(card.pts);
+    const others=Object.keys(card.fill).filter(k=>+k!==p).map(k=>S.players[k].name);
+    addLog(`${P().name} scored a ${card.pts}-point card${others.length?` (dice returned to ${others.join(', ')})`:''}.`);
+    S.face[ci]=S.deck.length?Object.assign(S.deck.shift(),{fill:{}}):null;
+    hist=[];
+    if(P().score>=S.target){S.phase='over';S.winner=S.cur;addLog(`${P().name} wins with ${P().score} points!`)}
+    else if(S.face.every(c=>!c)){endByDeck()}
+  }
+  const next=S.rolled.findIndex(x=>!x.used&&cardsFor(x.v).length);
+  sel=S.rolled[sel]&&!S.rolled[sel].used&&cardsFor(S.rolled[sel].v).length?sel:(next>=0?next:null);
+  show();
+}
+function endByDeck(){const hi=Math.max(...S.players.map(p=>p.score));S.phase='over';S.winner=S.players.findIndex(p=>p.score===hi);addLog('The deck ran out.')}
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());sel=S.rolled.findIndex(x=>!x.used&&cardsFor(x.v).length);if(sel<0)sel=null;show()}
+function endTurn(){
+  const placed=S.rolled.filter(d=>d.used).length;
+  if(S.rolled.length)addLog(`${P().name} placed ${placed} of ${S.rolled.length} dice.`);
+  S.cur=(S.cur+1)%S.players.length;if(S.cur===0)S.turn++;
+  S.phase='start';S.rolled=[];S.handoff=true;hist=[];sel=null;show();
+}
+
+// ---------- rendering ----------
+function show(){
+  const inGame=!!S;
+  $('setup').hidden=inGame;$('game').hidden=!inGame;$('tray').hidden=!inGame;
+  if(!inGame){$('pass').hidden=true;drawSetup();return}
+  const cur=COLORS[P().col];
+  document.documentElement.style.setProperty('--cur',cur.c);document.documentElement.style.setProperty('--curpip',cur.p);
+
+  $('scores').innerHTML=S.players.map((p,i)=>{const c=COLORS[p.col],h=inHand(i);return `<div class="chip ${i===S.cur?'on':''}" style="--pc:${c.c}"><span class="nm">${die(6,`background:${c.c};--pip:${c.p}`).replace('class="d"','class="d sw"')}${esc(p.name)}</span><span class="sc">${p.score}<small> / ${S.target}</small></span><div class="bar"><i style="width:${Math.min(100,p.score/S.target*100)}%"></i></div><span class="hand" aria-label="${h} dice in hand">${Array.from({length:6},(_,k)=>`<b class="${k<h?'':'out'}"></b>`).join('')}</span></div>`}).join('');
+  $('deckInfo').textContent=`${S.deck.length} cards left in the deck`;
+  $('turnNo').textContent=`Round ${S.turn}`;
+
+  const selV=sel!==null&&S.rolled[sel]?S.rolled[sel].v:null;
+  const grid=$('cards');grid.classList.toggle('four',S.face.length===4);
+  grid.style.setProperty('--cols',S.face.length===4?4:3);
+  grid.innerHTML=S.face.map((c,ci)=>{
+    if(!c)return `<div class="card empty">No card</div>`;
+    const ok=selV!==null&&canPlace(c,selV,S.cur)>=0,dim=selV!==null&&!ok;
+    const ic=c.dice.length===4||c.dice.length===2?2:3;
+    const mine=c.fill[S.cur]||[];
+    const imgs=c.dice.map((v,ii)=>{const who=Object.keys(c.fill).filter(k=>c.fill[k].includes(ii));return `<span class="slot ${mine.includes(ii)?'mine':''}">${die(v)}<span class="marks">${who.map(k=>`<b style="--pc:${COLORS[S.players[k].col].c}" title="${esc(S.players[k].name)}"></b>`).join('')}</span></span>`}).join('');
+    return `<button class="card t${c.pts} ${ok?'ok':''} ${dim?'dim':''}" data-c="${ci}" aria-label="${c.pts} point card needing ${c.dice.join(', ')}">${mine.length?`<span class="prog">${mine.length}/${c.dice.length}</span>`:''}<span class="inner" style="--ic:${ic}">${imgs}</span><b class="pts">${c.pts}</b></button>`}).join('');
+  $('logList').innerHTML=S.log.map(t=>`<li>${esc(t)}</li>`).join('');
+
+  // tray
+  $('who').innerHTML=`${die(5,`background:${cur.c};--pip:${cur.p}`).replace('class="d"','class="d sw"')}<span>${esc(P().name)}'s turn</span>`;
+  let msg='',acts='';
+  const onC=onCards(S.cur),h=inHand(S.cur);
+  if(S.phase==='over'){
+    msg='Game over.';acts=`<button class="btn go" data-a="again">Play again</button>`;
+    $('rolled').innerHTML='';
+  }else if(S.phase==='start'){
+    $('rolled').innerHTML='';
+    msg=h?`You hold ${h} ${h===1?'die':'dice'}${onC?`; ${onC} sitting on cards`:''}.`:'All six of your dice are on cards. Take them back, or pass.';
+    acts=(h?`<button class="btn go" data-a="roll">Roll ${h} ${h===1?'die':'dice'}</button>`:'')+(onC?`<button class="btn" data-a="take">Take back &amp; roll 6</button>`:'')+(!h?`<button class="btn" data-a="end">Pass</button>`:'');
+  }else{
+    const left=S.rolled.filter(d=>!d.used),usable=left.filter(d=>cardsFor(d.v).length);
+    $('rolled').innerHTML=S.rolled.map((d,i)=>d.used?'':`<button data-r="${i}" class="${i===sel?'sel':''} ${cardsFor(d.v).length?'':'no'} ${S.justRolled?'roll':''}" aria-label="Die showing ${d.v}">${die(d.v)}</button>`).join('')||'';
+    msg=!S.rolled.length?'Nothing to roll.':usable.length?(sel!==null?`Tap a glowing card to place your ${S.rolled[sel].v}.`:'Tap a die, then a card.'):left.length?'No more matches. Leftover dice come back to you.':'All dice placed.';
+    acts=`<button class="btn" data-a="undo" ${hist.length?'':'disabled'}>Undo</button><button class="btn ${usable.length?'':'go'}" data-a="end">End turn</button>`;
+  }
+  $('msg').textContent=msg;$('acts').innerHTML=acts;
+
+  // overlays
+  if(S.phase==='over'){
+    const w=S.players[S.winner],c=COLORS[w.col];
+    const rank=[...S.players].sort((a,b)=>b.score-a.score);
+    $('passBox').innerHTML=`${die(6,`background:${c.c};--pip:${c.p}`).replace('class="d"','class="d big"')}<h2 class="f">${esc(w.name)} wins!</h2><div class="starts">${rank.map(p=>`<div>${die(6,`background:${COLORS[p.col].c};--pip:${COLORS[p.col].p}`).replace('class="d"','class="d mini"')}${esc(p.name)}<span class="tot">${p.score}</span></div>`).join('')}</div><button class="btn go" data-a="again" style="width:100%">Play again</button><button class="btn" data-a="look" style="width:100%;margin-top:8px">See the table</button>`;
+    $('pass').hidden=!!S.looked;
+  }else if(S.handoff){
+    let first='';
+    if(S.first){const last=S.first[S.first.length-1];first=`<p>Everyone rolled two dice${S.first.length>1?' (ties rerolled)':''}:</p><div class="starts">${last.map(r=>{const c=COLORS[S.players[r.i].col];return `<div>${die(r.a,`background:${c.c};--pip:${c.p}`).replace('class="d"','class="d mini"')}${die(r.b,`background:${c.c};--pip:${c.p}`).replace('class="d"','class="d mini"')}${esc(S.players[r.i].name)}<span class="tot">${r.a+r.b}</span></div>`}).join('')}</div>`}
+    $('passBox').innerHTML=`${die(5,`background:${cur.c};--pip:${cur.p}`).replace('class="d"','class="d big"')}<h2 class="f">${esc(P().name)}, you're up</h2>${first||`<p>Pass the phone to ${esc(P().name)}.</p>`}<button class="btn go" data-a="ready" style="width:100%">I'm ${esc(P().name)}, let's go</button>`;
+    $('pass').hidden=false;
+  }else $('pass').hidden=true;
+  save();
+}
+
+// ---------- events ----------
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!S||S.phase!=='rolled')return;
+  const ci=+b.dataset.c;
+  if(sel===null){ // convenience: tap a card with no die selected → use first die that fits
+    const i=S.rolled.findIndex(d=>!d.used&&canPlace(S.face[ci],d.v,S.cur)>=0);if(i<0)return;sel=i}
+  place(ci)});
+$('rolled').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const i=+b.dataset.r;sel=sel===i?null:i;show()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!S)return;
+  const a=b.dataset.a;
+  if(a==='roll')doRoll(false);else if(a==='take')doRoll(true);else if(a==='end')endTurn();else if(a==='undo')undo();
+  else if(a==='ready'){S.handoff=false;delete S.first;show()}
+  else if(a==='look'){S.looked=true;show()}
+  else if(a==='again'){setup.count=S.players.length;setup.target=S.target;S.players.forEach((p,i)=>setup.names[i]=p.name);S=null;try{localStorage.removeItem(KEY)}catch(e){}show()}
+});
+
+function setLog(off){$('log').classList.toggle('off',off);$('logBtn').textContent=off?'Show':'Hide';$('logBtn').setAttribute('aria-expanded',String(!off));try{localStorage.setItem(KEY+'-log',off?'1':'0')}catch(e){}}
+$('logBtn').addEventListener('click',()=>setLog(!$('log').classList.contains('off')));
+try{setLog(localStorage.getItem(KEY+'-log')==='1')}catch(e){}
+
+// ---------- boot ----------
+show();
+}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
