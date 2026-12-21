@@ -182,7 +182,7 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 240px}
   <h3>Winning</h3>
   <p>First to the target (40 by default) wins on the spot. If the deck runs dry and the table empties, the highest score wins.</p>
   <h3>Bots</h3>
-  <p>Any seat can be a bot. Easy bots place dice at random. Medium bots chase the card they're closest to finishing. Hard bots finish cards when they can, avoid cards a rival is about to take, keep dice in hand rather than spreading them thin, and use Take back when their dice are stuck.</p>
+  <p>Any seat can be a bot. Easy bots place dice at random. Medium bots chase the card they're closest to finishing, and never tie up more dice than they keep in hand to finish it. Hard bots finish cards when they can, avoid cards a rival is about to take, follow the same rule as Medium, and use Take back when their dice are stuck.</p>
   <h3>About this version</h3>
   <p>Card tiers follow the real game (2 pts = 2 dice, 5 = 3, 10 = 4, 15 = 6), but the exact faces on each card are generated, not copied from the printed deck. 5+ players use two decks and four face-up cards.</p>
   <button class="btn go" id="rulesClose" style="width:100%;margin-top:14px">Got it</button>
@@ -306,14 +306,19 @@ function finishesNow(c,p,v,skip){ // can this die plus my other unused rolled di
   const open=openFaces(c,p),k=open.indexOf(v);if(k<0)return false;open.splice(k,1);
   for(let i=0;i<S.rolled.length&&open.length;i++){const d=S.rolled[i];if(i===skip||d.used)continue;const j=open.indexOf(d.v);if(j>=0)open.splice(j,1)}
   return !open.length}
+// Medium and Hard never commit more dice than they keep in hand to finish what they've started:
+// the dice still needed on every card they're working on must fit in the dice they'll roll next turn.
+function needsAfter(p,ci){let t=0;S.face.forEach((c,i)=>{if(!c)return;const n=need(c,p);if(i===ci)t+=n-1;else if(c.fill[p]&&c.fill[p].length)t+=n});return t}
 function botMove(){
   const p=S.cur,lvl=P().bot,moves=[];
   S.rolled.forEach((d,di)=>{if(d.used)return;cardsFor(d.v).forEach(ci=>{
     const c=S.face[ci],n=need(c,p),len=c.dice.length;let v;
     if(n===1)v=1000+c.pts;
     else if(lvl===3&&finishesNow(c,p,d.v,di))v=800+c.pts;
-    else{v=c.pts*(len-n+1)/len;
-      if(lvl===3){const o=oppNeed(c,p);if(o<n)v*=o<=1?.15:.4;if(n-1>inHand(p)-1)v*=.5}}
+    else{
+      if(lvl>=2&&needsAfter(p,ci)>6-(onCards(p)+1))return; // would leave too few dice to finish
+      v=c.pts*(len-n+1)/len;
+      if(lvl===3){const o=oppNeed(c,p);if(o<n)v*=o<=1?.15:.4}}
     moves.push({di,ci,v:v+Math.random()*.01})})});
   if(!moves.length)return null;
   if(lvl===1)return Math.random()<.75?moves[Math.floor(Math.random()*moves.length)]:null;
@@ -324,9 +329,11 @@ function botMove(){
 function botTakeBack(){
   const p=S.cur,lvl=P().bot,h=inHand(p),on=onCards(p);
   if(!h)return true;if(lvl===1||!on)return false;
-  if(lvl===2)return h<=1&&on>=5;
-  if(S.face.some(c=>c&&c.fill[p]&&need(c,p)===1&&oppNeed(c,p)>1))return false; // one away: roll for it
-  let doomed=0;S.face.forEach(c=>{if(c&&c.fill[p]&&oppNeed(c,p)<need(c,p)&&oppNeed(c,p)<=2)doomed+=c.fill[p].length});
+  const mine=S.face.filter(c=>c&&c.fill[p]&&c.fill[p].length);
+  if(h<Math.min(...mine.map(c=>need(c,p))))return true; // can't finish anything with what's left
+  if(lvl===2)return false;
+  if(mine.some(c=>need(c,p)===1&&oppNeed(c,p)>1))return false; // one away: roll for it
+  let doomed=0;mine.forEach(c=>{if(oppNeed(c,p)<need(c,p)&&oppNeed(c,p)<=2)doomed+=c.fill[p].length});
   return h<=1||(h<=2&&doomed>=2);
 }
 function botTick(){clearTimeout(botT);if(!S||S.phase==='over'||S.handoff||!P().bot)return;botT=setTimeout(botAct,botPick?450:750)}
