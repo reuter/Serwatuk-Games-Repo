@@ -10,20 +10,20 @@ All of Andy's browser games in one repo, served from **games.serwatuk.ca** behin
 | `/roll-for-it/` | Roll For It! | Hotseat dice game for 2 to 8 players. One file: `roll-for-it/index.html`. |
 | external | Got Five! | Lives in its own repo (`reuter/gotfive`) and Worker at gotfive.serwatuk.ca. Only linked from here. |
 
-## Deploy (Cloudflare Pages)
+## Deploy (Cloudflare Workers, static assets)
 
-1. Workers & Pages → Create → Pages → Connect to Git → `reuter/serwatuk-games-repo`.
-2. Production branch `main`. Build command `sh build.sh`. Build output directory `dist`.
-3. Custom domains → add `games.serwatuk.ca`.
+1. Workers & Pages → Create → import `reuter/serwatuk-games-repo`.
+2. Project name `serwatuk-games-repo` (must match `name` in `wrangler.jsonc`). Build command `sh build.sh`. Deploy command `npx wrangler deploy`. Path `/`.
+3. Turn on **Protect with Cloudflare Access** before the first deploy.
+4. After it deploys: Settings → Domains & Routes → add the custom domain `games.serwatuk.ca`.
 
-`build.sh` copies only the playable files into `dist/`, so game source folders aren't published. `_headers` keeps every `sw.js` and manifest uncached so installed games pick up updates.
+`build.sh` copies only the playable files into `dist/`, so game source folders aren't published. `wrangler.jsonc` serves `dist/` as static files. `_headers` keeps every `sw.js` and manifest uncached so installed games pick up updates.
 
 ## Sign-in (Cloudflare Zero Trust Access)
 
-1. Zero Trust → Access → Applications → Add → Self-hosted.
-2. Domain `games.serwatuk.ca` (no path, so it covers every game). Also add the `*.pages.dev` hostname of the project, or anyone could skip sign-in through that address.
-3. Policy: Allow, with the emails of the people you want in. Login method: one-time PIN (same as Got Five).
-4. Session duration: a long one (e.g. 1 month) means fewer sign-in prompts.
+1. Check that the Access protection covers every hostname of the Worker: `games.serwatuk.ca`, the `workers.dev` address and preview URLs. Otherwise anyone could skip sign-in through one of them.
+2. Policy: Allow, with the emails of the people you want in. Login method: one-time PIN (same as Got Five).
+3. Session duration: a long one (e.g. 1 month) means fewer sign-in prompts.
 
 ## Offline
 

@@ -1,0 +1,12 @@
+// Cloudflare Worker that serves the games as static files (no server code).
+// Build: "sh build.sh" fills ./dist. Deploy: "npx wrangler deploy".
+// "name" must match the project name in the Cloudflare dashboard.
+{
+  "name": "serwatuk-games-repo",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  }
+}
