@@ -133,6 +133,11 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 240px}
 #rolled button.sel{transform:translateY(-6px) scale(1.08)}
 #rolled button.sel .d{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--gold)}
 #rolled button.no{opacity:.35}
+#rolled button{touch-action:none}
+#rolled button.lift{opacity:.2}
+.ghost{position:fixed;left:0;top:0;width:60px;pointer-events:none;z-index:20;filter:drop-shadow(0 8px 10px rgba(0,0,0,.3))}
+.ghost .d{background:var(--cur);--pip:var(--curpip);transform:rotate(-8deg) scale(1.08)}
+.card.over{transform:translateY(-4px) scale(1.04);box-shadow:0 0 0 5px var(--gold),0 10px 18px rgba(0,0,0,.25)}
 #rolled .roll{animation:tumble .5s ease-out}
 @keyframes tumble{0%{transform:rotate(-200deg) scale(.4);opacity:0}100%{transform:none;opacity:1}}
 #acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -169,7 +174,7 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 240px}
   <h3>Your turn</h3>
   <ul>
     <li><b>Roll</b> every die you still hold (dice left beside cards stay there).</li>
-    <li><b>Match</b>: tap one of your dice, then tap a card that shows that face. Each die fills one picture. Placed dice can't move. Leftover dice come back to you at the end of your turn.</li>
+    <li><b>Match</b>: drag one of your dice onto a card that shows that face (or tap the die, then the card). Each die fills one picture. Placed dice can't move. Leftover dice come back to you at the end of your turn.</li>
     <li><b>Score</b>: fill every picture on a card with your own colour and it's yours. Everyone's dice on that card go back to their owners, and a new card is flipped. You can keep placing on the new card.</li>
   </ul>
   <h3>Take back</h3>
@@ -373,8 +378,8 @@ function show(){
     acts=(h?`<button class="btn go" data-a="roll">Roll ${h} ${h===1?'die':'dice'}</button>`:'')+(onC?`<button class="btn" data-a="take">Take back &amp; roll 6</button>`:'')+(!h?`<button class="btn" data-a="end">Pass</button>`:'');
   }else{
     const left=S.rolled.filter(d=>!d.used),usable=left.filter(d=>cardsFor(d.v).length);
-    $('rolled').innerHTML=S.rolled.map((d,i)=>d.used?'':`<button data-r="${i}" class="${i===sel?'sel':''} ${cardsFor(d.v).length?'':'no'} ${S.justRolled?'roll':''}" aria-label="Die showing ${d.v}">${die(d.v)}</button>`).join('')||'';
-    msg=!S.rolled.length?'Nothing to roll.':usable.length?(sel!==null?`Tap a glowing card to place your ${S.rolled[sel].v}.`:'Tap a die, then a card.'):left.length?'No more matches. Leftover dice come back to you.':'All dice placed.';
+    $('rolled').innerHTML=S.rolled.map((d,i)=>d.used?'':`<button data-r="${i}" class="${i===sel?'sel':''} ${cardsFor(d.v).length?'':'no'} ${S.justRolled?'roll':''} ${i===dragI?'lift':''}" aria-label="Die showing ${d.v}">${die(d.v)}</button>`).join('')||'';
+    msg=!S.rolled.length?'Nothing to roll.':usable.length?(sel!==null?`Tap or drop on a glowing card to place your ${S.rolled[sel].v}.`:'Drag a die onto a card, or tap a die then a card.'):left.length?'No more matches. Leftover dice come back to you.':'All dice placed.';
     acts=`<button class="btn" data-a="undo" ${hist.length?'':'disabled'}>Undo</button><button class="btn ${usable.length?'':'go'}" data-a="end">End turn</button>`;
   }
   $('msg').textContent=msg;$('acts').innerHTML=acts;
@@ -396,12 +401,12 @@ function show(){
 }
 
 // ---------- events ----------
-$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!S||S.phase!=='rolled'||P().bot)return;
+$('cards').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||!S||S.phase!=='rolled'||P().bot||justDragged)return;
   const ci=+b.dataset.c;
   if(sel===null){ // convenience: tap a card with no die selected → use first die that fits
     const i=S.rolled.findIndex(d=>!d.used&&canPlace(S.face[ci],d.v,S.cur)>=0);if(i<0)return;sel=i}
   place(ci)});
-$('rolled').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||P().bot)return;const i=+b.dataset.r;sel=sel===i?null:i;show()});
+$('rolled').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||P().bot||justDragged)return;const i=+b.dataset.r;sel=sel===i?null:i;show()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!S)return;
   const a=b.dataset.a;
   if(P().bot&&/^(roll|take|end|undo)$/.test(a))return;
@@ -410,6 +415,35 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   else if(a==='look'){S.looked=true;show()}
   else if(a==='again'){setup.count=S.players.length;setup.target=S.target;S.players.forEach((p,i)=>{setup.names[i]=p.name;setup.kinds[i]=p.bot||0});S=null;try{localStorage.removeItem(KEY)}catch(e){}show()}
 });
+
+// ---------- drag a die onto a card ----------
+let drag=null,dragI=null,justDragged=false;
+function cardAt(x,y){const el=document.elementFromPoint(x,y);return el&&el.closest('#cards [data-c]')}
+$('rolled').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-r]');if(!b||!S||S.phase!=='rolled'||P().bot||e.button>0)return;
+  drag={i:+b.dataset.r,x:e.clientX,y:e.clientY,on:false,g:null,over:null};
+});
+document.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  if(!drag.on){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+    drag.on=true;sel=dragI=drag.i;show();
+    const g=document.createElement('div');g.className='ghost';g.innerHTML=die(S.rolled[drag.i].v);document.body.append(g);drag.g=g;
+  }
+  e.preventDefault();
+  drag.g.style.transform=`translate(${e.clientX-30}px,${e.clientY-30}px)`;
+  const c=cardAt(e.clientX,e.clientY),ok=c&&c.classList.contains('ok')?c:null;
+  if(ok!==drag.over){drag.over&&drag.over.classList.remove('over');ok&&ok.classList.add('over');drag.over=ok}
+},{passive:false});
+function endDrag(e,drop){
+  if(!drag)return;const d=drag;drag=null;if(!d.on)return;
+  d.g.remove();dragI=null;justDragged=true;setTimeout(()=>justDragged=false,60);
+  const c=drop&&cardAt(e.clientX,e.clientY);
+  if(c&&S&&S.phase==='rolled'&&canPlace(S.face[+c.dataset.c],S.rolled[d.i].v,S.cur)>=0){sel=d.i;place(+c.dataset.c)}
+  else show();
+}
+document.addEventListener('pointerup',e=>endDrag(e,true));
+document.addEventListener('pointercancel',e=>endDrag(e,false));
 
 function setLog(off){$('log').classList.toggle('off',off);$('logBtn').textContent=off?'Show':'Hide';$('logBtn').setAttribute('aria-expanded',String(!off));try{localStorage.setItem(KEY+'-log',off?'1':'0')}catch(e){}}
 $('logBtn').addEventListener('click',()=>setLog(!$('log').classList.contains('off')));
