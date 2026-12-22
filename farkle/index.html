@@ -58,7 +58,17 @@ header h1{flex:1;margin:0;font:400 20px/1 var(--px);color:var(--blue)}
 #mat.bust{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 
-#aside{min-height:44px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+#tray{display:flex;gap:8px;align-items:flex-start;min-height:44px}
+#allBtn{flex:none}
+#combos{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(5,auto);gap:5px}
+.combo{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:34px;padding:2px 9px;border-radius:8px;border:2px solid var(--line);background:var(--panel);font-size:13.5px;line-height:1.15;font-weight:600;text-align:left;color:var(--ink)}
+.combo b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.combo.far{opacity:.45}
+.combo.lit{background:var(--yellow);border-color:var(--yellowd);color:#231a00;font-weight:800}
+.combo.on{box-shadow:0 0 0 3px var(--ink)}
+.combo.on b::before{content:"✓ "}
+.col{display:flex;flex-direction:column;gap:12px}
+#aside{flex:1;min-height:44px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
 .set{display:flex;align-items:center;gap:3px;padding:5px 8px 5px 5px;border-radius:9px;background:var(--panel);border:1px solid var(--line);color:var(--ink);font-weight:700}
 .set .d{width:22px;box-shadow:inset 0 0 0 1px #c3c9e6}
 .set b{margin-left:4px;font-variant-numeric:tabular-nums}
@@ -71,7 +81,6 @@ header h1{flex:1;margin:0;font:400 20px/1 var(--px);color:var(--blue)}
 .btn:not(:disabled):active{transform:translateY(3px);box-shadow:0 2px 0 var(--blued)}.btn.y:not(:disabled):active{box-shadow:0 2px 0 var(--yellowd)}.btn.q:active{box-shadow:none}
 .btn:disabled{background:var(--line);color:var(--mute);box-shadow:none}
 .wide{grid-column:1/-1}
-#all{align-self:flex-start;min-height:44px}
 
 /* title and high scores */
 #home,#over,#play{display:flex;flex-direction:column;gap:14px}
@@ -105,8 +114,9 @@ dialog h3{margin:18px 0 4px;font-size:17px}
 dialog p{margin:0 0 8px}
 dialog table{width:100%;border-collapse:collapse;margin-top:4px}
 dialog td{padding:6px 0;border-bottom:1px solid var(--line)}dialog td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-@media(max-height:760px){#mat{padding:14px;gap:12px 20px;grid-template-columns:repeat(3,minmax(0,76px))}.app{gap:9px}#play{gap:10px}#msg{min-height:24px}}
-@media(max-width:350px){header h1{font-size:15px}.hud dd{font-size:15px}.crt{padding:10px}.crt td:nth-child(4),.crt th:nth-child(4){display:none}}
+@media(max-height:760px){#mat{padding:14px;gap:12px 20px;grid-template-columns:repeat(3,minmax(0,76px))}.app{gap:9px}#play,.col{gap:10px}#msg{min-height:24px}}
+@media(min-width:900px){.app.wide-play{max-width:960px}.wide-play #play{display:grid;grid-template-columns:minmax(0,532px) 1fr;gap:28px;align-items:start}#combos{grid-template-columns:1fr;grid-auto-flow:row;grid-template-rows:none}.combo{min-height:42px;font-size:15px}}
+@media(max-width:350px){.combo{font-size:12px;padding:2px 6px}header h1{font-size:15px}.hud dd{font-size:15px}.crt{padding:10px}.crt td:nth-child(4),.crt th:nth-child(4){display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -130,20 +140,24 @@ dialog td{padding:6px 0;border-bottom:1px solid var(--line)}dialog td:last-child
   </main>
 
   <main id="play" hidden>
+    <div class="col">
     <dl class="crt hud" style="margin:0">
       <div class="s"><dt>SCORE</dt><dd id="score"></dd></div>
       <div class="h"><dt>HIGH SCORE</dt><dd id="hi"></dd></div>
       <div class="r"><dt>ROUND</dt><dd id="round"></dd></div>
       <div class="t"><dt>THIS ROUND</dt><dd id="turn"></dd></div>
     </dl>
-    <ol id="log" aria-label="Points by round"></ol>
     <div id="mat"><div id="banner" aria-hidden="true"></div></div>
-    <div id="aside" aria-label="Dice set aside"></div>
+    <div id="tray"><div id="aside" aria-label="Dice set aside"></div><button class="tool" id="allBtn">Select all scoring</button></div>
     <p id="msg" role="status"></p>
     <div id="acts">
       <button class="btn" id="rollBtn"></button>
       <button class="btn y" id="bankBtn"></button>
-      <button class="btn q wide" id="allBtn">Select all scoring dice</button>
+    </div>
+    </div>
+    <div class="col">
+    <div id="combos" role="group" aria-label="Scoring combos. Lit ones are in this roll; tap one to pick its dice."></div>
+    <ol id="log" aria-label="Points by round"></ol>
     </div>
   </main>
 
@@ -158,6 +172,7 @@ dialog td{padding:6px 0;border-bottom:1px solid var(--line)}dialog td:last-child
   <h2 id="rh">HOW TO PLAY</h2>
   <p>You have 10 rounds to score as much as you can.</p>
   <p><b>Roll</b> all six dice, then tap the ones you want to keep. You must keep at least one scoring die each roll.</p>
+  <p>The combo list lights up with what your roll contains. Tap a lit combo to pick its dice. Faded combos need more dice than you have left.</p>
   <p><b>Bank</b> to add the round's points to your score, or <b>roll</b> the dice you have left to try for more.</p>
   <p><b>Farkle:</b> if a roll has no scoring dice, you lose everything you hadn't banked that round.</p>
   <p><b>Hot dice:</b> if all six dice score, you can roll all six again and keep building.</p>
@@ -206,6 +221,20 @@ function analyse(vals){
     if(p>best.pts||p===best.pts&&ix.length>best.ix.length)best={pts:p,ix};
   }
   return {best,live};
+}
+
+// The combo list: key, label, points shown when idle, dice needed.
+const COMBOS=[['1','Each 1','100',1],['5','Each 5','50',1],['3','Three of a kind','200–600',3],['4','Four of a kind','1,000',4],['5k','Five of a kind','2,000',5],
+  ['6k','Six of a kind','3,000',6],['st','Straight 1–6','1,500',6],['2p','Three pairs','1,500',6],['42','Four + a pair','1,500',6],['33','Two triplets','2,500',6]];
+// Which combos a roll contains, as key -> dice indexes. Three or more alike count as their biggest set only.
+function combosIn(vals){
+  const at=v=>vals.map((_,i)=>i).filter(i=>vals[i]===v),out={},all=vals.map((_,i)=>i),put=(k,ix)=>{if(!out[k]||scoreDice(ix.map(i=>vals[i]))>scoreDice(out[k].map(i=>vals[i])))out[k]=ix};
+  const g=[];
+  for(let v=1;v<=6;v++){const ix=at(v),n=ix.length;if(!n)continue;g.push(n);
+    if(n>=3)put({3:'3',4:'4',5:'5k',6:'6k'}[n],ix);else if(v===1||v===5)put(String(v),ix)}
+  const k={'111111':'st','222':'2p','42':'42','33':'33'}[g.sort((a,b)=>b-a).join('')];
+  if(k&&vals.length===6)out[k]=all;
+  return out;
 }
 
 // ---------- storage ----------
@@ -270,9 +299,25 @@ function selectAll(){
   const f=free(),b=analyse(f.map(d=>d.v)).best.ix;f.forEach((d,i)=>d.sel=b.includes(i));save();draw();
 }
 
+// Combos in the current roll, as key -> positions on the mat
+function liveCombos(){
+  if(busy||S.phase!=='rolled')return {};
+  const ix=[0,1,2,3,4,5].filter(i=>!S.dice[i].kept),c=combosIn(ix.map(i=>S.dice[i].v));
+  for(const k in c)c[k]=c[k].map(j=>ix[j]);return c;
+}
+// A six-dice combo replaces the smaller ones inside it, so only it counts as chosen
+const wholeRoll=()=>{const c=liveCombos();return ['st','2p','42','33'].find(k=>c[k]&&S.dice.every(d=>d.sel))};
+const chosen=(k,ix)=>{const w=wholeRoll();return w?w===k:!!ix&&ix.every(i=>S.dice[i].sel)};
+function pickCombo(k){
+  if(view!=='play')return;const ix=liveCombos()[k];if(!ix)return;
+  if(chosen(k,ix))ix.forEach(i=>S.dice[i].sel=false);
+  else{if(wholeRoll())S.dice.forEach(d=>d.sel=false);ix.forEach(i=>S.dice[i].sel=true)}save();draw();
+}
+
 // ---------- drawing ----------
+const comboEls=COMBOS.map(([k,label])=>{const b=document.createElement('button');b.className='combo';b.innerHTML=`<span>${label}</span><b></b>`;b.addEventListener('click',()=>pickCombo(k));$('combos').append(b);return b});
 const dieEls=[0,1,2,3,4,5].map(i=>{const b=document.createElement('button');b.className='die';b.addEventListener('click',()=>toggle(i));$('mat').insertBefore(b,$('banner'));return b});
-function show(v){view=v;['home','play','over'].forEach(x=>$(x).hidden=x!==v);$('menuBtn').hidden=v!=='play';draw();scrollTo(0,0)}
+function show(v){view=v;['home','play','over'].forEach(x=>$(x).hidden=x!==v);$('menuBtn').hidden=v!=='play';document.querySelector('.app').classList.toggle('wide-play',v==='play');draw();scrollTo(0,0)}
 function draw(){if(view==='home')drawHome();else if(view==='play')drawPlay();else drawOver()}
 function rows(){
   return `<thead><tr><th>RANK</th><th>SCORE</th><th>NAME</th><th>DATE</th></tr></thead><tbody>${scores.map((r,i)=>`<tr class="${i===newRow?'new':''}"><td>${ord(i+1)}</td><td>${fmt(r.s)}</td><td>${String(r.n).replace(/[^A-Z.\- ]/g,'')}</td><td>${r.d&&/^[\d/]+$/.test(r.d)?r.d:'HOUSE'}</td></tr>`).join('')}</tbody>`;
@@ -297,13 +342,19 @@ function drawPlay(){
     el.disabled=busy||S.phase!=='rolled'||!live.has(i);
     el.setAttribute('aria-pressed',d.sel);el.setAttribute('aria-label',S.phase==='ready'?`Die ${i+1}, not rolled`:`Die ${i+1}, showing ${d.v}`);
   });
+  const lc=liveCombos(),onMat=free().length;
+  COMBOS.forEach(([k,,pts,need],i)=>{const el=comboEls[i],ix=lc[k],on=chosen(k,ix);
+    el.classList.toggle('lit',!!ix);el.classList.toggle('on',on);el.classList.toggle('far',!ix&&need>onMat);
+    el.disabled=!ix;el.setAttribute('aria-pressed',on);
+    el.lastChild.textContent=ix?fmt(scoreDice(ix.map(j=>S.dice[j].v))):pts;
+  });
   $('banner').textContent=bust?'FARKLE!':'';
-  $('aside').innerHTML=S.sets.length?S.sets.map(s=>s.hot?`<span class="set">&nbsp;Hot dice<b>${fmt(s.p)}</b></span>`:`<span class="set">${s.d.map(face).join('')}<b>${fmt(s.p)}</b></span>`).join(''):'Dice you set aside show up here.';
+  $('aside').innerHTML=S.sets.length?S.sets.map(s=>s.hot?`<span class="set">&nbsp;Hot dice<b>${fmt(s.p)}</b></span>`:`<span class="set">${s.d.map(face).join('')}<b>${fmt(s.p)}</b></span>`).join(''):'No dice set aside yet.';
   const hot=p&&left===0,m=$('msg');m.classList.toggle('bad',bust||(n>0&&!p));
   m.textContent=busy?'Rolling…'
     :S.phase==='ready'?(S.note?S.note+' ':'')+(S.round===ROUNDS?'Last round!':S.round===1?'Roll to start.':`Round ${S.round}: roll when you're ready.`)
     :bust?(S.turn?`No scoring dice. You lose ${fmt(S.turn)} points.`:'No scoring dice. Nothing this round.')
-    :!n?'Tap the dice you want to keep.'
+    :!n?'Tap dice, or a lit combo, to keep them.'
     :!p?'Some of those dice don\'t score together. Add to the set, or take one out.'
     :hot?`Hot dice! That's ${fmt(p)}, and you can roll all six again.`
     :`${fmt(p)} for ${n===1?'that die':'those dice'}. Bank it, or risk it?`;
