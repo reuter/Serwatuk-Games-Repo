@@ -74,15 +74,16 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 240px}
 
 <style>
 #game[hidden],#setup[hidden]{display:none}
-#scores{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
-.chip{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:14px;background:var(--panel);border:2px solid var(--line);min-width:92px}
+#scores{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px;padding:4px 2px 10px}
+.chip{display:flex;flex-direction:column;gap:4px;padding:7px 8px;border-radius:14px;background:var(--panel);border:2px solid var(--line);border-top:5px solid var(--pc)}
 .chip.on{border-color:var(--pc);box-shadow:0 0 0 2px var(--pc)}
-.chip .nm{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;white-space:nowrap}
-.chip .nm .sw{width:16px;height:16px;padding:0;border-radius:5px}
-.chip .tag{font-size:11px;font-weight:800;color:var(--mute);margin-left:2px}
-.chip .sc{font-family:Fredoka;font-size:24px;line-height:1}
+.chip .nm{display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;white-space:nowrap}
+.chip .nm .n{overflow:hidden;text-overflow:ellipsis}
+.chip .nm .sw{flex:none;width:14px;height:14px;padding:0;border-radius:5px}
+.chip .tag{font-size:11px;font-weight:800;color:var(--mute);margin-left:auto;font-family:Nunito}
+.chip .sc{display:flex;align-items:baseline;gap:4px;font-family:Fredoka;font-size:26px;line-height:1}
 .chip .sc small{font-size:13px;color:var(--mute);font-family:Nunito}
-.hand{display:flex;gap:3px}.hand b{width:9px;height:9px;border-radius:3px;background:var(--pc)}.hand b.out{background:transparent;border:1.5px solid var(--pc);opacity:.6}
+.hand{display:flex;gap:2px}.hand b{flex:1;max-width:9px;aspect-ratio:1;border-radius:3px;background:var(--pc)}.hand b.out{background:transparent;border:1.5px solid var(--pc);opacity:.6}
 .bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--pc)}
 </style>
 <section id="game" hidden>
@@ -353,8 +354,9 @@ function show(){
   const cur=COLORS[P().col];
   document.documentElement.style.setProperty('--cur',cur.c);document.documentElement.style.setProperty('--curpip',cur.p);
 
-  $('scores').innerHTML=S.players.map((p,i)=>{const c=COLORS[p.col],h=inHand(i);return `<div class="chip ${i===S.cur?'on':''}" style="--pc:${c.c}"><span class="nm">${die(6,`background:${c.c};--pip:${c.p}`).replace('class="d"','class="d sw"')}${esc(p.name)}${p.bot?`<span class="tag">${['','Easy','Medium','Hard'][p.bot]}</span>`:''}</span><span class="sc">${p.score}<small> / ${S.target}</small></span><div class="bar"><i style="width:${Math.min(100,p.score/S.target*100)}%"></i></div><span class="hand" aria-label="${h} dice in hand">${Array.from({length:6},(_,k)=>`<b class="${k<h?'':'out'}"></b>`).join('')}</span></div>`}).join('');
-  $('deckInfo').textContent=`${S.deck.length} cards left in the deck`;
+  $('scores').style.setProperty('--n',S.players.length<=4?S.players.length:Math.ceil(S.players.length/2));
+  $('scores').innerHTML=S.players.map((p,i)=>{const c=COLORS[p.col],h=inHand(i);return `<div class="chip ${i===S.cur?'on':''}" style="--pc:${c.c}" aria-label="${esc(p.name)}: ${p.score} points, ${h} dice in hand"><span class="nm"><span class="n">${esc(p.bot?p.name.replace(/ bot$/i,''):p.name)}</span></span><span class="sc">${p.score}${p.bot?`<span class="tag">${['','Easy','Med','Hard'][p.bot]}</span>`:''}</span><div class="bar"><i style="width:${Math.min(100,p.score/S.target*100)}%"></i></div><span class="hand">${Array.from({length:6},(_,k)=>`<b class="${k<h?'':'out'}"></b>`).join('')}</span></div>`}).join('');
+  $('deckInfo').textContent=`First to ${S.target} · ${S.deck.length} cards left`;
   $('turnNo').textContent=`Round ${S.turn}`;
 
   const selV=sel!==null&&S.rolled[sel]?S.rolled[sel].v:null;
