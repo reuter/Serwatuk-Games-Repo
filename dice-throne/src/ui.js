@@ -42,8 +42,10 @@ function applyTheme(t) { document.documentElement.dataset.theme = t; const m = d
 function toggleTheme() { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); render(); }
 
 function toast(msg, tone) {
-  $toast.innerHTML = '<span>' + esc(msg) + '</span>'; $toast.className = 'show ' + (tone || '');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $toast.className = '', 1500);
+  const shape = msg.length <= 14 ? 'burst' : 'cap';
+  $toast.innerHTML = '<span>' + esc(msg) + '</span>'; $toast.className = 'show ' + shape + ' ' + (tone || '');
+  const ms = (1300 + msg.length * 35) * Math.max(0.8, HOOKS.speed || 1);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $toast.className = '', ms);
 }
 
 /* ---------- helpers ---------- */
@@ -99,6 +101,26 @@ function playerPanel(p) {
     ${upgradesLine(p)}<div class="stats"><span>CP <b>${p.cp}</b></span><span>Hand <b>${p.hand.length}</b></span><span>Deck ${p.deck.length}${lim}</span></div>
     <div class="chips">${chips(p)}</div></section>`;
 }
+const miniSym = (p, v) => `<i class="ms">${symSvg(symOf(p, v))}</i>`;
+function miniDie(p, v, ch) { return `<span class="md ${ch ? (ch.by === 0 ? 'byyou' : 'bycpu') : ''}">${symSvg(symOf(p, v))}<b>${v}</b></span>`; }
+function sideView() {
+  const r = G.sideRoll;
+  if (!r || r.turn !== G.turn) return '';
+  const o = G.players[r.owner];
+  const dice = r.vals.map(v => `<span class="sd">${symSvg(symOf(o, v))}<b>${v}</b></span>`).join('');
+  const dice2 = r.vals2 ? `<i>vs</i>` + r.vals2.map(v => `<span class="sd">${symSvg(symOf(G.players[r.owner2], v))}<b>${v}</b></span>`).join('') : '';
+  return `<div class="side"><em>${esc(r.label)}</em><div class="sdr">${dice}${dice2}</div><b class="sn2">${esc(r.note || '')}</b></div>`;
+}
+function changesView() {
+  const L = G.diceLog || [];
+  if (!L.length) return '';
+  const rows = L.slice(-6).map(x => {
+    const o = G.players[x.owner], who = x.by === 0 ? 'You' : 'CPU';
+    const whose = x.owner === 0 ? 'your' : "CPU's";
+    return `<li class="${x.by === 0 ? 'byyou' : 'bycpu'}"><b>${who}</b>${x.card ? ' · ' + esc(x.card) : ''}: ${whose} ${x.purpose === 'defensive' ? 'defense' : 'attack'} die ${x.i + 1} ${miniDie(o, x.from)} → ${miniDie(o, x.to)}${x.how === 're-roll' ? ' (re-roll)' : ''}</li>`;
+  }).join('');
+  return `<div class="chlog"><em>Dice changes this attack</em><ol>${rows}</ol></div>`;
+}
 function dieView(p, v, i, d, keys) {
   const pl = G.planning;
   if (pl) v = pl.vals[i];
@@ -108,11 +130,11 @@ function dieView(p, v, i, d, keys) {
   const blank = !d.rolled && !G.rollAnim;
   const ch = !pl && d.changed && d.changed[i];
   const pm = pl && pl.marks[i];
-  let badge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${SYM[symOf(p, ch.was)].g}${ch.was}</span>` : '';
-  if (pm && pm.was != null) badge = `<span class="was plan">was ${SYM[symOf(p, pm.was)].g}${pm.was}</span>`;
+  let badge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${miniSym(p, ch.was)}${ch.was}</span>` : '';
+  if (pm && pm.was != null) badge = `<span class="was plan">was ${miniSym(p, pm.was)}${pm.was}</span>`;
   const key = keys && keys.includes(i);
   const cls = ['die', locked && !pl ? 'locked' : '', sel ? 'sel' : '', ch && !blank ? 'chg ' + (ch.by === 0 ? 'byyou' : 'bycpu') : '',
-    pm ? 'planned' : '', pm && pm.pending ? 'pending' : '', G.rollAnim ? 'spin' : ''].join(' ');
+    pm ? 'planned' : '', pm && pm.pending ? 'pending' : '', ch && Date.now() - (ch.t || 0) < 1400 ? 'flash' : '', G.rollAnim ? 'spin' : ''].join(' ');
   const face = blank ? '<span class="q">?</span>' : pm && pm.reroll ? `<span class="n">${v}</span><span class="q">?</span><span class="sn">re-roll</span>` : `<span class="n">${v}</span>${symSvg(symOf(p, v))}<span class="sn">${s.n}</span>`;
   return `<button class="${cls}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
     ${face}${locked && !pl ? '<span class="lk">kept</span>' : key ? '<span class="lk key">key</span>' : ''}${badge}</button>`;
@@ -126,6 +148,7 @@ function tableView() {
     const keys = ann && d.rolled ? keyDice(owner, shownVals(), ann) : null;
     diceHtml = `<div class="dice">${d.values.map((v, i) => dieView(owner, v, i, d, keys)).join('')}</div>`;
     const strip = [1, 2, 3, 4, 5, 6].map(v => `<span>${v}${symSvg(symOf(owner, v))}</span>`).join('');
+    diceHtml += sideView();
     diceHtml += `<div class="fstrip"><em>${owner.isAI ? 'CPU' : 'Your'} faces</em>${strip}</div>`;
     label = `${owner.isAI ? 'CPU' : 'Your'} ${d.purpose === 'offensive' ? 'attack' : 'defense'} roll${d.purpose === 'offensive' && d.rolled ? ` · rolls left ${d.rollsLeft}` : ''}`;
     if (d.purpose === 'offensive' && d.rolled) {
@@ -136,12 +159,12 @@ function tableView() {
       hint = `<b>${esc(owner.board.defensive.name)} with these dice:</b> ${esc(previewDefense(owner, shownVals()).join(' · '))}`;
     }
     if (G.planning) hint += `<div class="chgnote">Preview only: nothing changes until you confirm.</div>`;
-    else if (Object.keys(d.changed || {}).length && !G.rollAnim) hint += `<div class="chgnote">Marked dice were changed by a card.</div>`;
+
   }
   const last = G.log.slice(-3).map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   return `<section class="felt">
     <div class="phase">Turn ${G.turn} · ${G.active === 0 ? 'Your turn' : "CPU's turn"} · ${esc(G.phase)}</div>
-    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${cpuPlayView()}${stackView()}
+    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${cpuPlayView()}${stackView()}${changesView()}
     <button class="last" data-act="log">${last}</button></section>`;
 }
 function cpuPlayView() {
@@ -165,7 +188,8 @@ function stackView() {
     if (ctx.dodged) rows.push(['Evasive', 'dodged the attack']);
     if (ctx.ultimate) rows.push(['Ultimate', "can't be reduced"]);
     if (ctx.toAttacker) rows.push([`Back at ${nm(A)}`, ctx.toAttacker - ctx.prevent[A.idx] > 0 ? ctx.toAttacker - ctx.prevent[A.idx] : 0]);
-    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU' : 'Your'} ${esc(ctx.abil.name)} <span>→ ${D.isAI ? 'CPU' : 'you'}</span></div>
+    const ad = G.attackDice && G.dice && G.dice.purpose === 'defensive' ? `<div class="sr"><span>Attack dice</span><b class="mdrow">${G.attackDice.values.map((v, i) => miniDie(A, v, G.attackDice.changed[i])).join('')}</b></div>` : '';
+    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU' : 'Your'} ${esc(ctx.abil.name)} <span>→ ${D.isAI ? 'CPU' : 'you'}</span></div>${ad}
       ${rows.map(r => `<div class="sr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}
       <div class="sr tot"><span>${D.isAI ? 'CPU takes' : 'You take'}</span><b>${q.toD + q.col}</b></div></div>`;
   }
@@ -219,7 +243,10 @@ function promptView() {
     }
     case 'window': {
       text = r.title;
-      b = r.specials.map(s => btn(esc(s.label), 'special', `data-id="${s.id}"`, 'pri')).join('') + btn('Pass', 'pass');
+      const rel = relevantCards(me(), r.win);
+      b = r.specials.map(s => btn(esc(s.label), 'special', `data-id="${s.id}"`, 'pri')).join('')
+        + rel.map(c => btn(`Play ${esc(c.name)} · ${cardCost(me(), c)} CP`, 'play', `data-uid="${c.uid}"`, 'pri')).join('')
+        + btn('Pass', 'pass');
       break;
     }
     case 'die': text = r.title + ' — tap a highlighted die. ' + (G.dice ? 'Now: ' + outcomeIf(G.dice.values) : ''); if (r.allowSkip) b = btn('Stop', 'skip'); break;
@@ -240,7 +267,7 @@ function promptView() {
     case 'number': { text = r.title; const arr = []; for (let n = r.min; n <= r.max; n++) arr.push({ label: String(n), value: n }); b = picks(arr); break; }
     case 'option': text = r.title; b = picks(r.options); break;
     case 'bonusReroll': { const p = G.players[r.owner]; text = r.title; b = picks(r.vals.map((v, i) => ({ label: `Re-roll ${SYM[symOf(p, v)].g} ${SYM[symOf(p, v)].n}`, value: i })).concat([{ label: 'Keep both', value: null }])); break; }
-    case 'discard': text = r.title + '. Tap a card to sell it.'; break;
+    case 'discard': text = r.title + '. Tap a card, then Sell.'; break;
     case 'pdie': {
       text = `${r.card.name}: ${r.step.title}. Tap a highlighted die. Now: ${outcomeIf(shownVals())}`;
       b = btn('Back', 'pback') + btn('Cancel', 'pcancel');
@@ -270,22 +297,74 @@ function abilLabelShort(o) {
   if (o.tier != null) { const fx = describeEffects(a.tiers[o.tier].effects); return `${a.name}: ${fx}`; }
   return a.name;
 }
-function cardMini(c) {
+function cardMini(c, i, n, sel) {
   const p = me(), cost = cardCost(p, c), play = canPlay(c);
   const sum = c.type === 'upgrade' ? `Level ${c.level} upgrade` : c.text;
-  return `<button class="card t-${c.type} ${play ? 'can' : ''}" data-act="card" data-uid="${c.uid}">
+  const mid = (n - 1) / 2, off = n > 1 ? i - mid : 0;
+  const spread = n > 1 ? Math.min(5, 18 / (n - 1)) : 0;
+  const t = n > 1 ? i / (n - 1) : 0.5;
+  const lift = sel ? -30 : 0;
+  const style = `left:calc((100% - var(--cw)) * ${t.toFixed(3)});z-index:${sel ? 50 : i + 1};transform:translateY(${(Math.abs(off) ** 2 * 1.6 + lift).toFixed(1)}px) rotate(${sel ? 0 : (off * spread).toFixed(1)}deg)`;
+  return `<button class="card t-${c.type} ${play ? 'can' : ''} ${sel ? 'picked' : ''}" data-act="hcard" data-uid="${c.uid}" style="${style}">
     <span class="ct">${TYPE_LABEL[c.type]}<span class="cost">${cost} CP</span></span>
     <span class="cn">${esc(c.name)}</span><span class="cx">${esc(sum)}</span></button>`;
 }
+let handSel = null;
+function selBar() {
+  const c = me().hand.find(x => x.uid === handSel);
+  if (!c) { handSel = null; return ''; }
+  const p = me(), cost = cardCost(p, c);
+  let why = '';
+  if (!canPlay(c)) why = p.cp < cost ? `Needs ${cost} CP` : c.type === 'upgrade' && (p.levels[c.upgrades] || 1) >= c.level ? 'Already at this level' : 'Not playable right now';
+  return `<div class="selbar t-${c.type}"><div class="sbt"><b>${esc(c.name)}</b><span>${TYPE_LABEL[c.type]} · ${cost} CP${why ? ' · ' + why : ''}</span></div>
+    <div class="btns">${canPlay(c) ? btn('Play', 'play', `data-uid="${c.uid}"`, 'pri') : ''}${canSell() ? btn('Sell +1 CP', 'sell', `data-uid="${c.uid}"`) : ''}${btn('Details', 'card', `data-uid="${c.uid}"`)}</div></div>`;
+}
 function handView() {
-  const h = me().hand;
-  return `<section class="handwrap"><div class="handhead">Your hand (${h.length})</div><div class="hand">${h.map(cardMini).join('') || '<span class="none">No cards</span>'}</div></section>`;
+  const h = me().hand, n = h.length;
+  const fan = n ? `<div class="fan" style="width:min(100%, ${n * 92 + 40}px)">${h.map((c, i) => cardMini(c, i, n, c.uid === handSel)).join('')}</div>` : '<span class="none">No cards</span>';
+  return `<section class="handwrap"><div class="handhead">Your hand (${n}) <em>Tap a card to pick it · hold to read it</em></div>${selBar()}<div class="fanwrap">${fan}</div></section>`;
+}
+/* press and hold a card to peek at it; slide across the fan to look through the hand */
+const $peek = document.createElement('div'); $peek.id = 'peek'; document.body.appendChild($peek);
+let holdTimer = null, peeking = false, suppressClick = false;
+function showPeek(uid) {
+  const c = G && me().hand.find(x => x.uid === uid); if (!c) return;
+  const cost = cardCost(me(), c);
+  $peek.innerHTML = `<div class="pk t-${c.type}"><div class="ct">${TYPE_LABEL[c.type]}${c.attackModifier ? ' · Attack modifier' : ''}<span class="cost">${cost} CP</span></div>
+    <h2>${esc(c.name)}</h2>${cardText(c).map(l => `<p>${l.startsWith('<b>') ? l : esc(l)}</p>`).join('')}</div>`;
+  $peek.className = 'show';
+}
+function hidePeek() { $peek.className = ''; peeking = false; }
+document.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest('.fan .card'); if (!el) return;
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => { peeking = true; suppressClick = true; showPeek(el.dataset.uid); }, 330);
+});
+document.addEventListener('pointermove', ev => {
+  if (!peeking) return;
+  const el = document.elementFromPoint(ev.clientX, ev.clientY);
+  const card = el && el.closest('.fan .card');
+  if (card) showPeek(card.dataset.uid);
+});
+const endHold = () => { clearTimeout(holdTimer); if (peeking) hidePeek(); };
+document.addEventListener('pointerup', endHold);
+document.addEventListener('pointercancel', endHold);
+document.addEventListener('contextmenu', ev => { if (ev.target.closest('.fan')) ev.preventDefault(); });
+const STEPS = [
+  { k: 'Upkeep', l: 'Upkeep' }, { k: 'Income', l: 'Income' }, { k: 'Main phase 1', l: 'Main 1' },
+  { k: 'Offensive roll', l: 'Attack' }, { k: 'Defensive roll', l: 'Defense' }, { k: 'Main phase 2', l: 'Main 2' }, { k: 'Discard', l: 'Discard' }
+];
+function trackerView() {
+  const ph = G.phase === 'Damage' ? 'Defensive roll' : G.phase;
+  const cur = STEPS.findIndex(s => s.k === ph);
+  const who = G.active === 0 ? 'Your turn' : 'CPU turn';
+  const sub = G.phase === 'Damage' ? 'Damage' : '';
+  return `<nav class="tracker ${G.active === 0 ? 'you' : 'cpu'}" aria-label="Turn phases"><div class="tw"><b>${who}</b><span>Turn ${G.turn}${sub ? ' · ' + sub : ''}</span></div>
+    <ol>${STEPS.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${s.l}</li>`).join('')}</ol></nav>`;
 }
 function render() {
   if (!G) { renderStart(); return; }
-  const hs = document.querySelector('.hand'), sl = hs ? hs.scrollLeft : 0;
-  $app.innerHTML = header() + playerPanel(G.players[1]) + tableView() + playerPanel(G.players[0]) + promptView() + handView();
-  const h2 = document.querySelector('.hand'); if (h2) h2.scrollLeft = sl;
+  $app.innerHTML = header() + trackerView() + playerPanel(G.players[1]) + tableView() + playerPanel(G.players[0]) + promptView() + handView();
   if (G.over && !modalState) modalState = { type: 'over' };
   renderModal();
 }
@@ -357,8 +436,9 @@ document.addEventListener('click', ev => {
     case 'status': toast(STATUS[el.dataset.k].text.slice(0, 140)); break;
     case 'close': modalState = G && G.over ? { type: 'none' } : null; $modal.innerHTML = ''; break;
     case 'card': modalState = { type: 'card', uid: el.dataset.uid }; renderModal(); break;
-    case 'play': { const c = findCard(); if (c && canPlay(c)) answer({ type: 'card', card: c }); break; }
-    case 'sell': { const c = findCard(); if (c && canSell()) answer({ type: 'sell', card: c }); break; }
+    case 'hcard': if (suppressClick) { suppressClick = false; break; } handSel = handSel === el.dataset.uid ? null : el.dataset.uid; render(); break;
+    case 'play': { const c = findCard(); if (c && canPlay(c)) { handSel = null; answer({ type: 'card', card: c }); } break; }
+    case 'sell': { const c = findCard(); if (c && canSell()) { handSel = null; answer({ type: 'sell', card: c }); } break; }
     case 'end': if (r.kind === 'main') answer({ type: 'end' }); break;
     case 'roll': if (r.kind === 'roll') answer({ type: 'roll' }); break;
     case 'done': if (r.kind === 'roll') answer({ type: 'done' }); break;

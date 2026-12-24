@@ -35,6 +35,16 @@ header.top h1{white-space:nowrap;font-size:clamp(24px,7vw,38px);color:var(--acc)
 .ghost{color:var(--text);white-space:nowrap;display:inline-flex;align-items:center;text-decoration:none;background:var(--panel);border:2px solid var(--edge);box-shadow:3px 3px 0 var(--shadow);border-radius:0;padding:5px 9px;min-height:40px;font-family:var(--cf);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.5px}
 .ghost:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
 .ghost.sm{padding:3px 10px;min-height:34px;font-size:14px}
+.tracker{position:sticky;top:0;z-index:5;margin:0 -12px;padding:6px 12px 7px;background:var(--paper);border-bottom:3px solid var(--edge);box-shadow:0 3px 0 var(--shadow);display:flex;flex-direction:column;gap:5px}
+.tw{display:flex;align-items:baseline;gap:8px;font-family:var(--cf);font-weight:700;text-transform:uppercase}
+.tw b{font-family:var(--hf);font-weight:400;font-size:19px;letter-spacing:.4px}.tracker.you .tw b{color:var(--steel)}.tracker.cpu .tw b{color:var(--acc)}
+:root[data-theme=dark] .tracker.you .tw b{color:#79aee0}
+.tw span{color:var(--muted);font-size:14px}
+.tracker ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.tracker li{font-family:var(--cf);font-weight:700;font-size:12px;text-transform:uppercase;text-align:center;padding:3px 0;border:2px solid var(--edge);background:var(--panel);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.tracker li.done{background:var(--hpbg);color:var(--muted);opacity:.7}
+.tracker li.now{background:var(--cap);color:#151413;transform:translateY(-2px);box-shadow:2px 2px 0 var(--shadow)}
+.tracker.you li.now{background:var(--steel);color:#fff}.tracker.cpu li.now{background:var(--acc);color:#fff}
 .pl{position:relative;background:var(--panel);border:3px solid var(--edge);box-shadow:5px 5px 0 var(--shadow);padding:10px 12px 10px 72px;display:flex;flex-direction:column;gap:6px;min-height:104px}
 .pl.on{box-shadow:5px 5px 0 var(--acc)}
 .pl .emb{position:absolute;left:0;top:0;bottom:0;width:60px;border-right:3px solid var(--edge);display:grid;place-items:center;background:var(--tray2)}
@@ -94,6 +104,23 @@ header.top h1{white-space:nowrap;font-size:clamp(24px,7vw,38px);color:var(--acc)
 .cpb{padding:5px 8px;font-size:14px}.cpb b{font-family:var(--hf);font-weight:400;font-size:17px;text-transform:uppercase;margin-right:4px}
 .ab.upg{background:linear-gradient(90deg,rgba(75,74,134,.16),transparent);padding-left:8px;border-left:4px solid #4b4a86}
 .upsum{font-family:var(--cf);font-size:16px;font-weight:600}
+.ms{display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin:0 1px;background:#f1ead9;border-radius:2px}.ms svg{width:13px;height:13px}
+.die.flash{animation:flash .45s 3}
+@keyframes flash{50%{transform:scale(1.15) rotate(-4deg);filter:brightness(1.25)}}
+.md{display:inline-flex;align-items:center;gap:1px;background:#f1ead9;color:#151413;border:2px solid #000;padding:0 3px 0 2px;vertical-align:-3px;font-family:var(--hf);font-weight:400;font-size:12px;line-height:16px}
+.md svg{width:14px;height:14px}.md b{font-weight:400}
+.md.bycpu{border-color:#d6392d;box-shadow:0 0 0 1px #d6392d}.md.byyou{border-color:#2f77c9;box-shadow:0 0 0 1px #2f77c9}
+.mdrow{display:inline-flex;gap:3px;flex-wrap:wrap}
+.chlog{background:rgba(0,0,0,.38);border:2px solid rgba(255,255,255,.14);padding:6px 9px;font-size:13.5px;font-family:var(--cf);font-weight:600}
+.chlog em{font-style:normal;text-transform:uppercase;font-weight:700;color:#e2d09a;letter-spacing:.3px}
+.chlog ol{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.chlog li{padding-left:7px;border-left:4px solid #888;line-height:1.5}.chlog li.bycpu{border-left-color:#ff5b46}.chlog li.byyou{border-left-color:#69aef0}
+.side{background:#e2d09a;color:#151413;border:3px solid #000;box-shadow:4px 4px 0 #000;padding:6px 10px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:'l l' 'd n';gap:4px 10px;align-items:center}
+.side em{grid-area:l;font-style:normal;font-family:var(--hf);font-size:17px;text-transform:uppercase;letter-spacing:.4px}
+.sdr{grid-area:d;display:flex;gap:6px;align-items:center}.sdr i{font-family:var(--cf);font-weight:700;font-style:normal;text-transform:uppercase}
+.sd{position:relative;width:46px;height:46px;border:3px solid #000;border-radius:8px;background:#f1ead9;display:grid;place-items:center;box-shadow:2px 2px 0 #000}
+.sd svg{width:26px;height:26px}.sd b{position:absolute;top:0;left:4px;font-family:var(--hf);font-weight:400;font-size:13px}
+.sn2{grid-area:n;font-family:var(--cf);font-weight:700;font-size:16px;line-height:1.15}
 .hint{font-size:14px;min-height:18px;font-family:var(--cf);font-weight:500;letter-spacing:.2px}
 .hint b{font-weight:700;text-transform:uppercase}
 .chgnote{font-size:13px;opacity:.85;margin-top:2px}
@@ -116,10 +143,22 @@ header.top h1{white-space:nowrap;font-size:clamp(24px,7vw,38px);color:var(--acc)
 <style>
 .handwrap{display:flex;flex-direction:column;gap:6px}
 .handhead{font-family:var(--hf);font-size:18px;text-transform:uppercase;letter-spacing:.5px;padding-left:2px}
-.hand{display:flex;gap:10px;overflow-x:auto;padding:4px 6px 12px 2px;scroll-snap-type:x mandatory}
-.card{flex:none;width:136px;min-height:158px;scroll-snap-align:start;background:var(--panel);border:3px solid var(--edge);box-shadow:4px 4px 0 var(--shadow);border-radius:0;padding:0;display:flex;flex-direction:column;text-align:left;opacity:.62;overflow:hidden}
-.card.can{opacity:1;box-shadow:4px 4px 0 var(--tc)}
-.ct{display:flex;justify-content:space-between;align-items:center;font-family:var(--cf);font-size:13px;font-weight:700;color:#fff;background:var(--tc);padding:2px 6px;text-transform:uppercase;border-bottom:2px solid var(--edge)}
+.handhead em{font-family:var(--cf);font-style:normal;font-size:13px;color:var(--muted);text-transform:none;letter-spacing:0;margin-left:6px}
+.fanwrap{display:flex;justify-content:center;padding:34px 24px 0;overflow:hidden;margin:0 -12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.fan{--cw:118px;position:relative;height:178px;touch-action:pan-y}
+.card .ct{font-size:12px}
+.card{position:absolute;top:0;width:var(--cw);height:162px;background:var(--panel);border:3px solid var(--edge);box-shadow:3px 3px 0 var(--shadow);border-radius:0;padding:0;display:flex;flex-direction:column;text-align:left;overflow:hidden;transform-origin:50% 100%;transition:transform .18s,box-shadow .18s;-webkit-touch-callout:none;user-select:none}
+.card:not(.can){filter:saturate(.35) brightness(.93)}
+.card.can{box-shadow:3px 3px 0 var(--tc),0 0 0 2px var(--tc)}
+.card.picked{box-shadow:5px 5px 0 var(--shadow),0 0 0 3px var(--cap)}
+.selbar{background:var(--panel);border:3px solid var(--edge);box-shadow:4px 4px 0 var(--tc);padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.sbt b{font-family:var(--hf);font-weight:400;font-size:20px;text-transform:uppercase;margin-right:8px}.sbt span{font-family:var(--cf);font-weight:600;color:var(--muted);text-transform:uppercase;font-size:14px}
+#peek{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:radial-gradient(rgba(0,0,0,.25) 1px,transparent 1.6px) 0 0/5px 5px,rgba(0,0,0,.5);pointer-events:none}
+#peek.show{display:flex}
+.pk{width:min(300px,84vw);background:var(--panel);color:var(--text);border:4px solid #000;box-shadow:7px 7px 0 var(--tc);padding:0 14px 14px}
+.pk .ct{margin:0 -14px 8px;padding:5px 12px;border-bottom:3px solid #000}
+.pk h2{font-size:30px;text-transform:uppercase;margin:4px 0 8px}.pk p{margin:4px 0;font-size:15px}
+.ct{display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap;font-family:var(--cf);font-size:13px;font-weight:700;color:#fff;background:var(--tc);padding:2px 6px;text-transform:uppercase;border-bottom:2px solid var(--edge)}
 .cost{background:#151413;color:#e2d09a;padding:0 6px;font-family:var(--hf);font-weight:400;font-size:13px}
 .cn{font-family:var(--hf);font-size:19px;line-height:1.05;text-transform:uppercase;padding:6px 7px 2px;letter-spacing:.3px}
 .cx{font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;padding:0 7px 7px}
@@ -139,13 +178,21 @@ header.top h1{white-space:nowrap;font-size:clamp(24px,7vw,38px);color:var(--acc)
 .faces{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .face{font-family:var(--cf);font-size:14px;font-weight:700;padding:2px 8px;border:2px solid var(--edge);background:var(--paper);color:var(--text);display:inline-flex;align-items:center;gap:4px}
 .face svg{width:16px;height:16px}
+.logl .dchg,.last .dchg{font-weight:700}.logl .dchg{color:var(--steel)}
 .logl{display:flex;flex-direction:column;gap:3px;font-size:14px}.logl .turn{margin-top:10px;font-family:var(--hf);font-size:17px;text-transform:uppercase;color:var(--acc)}.logl .dmg{color:var(--neg);font-weight:700}.logl .big{font-weight:700}
-/* sound-effect burst */
-#toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-10px) rotate(-3deg) scale(.7);opacity:0;pointer-events:none;transition:.16s;z-index:20;max-width:90vw;text-align:center;filter:drop-shadow(4px 4px 0 #000)}
-#toast span{display:block;padding:20px 34px;background:#e2d09a;color:#151413;font-family:var(--hf);font-size:24px;text-transform:uppercase;letter-spacing:.6px;line-height:1.05;
+/* pop-ups: short shouts get a starburst, anything longer a caption box that wraps */
+#toast{position:fixed;left:50%;top:84px;transform:translate(-50%,-10px) rotate(-2deg) scale(.85);opacity:0;pointer-events:none;transition:.16s;z-index:20;width:max-content;max-width:min(86vw,420px);text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0) rotate(-2deg) scale(1)}
+#toast span{position:relative;display:block;color:#151413;font-family:var(--hf);text-transform:uppercase;letter-spacing:.5px;line-height:1.08;text-wrap:balance;overflow-wrap:anywhere}
+#toast.cap span{background:#e2d09a;border:3px solid #000;box-shadow:5px 5px 0 #000;padding:9px 16px;font-size:21px}
+#toast.burst span{padding:22px 30px;font-size:28px;white-space:nowrap;isolation:isolate}
+#toast.burst span::before{content:'';position:absolute;inset:-6px -10px;z-index:-1;background:#e2d09a;filter:drop-shadow(4px 4px 0 #000);
  clip-path:polygon(50% 0,58% 14%,74% 4%,74% 20%,94% 16%,84% 32%,100% 42%,86% 52%,98% 68%,78% 68%,80% 88%,62% 78%,52% 100%,42% 80%,24% 94%,24% 74%,4% 76%,14% 58%,0 46%,16% 36%,6% 18%,26% 22%,28% 4%,42% 16%)}
-#toast.show{opacity:1;transform:translate(-50%,0) rotate(-3deg) scale(1)}
-#toast.good span{background:#2e5c86;color:#fff}#toast.bad span{background:#b8321a;color:#fff}
+#toast.burst span::after{content:'';position:absolute;inset:-6px -10px;z-index:-2;background:#000;transform:translate(4px,4px);
+ clip-path:polygon(50% 0,58% 14%,74% 4%,74% 20%,94% 16%,84% 32%,100% 42%,86% 52%,98% 68%,78% 68%,80% 88%,62% 78%,52% 100%,42% 80%,24% 94%,24% 74%,4% 76%,14% 58%,0 46%,16% 36%,6% 18%,26% 22%,28% 4%,42% 16%)}
+#toast.cap.good span{background:#2e5c86;color:#fff}#toast.cap.bad span{background:#b8321a;color:#fff}
+#toast.burst.good span{color:#fff}#toast.burst.good span::before{background:#2e5c86}
+#toast.burst.bad span{color:#fff}#toast.burst.bad span::before{background:#b8321a}
 .intro{padding:6px 2px 0}.intro h2{font-size:46px;text-transform:uppercase;text-shadow:3px 3px 0 var(--acc)}.intro p{color:var(--muted);margin:8px 0 0;font-family:var(--cf);font-size:18px;font-weight:600}
 .picks{display:grid;gap:16px}
 .pick{position:relative;background:var(--panel);border:3px solid var(--edge);box-shadow:6px 6px 0 var(--shadow);padding:14px 14px 14px 110px;min-height:150px}
@@ -333,20 +380,28 @@ const getterFor = e => name => name in STATUS ? (e.actor.status[name] || 0) : co
 async function rollIdx(idx, by) {
   const d = G.dice;
   if (by == null) d.changed = {};
-  else idx.forEach(i => markChange(i, d.values[i], by));
+  const before = d.values.slice();
+  if (by != null) idx.forEach(i => markChange(i, d.values[i], by));
   for (let f = 0; f < 6 && HOOKS.delay; f++) { idx.forEach(i => d.values[i] = d6()); G.rollAnim = true; HOOKS.render(); await sleep(55); }
   G.rollAnim = false;
   idx.forEach(i => d.values[i] = d6());
+  if (by != null) idx.forEach(i => noteChange(i, before[i], d.values[i], by, 're-roll'));
   HOOKS.render();
 }
 
 function markChange(i, old, by) {
   const d = G.dice; d.changed = d.changed || {};
-  if (!(i in d.changed)) d.changed[i] = { was: old, by };
-  else d.changed[i].by = by;
+  if (!(i in d.changed)) d.changed[i] = { was: old, by, t: Date.now() };
+  else { d.changed[i].by = by; d.changed[i].t = Date.now(); }
+}
+function noteChange(i, from, to, by, how) {
+  if (!G.diceLog) G.diceLog = [];
+  G.diceLog.push({ i, from, to, by, how, card: G.curCard ? G.curCard.name : null, owner: G.dice.owner, purpose: G.dice.purpose });
 }
 const dieTxt = v => { const o = G.players[G.dice.owner]; const s = SYM[symOf(o, v)]; return `${s.g} ${s.n} (${v})`; };
-function changeDie(i, v, by) { const d = G.dice, old = d.values[i]; if (old === v) return; markChange(i, old, by); d.values[i] = v; log(`${nm(G.players[by])} ${vb(G.players[by], 'change', 'changes')} die ${i + 1}: ${dieTxt(old)} → ${dieTxt(v)}`); }
+function changeDie(i, v, by) { const d = G.dice, old = d.values[i]; if (old === v) return; markChange(i, old, by); d.values[i] = v; noteChange(i, old, v, by, 'set'); log(`${nm(G.players[by])} ${vb(G.players[by], 'change', 'changes')} die ${i + 1}: ${dieTxt(old)} → ${dieTxt(v)}`, 'dchg'); }
+
+function setSide(label, owner, vals, note) { G.sideRoll = { label, owner: owner.idx, vals: vals.slice(), note, turn: G.turn }; HOOKS.render(); }
 
 /* ---------- effects ---------- */
 async function runEffects(effects, e) {
@@ -419,6 +474,8 @@ async function runOp(op, e) {
       const mine = e.role === 'defense' ? G.dice.values[0] : d6();
       const theirs = d6();
       const win = op.winOn === 'gte' ? mine >= theirs : mine > theirs;
+      setSide(`Face-off: ${nm(p)} ${mine} vs ${nm(e.opp)} ${theirs}`, p, [mine], `${win ? nm(p) + ' ' + vb(p, 'win', 'wins') : nm(e.opp) + ' ' + vb(e.opp, 'win', 'wins')} (${op.winOn === 'gte' ? 'ties go to ' + nm(p) : 'needs higher'})`);
+      G.sideRoll.vals2 = [theirs]; G.sideRoll.owner2 = e.opp.idx;
       log(`Face-off: ${nm(p)} ${mine} vs ${nm(e.opp)} ${theirs} → ${win ? nm(p) + ' ' + vb(p, 'win', 'wins') : nm(p) + ' ' + vb(p, 'lose', 'loses')}`);
       HOOKS.toast(`${mine} vs ${theirs}`);
       await sleep(700);
@@ -440,6 +497,7 @@ async function runOp(op, e) {
     }
     case 'rollTable': {
       const v = d6(), s = symOf(p, v);
+      setSide(`${e.source || (e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus')} roll`, p, [v], describeEffects(op.table[s] || []) || 'no effect');
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v} (${SYM[s].n})`);
       HOOKS.toast(`Rolled ${SYM[s].g} ${SYM[s].n}`);
       await sleep(600);
@@ -449,9 +507,10 @@ async function runOp(op, e) {
     case 'bonusRoll': {
       const vals = Array.from({ length: op.dice }, d6);
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${vals.map(v => SYM[symOf(p, v)].n).join(', ')}`);
+      setSide(`${e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus'} roll`, p, vals, previewEffects(op.effects, p, e.opp, symsOf(p, vals)).join(', '));
       if (op.optionalReroll) {
         const i = await choose(p, { kind: 'bonusReroll', title: 'You may re-roll one of these dice', vals, owner: p.idx });
-        if (i != null) { vals[i] = d6(); log(`Re-rolled: ${SYM[symOf(p, vals[i])].n}`); }
+        if (i != null) { vals[i] = d6(); log(`Re-rolled: ${SYM[symOf(p, vals[i])].n}`); setSide(`${e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus'} roll (after re-roll)`, p, vals, previewEffects(op.effects, p, e.opp, symsOf(p, vals)).join(', ')); }
       }
       await sleep(500);
       await runEffects(op.effects, Object.assign({}, e, { syms: symsOf(p, vals) }));
@@ -473,6 +532,7 @@ async function runOp(op, e) {
       const vals = Array.from({ length: op.dice }, d6), syms = symsOf(p, vals);
       let add = 0; for (const [s, k] of Object.entries(op.perSymbol)) add += k * countSym(syms, s);
       if (ctx) ctx.mod += add;
+      setSide(`${e.source || 'Bonus'} roll`, p, vals, `+${add} dmg${op.if && add >= op.if.addedAtLeast ? ', inflicts Knockdown' : ''}`);
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} 5 dice: +${add} dmg`);
       HOOKS.toast(`+${add} dmg`);
       await sleep(600);
@@ -501,7 +561,7 @@ async function runOp(op, e) {
       remStatus(t, k, 1); log(`${STATUS[k].name} removed from ${nm(t)}`);
       break;
     }
-    case 'rollGainCP': { const v = d6(), g = Math.ceil(v / 2); gainCP(p, g); log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v}: +${g} CP`); HOOKS.toast(`Rolled ${v}: +${g} CP`); await sleep(500); break; }
+    case 'rollGainCP': { const v = d6(), g = Math.ceil(v / 2); gainCP(p, g); setSide(`${e.source || 'CP'} roll`, p, [v], `+${g} CP`); log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v}: +${g} CP`); HOOKS.toast(`Rolled ${v}: +${g} CP`); await sleep(500); break; }
     case 'draw': { drawCards(p, op.count); log(`${nm(p)} ${vb(p, 'draw', 'draws')} ${op.count}`); break; }
     case 'gainCP': { gainCP(p, op.amount); log(`${nm(p)} ${vb(p, 'gain', 'gains')} ${op.amount} CP`); break; }
     case 'nudgeDie': {
@@ -572,7 +632,11 @@ function cardLegal(p, c, win) {
   if ((t === 'upgrade' || t === 'mainAction') && win !== 'main') return false;
   if (t === 'rollAction' && !ROLL_WINS.includes(win)) return false;
   if (t === 'upgrade') return (p.levels[c.upgrades] || 1) < c.level;
-  if (c.attackModifier) return win === 'modifier' && !!G.ctx && G.ctx.attacker === p && G.ctx.isAttack;
+  if (c.attackModifier) {
+    if (!(win === 'modifier' && !!G.ctx && G.ctx.attacker === p && G.ctx.isAttack)) return false;
+    if (c.effects.some(o => o.op === 'reloadRerollAllowed') && !p.status.reload) return false;
+    return true;
+  }
   for (const op of c.effects) {
     if (DICE_OPS.includes(op.op)) {
       if (!['roll', 'respond', 'defense'].includes(win)) return false;
@@ -599,6 +663,7 @@ function applyUpgrade(p, c) {
 }
 async function playCard(p, c, win) {
   const cost = cardCost(p, c);
+  G.curCard = c;
   p.cp -= cost;
   p.hand = p.hand.filter(x => x !== c);
   p.discard.push(c);
@@ -610,6 +675,7 @@ async function playCard(p, c, win) {
   if (c.type === 'upgrade') applyUpgrade(p, c);
   else await runEffects(c.effects, { actor: p, opp: other(p), ctx: G.ctx, syms: [], role: 'card', source: c.name });
   p.plan = null;
+  G.curCard = null;
   HOOKS.render();
   if (p.isAI) await sleep(HOOKS.delay * 1.6);
 }
@@ -646,11 +712,12 @@ async function doSpecial(p, id) {
     remStatus(p, 'reload', 1);
     let v = d6(), bonus = 0;
     log(`${nm(p)} ${vb(p, 'spend', 'spends')} Reload: rolled ${v} (+${Math.ceil(v / 2)})`);
+    setSide('Reload roll', p, [v], `+${Math.ceil(v / 2)} dmg (half of ${v}, rounded up)`);
     HOOKS.toast(`Reload: ${v}`);
     await sleep(500);
     if (ctx.reloadReroll) {
-      const re = p.isAI ? v <= 3 : await choose(p, { kind: 'option', title: `Reload rolled ${v} (+${Math.ceil(v / 2)} dmg). Re-roll it once?`, options: [{ label: 'Keep it', value: false }, { label: 'Re-roll', value: true }] });
-      if (re) { v = d6(); bonus = ctx.wildWest || 0; log(`Re-rolled: ${v}${bonus ? ' (+' + bonus + ' Wild West)' : ''}`); }
+      const re = p.isAI ? v <= 3 : await choose(p, { kind: 'option', title: `Your Reload die shows ${v}, which adds +${Math.ceil(v / 2)} dmg (shown on the tray). Re-roll it once?${ctx.wildWest ? ' Wild West adds +' + ctx.wildWest + ' if you do.' : ''}`, options: [{ label: `Keep ${v} (+${Math.ceil(v / 2)} dmg)`, value: false }, { label: 'Re-roll', value: true }] });
+      if (re) { const was = v; v = d6(); bonus = ctx.wildWest || 0; log(`Re-rolled: ${v}${bonus ? ' (+' + bonus + ' Wild West)' : ''}`); setSide(`Reload roll (re-rolled from ${was})`, p, [v], `+${Math.ceil(v / 2) + bonus} dmg${bonus ? ' incl. Wild West' : ''}`); await sleep(500); }
     }
     ctx.mod += Math.ceil(v / 2) + bonus;
   }
@@ -658,6 +725,7 @@ async function doSpecial(p, id) {
     remStatus(p, 'evasive', 1);
     const v = d6(), ok = v <= 2;
     if (ok) ctx.dodged = true;
+    setSide('Evasive roll', p, [v], ok ? 'rolled 1–2: dodged the attack' : 'needed 1–2: hit');
     log(`${nm(p)} ${vb(p, 'spend', 'spends')} Evasive: rolled ${v} — ${ok ? 'dodged!' : 'no luck'}`);
     HOOKS.toast(ok ? `Evasive ${v}: dodged!` : `Evasive ${v}: hit`, ok === !p.isAI ? 'good' : 'bad');
     await sleep(600);
@@ -667,7 +735,15 @@ async function doSpecial(p, id) {
 
 /* ---------- windows ---------- */
 function relevantCards(p, win) {
-  return p.hand.filter(c => cardLegal(p, c, win) && !(c.type === 'instantAction' && ['draw', 'gainCP'].includes(c.effects[0].op)));
+  return p.hand.filter(c => {
+    if (!cardLegal(p, c, win)) return false;
+    const op = c.effects[0].op;
+    if (c.type === 'instantAction' && ['draw', 'gainCP'].includes(op)) return false;
+    // preventing damage only matters if damage is coming your way
+    if (op === 'preventDamage' && G.ctx && preview(G.ctx)[G.ctx.attacker === p ? 'toA' : 'toD'] + (G.ctx.defender === p ? preview(G.ctx).col : 0) <= 0) return false;
+    // status cards outside your own main phase only when there is a token worth moving
+    return true;
+  });
 }
 async function runWindow(p, win, title) {
   if (G.over || p.status.stun) return false;
@@ -686,10 +762,12 @@ async function runWindow(p, win, title) {
 }
 async function windowLoop(ps, win, titleFor) {
   let passes = 0, i = 0, any = false;
+  const actedBy = new Set();
   while (passes < ps.length && !G.over && i < 12) {
     const p = ps[i % ps.length];
-    const acted = await runWindow(p, win, () => titleFor(p));
-    if (acted) { any = true; passes = 1; } else passes++;
+    const othersActed = ps.some(q => q !== p && actedBy.has(q));
+    const acted = await runWindow(p, win, () => titleFor(p, othersActed));
+    if (acted) { any = true; passes = 1; actedBy.add(p); } else passes++;
     i++;
   }
   return any;
@@ -749,6 +827,7 @@ async function offensivePhase(A, D) {
     if (pay) { A.cp -= 2; log(`${nm(A)} ${vb(A, 'pay', 'pays')} 2 CP to get up from Knockdown`); }
     else { log(`${nm(A)} ${vb(A, 'are', 'is')} Knocked Down and ${vb(A, 'skip', 'skips')} the attack`); return false; }
   }
+  G.diceLog = []; G.attackDice = null; G.sideRoll = null;
   G.dice = { owner: A.idx, purpose: 'offensive', values: [1, 1, 1, 1, 1], locked: [false, false, false, false, false], rollsLeft: 3, rolled: false, changed: {} };
   G.announced = null;
   if (A.isAI) await aiRoll(A); else await humanRoll(A);
@@ -761,9 +840,10 @@ async function offensivePhase(A, D) {
     G.announced = choice;
     if (!choice) break;
     log(`${nm(A)} ${vb(A, 'aim', 'aims')} for ${choice.abil.name}`);
-    const changed = await windowLoop([D, A], 'respond', p => p === D
+    const changed = await windowLoop([D, A], 'respond', (p, othersActed) => p === D
       ? `CPU is going for ${choice.abil.name}. Change its dice with a card, or pass.`
-      : `CPU changed your dice. Respond with a card, or pass.`);
+      : othersActed ? `CPU played a card against your ${choice.abil.name} roll (see the changes on the tray). Respond with a card, or pass.`
+        : `Last chance to adjust your dice before ${choice.abil.name} goes off. Play a card, or pass.`);
     if (!changed) break;
   }
   G.announced = null;
@@ -788,8 +868,10 @@ async function resolveAbility(A, D, choice) {
     reloadReroll: !!(A.board.passive && A.board.passive.effects.some(o => o.op === 'reloadRerollAllowed')), wildWest: 0
   };
   G.players.forEach(x => x.prevent = 0);
-  log(`${nm(A)} ${vb(A, 'use', 'uses')} ${choice.abil.name}!`, 'big');
-  HOOKS.toast(`${choice.abil.name}!`);
+  G.attackDice = { owner: A.idx, values: G.dice.values.slice(), changed: Object.assign({}, G.dice.changed) };
+  const bang = /!$/.test(choice.abil.name) ? choice.abil.name : choice.abil.name + '!';
+  log(`${nm(A)} ${vb(A, 'use', 'uses')} ${bang}`, 'big');
+  HOOKS.toast(bang);
   await sleep(500);
   const vals = G.dice.values.slice();
   await runEffects(effectsOf(choice, vals), { actor: A, opp: D, ctx, syms: symsOf(A, vals), role: 'offense' });
@@ -799,7 +881,7 @@ async function resolveAbility(A, D, choice) {
   if (ctx.isAttack && !ctx.ultimate && ctx.normal > 0 && !D.status.stun) await defensePhase(A, D, ctx);
   if (G.over) return;
   setPhase('Damage');
-  if (ctx.isAttack) await runWindow(A, 'modifier', () => `Boost your attack, or pass. Damage so far: ${preview(ctx).toD + preview(ctx).col}`);
+  if (ctx.isAttack) await runWindow(A, 'modifier', () => `Boost your attack before damage lands: spend a token or play one of the cards below, or pass. Damage so far: ${preview(ctx).toD + preview(ctx).col}.`);
   if (G.over) return;
   const pv = preview(ctx);
   if (!ctx.ultimate && !D.status.stun && pv.toD + pv.col > 0) await runWindow(D, 'final', () => { const q = preview(ctx); return `Incoming: ${q.toD + q.col} dmg to you. Reduce it, or pass.`; });
@@ -814,9 +896,9 @@ async function defensePhase(A, D, ctx) {
   await rollIdx([...Array(def.defenseDice).keys()]);
   G.dice.rolled = true;
   await sleep(500);
-  await windowLoop([D, A], 'defense', p => p === D
-    ? `Your ${def.name} roll. Change it with a card, or pass.`
-    : `CPU rolled for ${def.name}. Play a card, or pass.`);
+  await windowLoop([D, A], 'defense', (p, othersActed) => p === D
+    ? (othersActed ? `CPU played a card against your ${def.name} roll. Respond with a card, or pass.` : `Your ${def.name} roll. Change it with a card, or pass.`)
+    : (othersActed ? `CPU changed its ${def.name} roll. Respond with a card, or pass.` : `CPU rolled for ${def.name}. Play a card, or pass.`));
   if (G.over) return;
   const vals = G.dice.values.slice();
   await runEffects(def.effects, { actor: D, opp: A, ctx, syms: symsOf(D, vals), role: 'defense' });
@@ -1223,8 +1305,10 @@ function applyTheme(t) { document.documentElement.dataset.theme = t; const m = d
 function toggleTheme() { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); render(); }
 
 function toast(msg, tone) {
-  $toast.innerHTML = '<span>' + esc(msg) + '</span>'; $toast.className = 'show ' + (tone || '');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $toast.className = '', 1500);
+  const shape = msg.length <= 14 ? 'burst' : 'cap';
+  $toast.innerHTML = '<span>' + esc(msg) + '</span>'; $toast.className = 'show ' + shape + ' ' + (tone || '');
+  const ms = (1300 + msg.length * 35) * Math.max(0.8, HOOKS.speed || 1);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $toast.className = '', ms);
 }
 
 /* ---------- helpers ---------- */
@@ -1280,6 +1364,26 @@ function playerPanel(p) {
     ${upgradesLine(p)}<div class="stats"><span>CP <b>${p.cp}</b></span><span>Hand <b>${p.hand.length}</b></span><span>Deck ${p.deck.length}${lim}</span></div>
     <div class="chips">${chips(p)}</div></section>`;
 }
+const miniSym = (p, v) => `<i class="ms">${symSvg(symOf(p, v))}</i>`;
+function miniDie(p, v, ch) { return `<span class="md ${ch ? (ch.by === 0 ? 'byyou' : 'bycpu') : ''}">${symSvg(symOf(p, v))}<b>${v}</b></span>`; }
+function sideView() {
+  const r = G.sideRoll;
+  if (!r || r.turn !== G.turn) return '';
+  const o = G.players[r.owner];
+  const dice = r.vals.map(v => `<span class="sd">${symSvg(symOf(o, v))}<b>${v}</b></span>`).join('');
+  const dice2 = r.vals2 ? `<i>vs</i>` + r.vals2.map(v => `<span class="sd">${symSvg(symOf(G.players[r.owner2], v))}<b>${v}</b></span>`).join('') : '';
+  return `<div class="side"><em>${esc(r.label)}</em><div class="sdr">${dice}${dice2}</div><b class="sn2">${esc(r.note || '')}</b></div>`;
+}
+function changesView() {
+  const L = G.diceLog || [];
+  if (!L.length) return '';
+  const rows = L.slice(-6).map(x => {
+    const o = G.players[x.owner], who = x.by === 0 ? 'You' : 'CPU';
+    const whose = x.owner === 0 ? 'your' : "CPU's";
+    return `<li class="${x.by === 0 ? 'byyou' : 'bycpu'}"><b>${who}</b>${x.card ? ' · ' + esc(x.card) : ''}: ${whose} ${x.purpose === 'defensive' ? 'defense' : 'attack'} die ${x.i + 1} ${miniDie(o, x.from)} → ${miniDie(o, x.to)}${x.how === 're-roll' ? ' (re-roll)' : ''}</li>`;
+  }).join('');
+  return `<div class="chlog"><em>Dice changes this attack</em><ol>${rows}</ol></div>`;
+}
 function dieView(p, v, i, d, keys) {
   const pl = G.planning;
   if (pl) v = pl.vals[i];
@@ -1289,11 +1393,11 @@ function dieView(p, v, i, d, keys) {
   const blank = !d.rolled && !G.rollAnim;
   const ch = !pl && d.changed && d.changed[i];
   const pm = pl && pl.marks[i];
-  let badge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${SYM[symOf(p, ch.was)].g}${ch.was}</span>` : '';
-  if (pm && pm.was != null) badge = `<span class="was plan">was ${SYM[symOf(p, pm.was)].g}${pm.was}</span>`;
+  let badge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${miniSym(p, ch.was)}${ch.was}</span>` : '';
+  if (pm && pm.was != null) badge = `<span class="was plan">was ${miniSym(p, pm.was)}${pm.was}</span>`;
   const key = keys && keys.includes(i);
   const cls = ['die', locked && !pl ? 'locked' : '', sel ? 'sel' : '', ch && !blank ? 'chg ' + (ch.by === 0 ? 'byyou' : 'bycpu') : '',
-    pm ? 'planned' : '', pm && pm.pending ? 'pending' : '', G.rollAnim ? 'spin' : ''].join(' ');
+    pm ? 'planned' : '', pm && pm.pending ? 'pending' : '', ch && Date.now() - (ch.t || 0) < 1400 ? 'flash' : '', G.rollAnim ? 'spin' : ''].join(' ');
   const face = blank ? '<span class="q">?</span>' : pm && pm.reroll ? `<span class="n">${v}</span><span class="q">?</span><span class="sn">re-roll</span>` : `<span class="n">${v}</span>${symSvg(symOf(p, v))}<span class="sn">${s.n}</span>`;
   return `<button class="${cls}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
     ${face}${locked && !pl ? '<span class="lk">kept</span>' : key ? '<span class="lk key">key</span>' : ''}${badge}</button>`;
@@ -1307,6 +1411,7 @@ function tableView() {
     const keys = ann && d.rolled ? keyDice(owner, shownVals(), ann) : null;
     diceHtml = `<div class="dice">${d.values.map((v, i) => dieView(owner, v, i, d, keys)).join('')}</div>`;
     const strip = [1, 2, 3, 4, 5, 6].map(v => `<span>${v}${symSvg(symOf(owner, v))}</span>`).join('');
+    diceHtml += sideView();
     diceHtml += `<div class="fstrip"><em>${owner.isAI ? 'CPU' : 'Your'} faces</em>${strip}</div>`;
     label = `${owner.isAI ? 'CPU' : 'Your'} ${d.purpose === 'offensive' ? 'attack' : 'defense'} roll${d.purpose === 'offensive' && d.rolled ? ` · rolls left ${d.rollsLeft}` : ''}`;
     if (d.purpose === 'offensive' && d.rolled) {
@@ -1317,12 +1422,12 @@ function tableView() {
       hint = `<b>${esc(owner.board.defensive.name)} with these dice:</b> ${esc(previewDefense(owner, shownVals()).join(' · '))}`;
     }
     if (G.planning) hint += `<div class="chgnote">Preview only: nothing changes until you confirm.</div>`;
-    else if (Object.keys(d.changed || {}).length && !G.rollAnim) hint += `<div class="chgnote">Marked dice were changed by a card.</div>`;
+
   }
   const last = G.log.slice(-3).map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   return `<section class="felt">
     <div class="phase">Turn ${G.turn} · ${G.active === 0 ? 'Your turn' : "CPU's turn"} · ${esc(G.phase)}</div>
-    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${cpuPlayView()}${stackView()}
+    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${cpuPlayView()}${stackView()}${changesView()}
     <button class="last" data-act="log">${last}</button></section>`;
 }
 function cpuPlayView() {
@@ -1346,7 +1451,8 @@ function stackView() {
     if (ctx.dodged) rows.push(['Evasive', 'dodged the attack']);
     if (ctx.ultimate) rows.push(['Ultimate', "can't be reduced"]);
     if (ctx.toAttacker) rows.push([`Back at ${nm(A)}`, ctx.toAttacker - ctx.prevent[A.idx] > 0 ? ctx.toAttacker - ctx.prevent[A.idx] : 0]);
-    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU' : 'Your'} ${esc(ctx.abil.name)} <span>→ ${D.isAI ? 'CPU' : 'you'}</span></div>
+    const ad = G.attackDice && G.dice && G.dice.purpose === 'defensive' ? `<div class="sr"><span>Attack dice</span><b class="mdrow">${G.attackDice.values.map((v, i) => miniDie(A, v, G.attackDice.changed[i])).join('')}</b></div>` : '';
+    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU' : 'Your'} ${esc(ctx.abil.name)} <span>→ ${D.isAI ? 'CPU' : 'you'}</span></div>${ad}
       ${rows.map(r => `<div class="sr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}
       <div class="sr tot"><span>${D.isAI ? 'CPU takes' : 'You take'}</span><b>${q.toD + q.col}</b></div></div>`;
   }
@@ -1400,7 +1506,10 @@ function promptView() {
     }
     case 'window': {
       text = r.title;
-      b = r.specials.map(s => btn(esc(s.label), 'special', `data-id="${s.id}"`, 'pri')).join('') + btn('Pass', 'pass');
+      const rel = relevantCards(me(), r.win);
+      b = r.specials.map(s => btn(esc(s.label), 'special', `data-id="${s.id}"`, 'pri')).join('')
+        + rel.map(c => btn(`Play ${esc(c.name)} · ${cardCost(me(), c)} CP`, 'play', `data-uid="${c.uid}"`, 'pri')).join('')
+        + btn('Pass', 'pass');
       break;
     }
     case 'die': text = r.title + ' — tap a highlighted die. ' + (G.dice ? 'Now: ' + outcomeIf(G.dice.values) : ''); if (r.allowSkip) b = btn('Stop', 'skip'); break;
@@ -1421,7 +1530,7 @@ function promptView() {
     case 'number': { text = r.title; const arr = []; for (let n = r.min; n <= r.max; n++) arr.push({ label: String(n), value: n }); b = picks(arr); break; }
     case 'option': text = r.title; b = picks(r.options); break;
     case 'bonusReroll': { const p = G.players[r.owner]; text = r.title; b = picks(r.vals.map((v, i) => ({ label: `Re-roll ${SYM[symOf(p, v)].g} ${SYM[symOf(p, v)].n}`, value: i })).concat([{ label: 'Keep both', value: null }])); break; }
-    case 'discard': text = r.title + '. Tap a card to sell it.'; break;
+    case 'discard': text = r.title + '. Tap a card, then Sell.'; break;
     case 'pdie': {
       text = `${r.card.name}: ${r.step.title}. Tap a highlighted die. Now: ${outcomeIf(shownVals())}`;
       b = btn('Back', 'pback') + btn('Cancel', 'pcancel');
@@ -1451,22 +1560,74 @@ function abilLabelShort(o) {
   if (o.tier != null) { const fx = describeEffects(a.tiers[o.tier].effects); return `${a.name}: ${fx}`; }
   return a.name;
 }
-function cardMini(c) {
+function cardMini(c, i, n, sel) {
   const p = me(), cost = cardCost(p, c), play = canPlay(c);
   const sum = c.type === 'upgrade' ? `Level ${c.level} upgrade` : c.text;
-  return `<button class="card t-${c.type} ${play ? 'can' : ''}" data-act="card" data-uid="${c.uid}">
+  const mid = (n - 1) / 2, off = n > 1 ? i - mid : 0;
+  const spread = n > 1 ? Math.min(5, 18 / (n - 1)) : 0;
+  const t = n > 1 ? i / (n - 1) : 0.5;
+  const lift = sel ? -30 : 0;
+  const style = `left:calc((100% - var(--cw)) * ${t.toFixed(3)});z-index:${sel ? 50 : i + 1};transform:translateY(${(Math.abs(off) ** 2 * 1.6 + lift).toFixed(1)}px) rotate(${sel ? 0 : (off * spread).toFixed(1)}deg)`;
+  return `<button class="card t-${c.type} ${play ? 'can' : ''} ${sel ? 'picked' : ''}" data-act="hcard" data-uid="${c.uid}" style="${style}">
     <span class="ct">${TYPE_LABEL[c.type]}<span class="cost">${cost} CP</span></span>
     <span class="cn">${esc(c.name)}</span><span class="cx">${esc(sum)}</span></button>`;
 }
+let handSel = null;
+function selBar() {
+  const c = me().hand.find(x => x.uid === handSel);
+  if (!c) { handSel = null; return ''; }
+  const p = me(), cost = cardCost(p, c);
+  let why = '';
+  if (!canPlay(c)) why = p.cp < cost ? `Needs ${cost} CP` : c.type === 'upgrade' && (p.levels[c.upgrades] || 1) >= c.level ? 'Already at this level' : 'Not playable right now';
+  return `<div class="selbar t-${c.type}"><div class="sbt"><b>${esc(c.name)}</b><span>${TYPE_LABEL[c.type]} · ${cost} CP${why ? ' · ' + why : ''}</span></div>
+    <div class="btns">${canPlay(c) ? btn('Play', 'play', `data-uid="${c.uid}"`, 'pri') : ''}${canSell() ? btn('Sell +1 CP', 'sell', `data-uid="${c.uid}"`) : ''}${btn('Details', 'card', `data-uid="${c.uid}"`)}</div></div>`;
+}
 function handView() {
-  const h = me().hand;
-  return `<section class="handwrap"><div class="handhead">Your hand (${h.length})</div><div class="hand">${h.map(cardMini).join('') || '<span class="none">No cards</span>'}</div></section>`;
+  const h = me().hand, n = h.length;
+  const fan = n ? `<div class="fan" style="width:min(100%, ${n * 92 + 40}px)">${h.map((c, i) => cardMini(c, i, n, c.uid === handSel)).join('')}</div>` : '<span class="none">No cards</span>';
+  return `<section class="handwrap"><div class="handhead">Your hand (${n}) <em>Tap a card to pick it · hold to read it</em></div>${selBar()}<div class="fanwrap">${fan}</div></section>`;
+}
+/* press and hold a card to peek at it; slide across the fan to look through the hand */
+const $peek = document.createElement('div'); $peek.id = 'peek'; document.body.appendChild($peek);
+let holdTimer = null, peeking = false, suppressClick = false;
+function showPeek(uid) {
+  const c = G && me().hand.find(x => x.uid === uid); if (!c) return;
+  const cost = cardCost(me(), c);
+  $peek.innerHTML = `<div class="pk t-${c.type}"><div class="ct">${TYPE_LABEL[c.type]}${c.attackModifier ? ' · Attack modifier' : ''}<span class="cost">${cost} CP</span></div>
+    <h2>${esc(c.name)}</h2>${cardText(c).map(l => `<p>${l.startsWith('<b>') ? l : esc(l)}</p>`).join('')}</div>`;
+  $peek.className = 'show';
+}
+function hidePeek() { $peek.className = ''; peeking = false; }
+document.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest('.fan .card'); if (!el) return;
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => { peeking = true; suppressClick = true; showPeek(el.dataset.uid); }, 330);
+});
+document.addEventListener('pointermove', ev => {
+  if (!peeking) return;
+  const el = document.elementFromPoint(ev.clientX, ev.clientY);
+  const card = el && el.closest('.fan .card');
+  if (card) showPeek(card.dataset.uid);
+});
+const endHold = () => { clearTimeout(holdTimer); if (peeking) hidePeek(); };
+document.addEventListener('pointerup', endHold);
+document.addEventListener('pointercancel', endHold);
+document.addEventListener('contextmenu', ev => { if (ev.target.closest('.fan')) ev.preventDefault(); });
+const STEPS = [
+  { k: 'Upkeep', l: 'Upkeep' }, { k: 'Income', l: 'Income' }, { k: 'Main phase 1', l: 'Main 1' },
+  { k: 'Offensive roll', l: 'Attack' }, { k: 'Defensive roll', l: 'Defense' }, { k: 'Main phase 2', l: 'Main 2' }, { k: 'Discard', l: 'Discard' }
+];
+function trackerView() {
+  const ph = G.phase === 'Damage' ? 'Defensive roll' : G.phase;
+  const cur = STEPS.findIndex(s => s.k === ph);
+  const who = G.active === 0 ? 'Your turn' : 'CPU turn';
+  const sub = G.phase === 'Damage' ? 'Damage' : '';
+  return `<nav class="tracker ${G.active === 0 ? 'you' : 'cpu'}" aria-label="Turn phases"><div class="tw"><b>${who}</b><span>Turn ${G.turn}${sub ? ' · ' + sub : ''}</span></div>
+    <ol>${STEPS.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${s.l}</li>`).join('')}</ol></nav>`;
 }
 function render() {
   if (!G) { renderStart(); return; }
-  const hs = document.querySelector('.hand'), sl = hs ? hs.scrollLeft : 0;
-  $app.innerHTML = header() + playerPanel(G.players[1]) + tableView() + playerPanel(G.players[0]) + promptView() + handView();
-  const h2 = document.querySelector('.hand'); if (h2) h2.scrollLeft = sl;
+  $app.innerHTML = header() + trackerView() + playerPanel(G.players[1]) + tableView() + playerPanel(G.players[0]) + promptView() + handView();
   if (G.over && !modalState) modalState = { type: 'over' };
   renderModal();
 }
@@ -1538,8 +1699,9 @@ document.addEventListener('click', ev => {
     case 'status': toast(STATUS[el.dataset.k].text.slice(0, 140)); break;
     case 'close': modalState = G && G.over ? { type: 'none' } : null; $modal.innerHTML = ''; break;
     case 'card': modalState = { type: 'card', uid: el.dataset.uid }; renderModal(); break;
-    case 'play': { const c = findCard(); if (c && canPlay(c)) answer({ type: 'card', card: c }); break; }
-    case 'sell': { const c = findCard(); if (c && canSell()) answer({ type: 'sell', card: c }); break; }
+    case 'hcard': if (suppressClick) { suppressClick = false; break; } handSel = handSel === el.dataset.uid ? null : el.dataset.uid; render(); break;
+    case 'play': { const c = findCard(); if (c && canPlay(c)) { handSel = null; answer({ type: 'card', card: c }); } break; }
+    case 'sell': { const c = findCard(); if (c && canSell()) { handSel = null; answer({ type: 'sell', card: c }); } break; }
     case 'end': if (r.kind === 'main') answer({ type: 'end' }); break;
     case 'roll': if (r.kind === 'roll') answer({ type: 'roll' }); break;
     case 'done': if (r.kind === 'roll') answer({ type: 'done' }); break;

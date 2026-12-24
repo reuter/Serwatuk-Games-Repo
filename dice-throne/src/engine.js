@@ -102,20 +102,28 @@ const getterFor = e => name => name in STATUS ? (e.actor.status[name] || 0) : co
 async function rollIdx(idx, by) {
   const d = G.dice;
   if (by == null) d.changed = {};
-  else idx.forEach(i => markChange(i, d.values[i], by));
+  const before = d.values.slice();
+  if (by != null) idx.forEach(i => markChange(i, d.values[i], by));
   for (let f = 0; f < 6 && HOOKS.delay; f++) { idx.forEach(i => d.values[i] = d6()); G.rollAnim = true; HOOKS.render(); await sleep(55); }
   G.rollAnim = false;
   idx.forEach(i => d.values[i] = d6());
+  if (by != null) idx.forEach(i => noteChange(i, before[i], d.values[i], by, 're-roll'));
   HOOKS.render();
 }
 
 function markChange(i, old, by) {
   const d = G.dice; d.changed = d.changed || {};
-  if (!(i in d.changed)) d.changed[i] = { was: old, by };
-  else d.changed[i].by = by;
+  if (!(i in d.changed)) d.changed[i] = { was: old, by, t: Date.now() };
+  else { d.changed[i].by = by; d.changed[i].t = Date.now(); }
+}
+function noteChange(i, from, to, by, how) {
+  if (!G.diceLog) G.diceLog = [];
+  G.diceLog.push({ i, from, to, by, how, card: G.curCard ? G.curCard.name : null, owner: G.dice.owner, purpose: G.dice.purpose });
 }
 const dieTxt = v => { const o = G.players[G.dice.owner]; const s = SYM[symOf(o, v)]; return `${s.g} ${s.n} (${v})`; };
-function changeDie(i, v, by) { const d = G.dice, old = d.values[i]; if (old === v) return; markChange(i, old, by); d.values[i] = v; log(`${nm(G.players[by])} ${vb(G.players[by], 'change', 'changes')} die ${i + 1}: ${dieTxt(old)} → ${dieTxt(v)}`); }
+function changeDie(i, v, by) { const d = G.dice, old = d.values[i]; if (old === v) return; markChange(i, old, by); d.values[i] = v; noteChange(i, old, v, by, 'set'); log(`${nm(G.players[by])} ${vb(G.players[by], 'change', 'changes')} die ${i + 1}: ${dieTxt(old)} → ${dieTxt(v)}`, 'dchg'); }
+
+function setSide(label, owner, vals, note) { G.sideRoll = { label, owner: owner.idx, vals: vals.slice(), note, turn: G.turn }; HOOKS.render(); }
 
 /* ---------- effects ---------- */
 async function runEffects(effects, e) {
@@ -188,6 +196,8 @@ async function runOp(op, e) {
       const mine = e.role === 'defense' ? G.dice.values[0] : d6();
       const theirs = d6();
       const win = op.winOn === 'gte' ? mine >= theirs : mine > theirs;
+      setSide(`Face-off: ${nm(p)} ${mine} vs ${nm(e.opp)} ${theirs}`, p, [mine], `${win ? nm(p) + ' ' + vb(p, 'win', 'wins') : nm(e.opp) + ' ' + vb(e.opp, 'win', 'wins')} (${op.winOn === 'gte' ? 'ties go to ' + nm(p) : 'needs higher'})`);
+      G.sideRoll.vals2 = [theirs]; G.sideRoll.owner2 = e.opp.idx;
       log(`Face-off: ${nm(p)} ${mine} vs ${nm(e.opp)} ${theirs} → ${win ? nm(p) + ' ' + vb(p, 'win', 'wins') : nm(p) + ' ' + vb(p, 'lose', 'loses')}`);
       HOOKS.toast(`${mine} vs ${theirs}`);
       await sleep(700);
@@ -209,6 +219,7 @@ async function runOp(op, e) {
     }
     case 'rollTable': {
       const v = d6(), s = symOf(p, v);
+      setSide(`${e.source || (e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus')} roll`, p, [v], describeEffects(op.table[s] || []) || 'no effect');
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v} (${SYM[s].n})`);
       HOOKS.toast(`Rolled ${SYM[s].g} ${SYM[s].n}`);
       await sleep(600);
@@ -218,9 +229,10 @@ async function runOp(op, e) {
     case 'bonusRoll': {
       const vals = Array.from({ length: op.dice }, d6);
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${vals.map(v => SYM[symOf(p, v)].n).join(', ')}`);
+      setSide(`${e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus'} roll`, p, vals, previewEffects(op.effects, p, e.opp, symsOf(p, vals)).join(', '));
       if (op.optionalReroll) {
         const i = await choose(p, { kind: 'bonusReroll', title: 'You may re-roll one of these dice', vals, owner: p.idx });
-        if (i != null) { vals[i] = d6(); log(`Re-rolled: ${SYM[symOf(p, vals[i])].n}`); }
+        if (i != null) { vals[i] = d6(); log(`Re-rolled: ${SYM[symOf(p, vals[i])].n}`); setSide(`${e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus'} roll (after re-roll)`, p, vals, previewEffects(op.effects, p, e.opp, symsOf(p, vals)).join(', ')); }
       }
       await sleep(500);
       await runEffects(op.effects, Object.assign({}, e, { syms: symsOf(p, vals) }));
@@ -242,6 +254,7 @@ async function runOp(op, e) {
       const vals = Array.from({ length: op.dice }, d6), syms = symsOf(p, vals);
       let add = 0; for (const [s, k] of Object.entries(op.perSymbol)) add += k * countSym(syms, s);
       if (ctx) ctx.mod += add;
+      setSide(`${e.source || 'Bonus'} roll`, p, vals, `+${add} dmg${op.if && add >= op.if.addedAtLeast ? ', inflicts Knockdown' : ''}`);
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} 5 dice: +${add} dmg`);
       HOOKS.toast(`+${add} dmg`);
       await sleep(600);
@@ -270,7 +283,7 @@ async function runOp(op, e) {
       remStatus(t, k, 1); log(`${STATUS[k].name} removed from ${nm(t)}`);
       break;
     }
-    case 'rollGainCP': { const v = d6(), g = Math.ceil(v / 2); gainCP(p, g); log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v}: +${g} CP`); HOOKS.toast(`Rolled ${v}: +${g} CP`); await sleep(500); break; }
+    case 'rollGainCP': { const v = d6(), g = Math.ceil(v / 2); gainCP(p, g); setSide(`${e.source || 'CP'} roll`, p, [v], `+${g} CP`); log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v}: +${g} CP`); HOOKS.toast(`Rolled ${v}: +${g} CP`); await sleep(500); break; }
     case 'draw': { drawCards(p, op.count); log(`${nm(p)} ${vb(p, 'draw', 'draws')} ${op.count}`); break; }
     case 'gainCP': { gainCP(p, op.amount); log(`${nm(p)} ${vb(p, 'gain', 'gains')} ${op.amount} CP`); break; }
     case 'nudgeDie': {
@@ -341,7 +354,11 @@ function cardLegal(p, c, win) {
   if ((t === 'upgrade' || t === 'mainAction') && win !== 'main') return false;
   if (t === 'rollAction' && !ROLL_WINS.includes(win)) return false;
   if (t === 'upgrade') return (p.levels[c.upgrades] || 1) < c.level;
-  if (c.attackModifier) return win === 'modifier' && !!G.ctx && G.ctx.attacker === p && G.ctx.isAttack;
+  if (c.attackModifier) {
+    if (!(win === 'modifier' && !!G.ctx && G.ctx.attacker === p && G.ctx.isAttack)) return false;
+    if (c.effects.some(o => o.op === 'reloadRerollAllowed') && !p.status.reload) return false;
+    return true;
+  }
   for (const op of c.effects) {
     if (DICE_OPS.includes(op.op)) {
       if (!['roll', 'respond', 'defense'].includes(win)) return false;
@@ -368,6 +385,7 @@ function applyUpgrade(p, c) {
 }
 async function playCard(p, c, win) {
   const cost = cardCost(p, c);
+  G.curCard = c;
   p.cp -= cost;
   p.hand = p.hand.filter(x => x !== c);
   p.discard.push(c);
@@ -379,6 +397,7 @@ async function playCard(p, c, win) {
   if (c.type === 'upgrade') applyUpgrade(p, c);
   else await runEffects(c.effects, { actor: p, opp: other(p), ctx: G.ctx, syms: [], role: 'card', source: c.name });
   p.plan = null;
+  G.curCard = null;
   HOOKS.render();
   if (p.isAI) await sleep(HOOKS.delay * 1.6);
 }
@@ -415,11 +434,12 @@ async function doSpecial(p, id) {
     remStatus(p, 'reload', 1);
     let v = d6(), bonus = 0;
     log(`${nm(p)} ${vb(p, 'spend', 'spends')} Reload: rolled ${v} (+${Math.ceil(v / 2)})`);
+    setSide('Reload roll', p, [v], `+${Math.ceil(v / 2)} dmg (half of ${v}, rounded up)`);
     HOOKS.toast(`Reload: ${v}`);
     await sleep(500);
     if (ctx.reloadReroll) {
-      const re = p.isAI ? v <= 3 : await choose(p, { kind: 'option', title: `Reload rolled ${v} (+${Math.ceil(v / 2)} dmg). Re-roll it once?`, options: [{ label: 'Keep it', value: false }, { label: 'Re-roll', value: true }] });
-      if (re) { v = d6(); bonus = ctx.wildWest || 0; log(`Re-rolled: ${v}${bonus ? ' (+' + bonus + ' Wild West)' : ''}`); }
+      const re = p.isAI ? v <= 3 : await choose(p, { kind: 'option', title: `Your Reload die shows ${v}, which adds +${Math.ceil(v / 2)} dmg (shown on the tray). Re-roll it once?${ctx.wildWest ? ' Wild West adds +' + ctx.wildWest + ' if you do.' : ''}`, options: [{ label: `Keep ${v} (+${Math.ceil(v / 2)} dmg)`, value: false }, { label: 'Re-roll', value: true }] });
+      if (re) { const was = v; v = d6(); bonus = ctx.wildWest || 0; log(`Re-rolled: ${v}${bonus ? ' (+' + bonus + ' Wild West)' : ''}`); setSide(`Reload roll (re-rolled from ${was})`, p, [v], `+${Math.ceil(v / 2) + bonus} dmg${bonus ? ' incl. Wild West' : ''}`); await sleep(500); }
     }
     ctx.mod += Math.ceil(v / 2) + bonus;
   }
@@ -427,6 +447,7 @@ async function doSpecial(p, id) {
     remStatus(p, 'evasive', 1);
     const v = d6(), ok = v <= 2;
     if (ok) ctx.dodged = true;
+    setSide('Evasive roll', p, [v], ok ? 'rolled 1–2: dodged the attack' : 'needed 1–2: hit');
     log(`${nm(p)} ${vb(p, 'spend', 'spends')} Evasive: rolled ${v} — ${ok ? 'dodged!' : 'no luck'}`);
     HOOKS.toast(ok ? `Evasive ${v}: dodged!` : `Evasive ${v}: hit`, ok === !p.isAI ? 'good' : 'bad');
     await sleep(600);
@@ -436,7 +457,15 @@ async function doSpecial(p, id) {
 
 /* ---------- windows ---------- */
 function relevantCards(p, win) {
-  return p.hand.filter(c => cardLegal(p, c, win) && !(c.type === 'instantAction' && ['draw', 'gainCP'].includes(c.effects[0].op)));
+  return p.hand.filter(c => {
+    if (!cardLegal(p, c, win)) return false;
+    const op = c.effects[0].op;
+    if (c.type === 'instantAction' && ['draw', 'gainCP'].includes(op)) return false;
+    // preventing damage only matters if damage is coming your way
+    if (op === 'preventDamage' && G.ctx && preview(G.ctx)[G.ctx.attacker === p ? 'toA' : 'toD'] + (G.ctx.defender === p ? preview(G.ctx).col : 0) <= 0) return false;
+    // status cards outside your own main phase only when there is a token worth moving
+    return true;
+  });
 }
 async function runWindow(p, win, title) {
   if (G.over || p.status.stun) return false;
@@ -455,10 +484,12 @@ async function runWindow(p, win, title) {
 }
 async function windowLoop(ps, win, titleFor) {
   let passes = 0, i = 0, any = false;
+  const actedBy = new Set();
   while (passes < ps.length && !G.over && i < 12) {
     const p = ps[i % ps.length];
-    const acted = await runWindow(p, win, () => titleFor(p));
-    if (acted) { any = true; passes = 1; } else passes++;
+    const othersActed = ps.some(q => q !== p && actedBy.has(q));
+    const acted = await runWindow(p, win, () => titleFor(p, othersActed));
+    if (acted) { any = true; passes = 1; actedBy.add(p); } else passes++;
     i++;
   }
   return any;
@@ -518,6 +549,7 @@ async function offensivePhase(A, D) {
     if (pay) { A.cp -= 2; log(`${nm(A)} ${vb(A, 'pay', 'pays')} 2 CP to get up from Knockdown`); }
     else { log(`${nm(A)} ${vb(A, 'are', 'is')} Knocked Down and ${vb(A, 'skip', 'skips')} the attack`); return false; }
   }
+  G.diceLog = []; G.attackDice = null; G.sideRoll = null;
   G.dice = { owner: A.idx, purpose: 'offensive', values: [1, 1, 1, 1, 1], locked: [false, false, false, false, false], rollsLeft: 3, rolled: false, changed: {} };
   G.announced = null;
   if (A.isAI) await aiRoll(A); else await humanRoll(A);
@@ -530,9 +562,10 @@ async function offensivePhase(A, D) {
     G.announced = choice;
     if (!choice) break;
     log(`${nm(A)} ${vb(A, 'aim', 'aims')} for ${choice.abil.name}`);
-    const changed = await windowLoop([D, A], 'respond', p => p === D
+    const changed = await windowLoop([D, A], 'respond', (p, othersActed) => p === D
       ? `CPU is going for ${choice.abil.name}. Change its dice with a card, or pass.`
-      : `CPU changed your dice. Respond with a card, or pass.`);
+      : othersActed ? `CPU played a card against your ${choice.abil.name} roll (see the changes on the tray). Respond with a card, or pass.`
+        : `Last chance to adjust your dice before ${choice.abil.name} goes off. Play a card, or pass.`);
     if (!changed) break;
   }
   G.announced = null;
@@ -557,8 +590,10 @@ async function resolveAbility(A, D, choice) {
     reloadReroll: !!(A.board.passive && A.board.passive.effects.some(o => o.op === 'reloadRerollAllowed')), wildWest: 0
   };
   G.players.forEach(x => x.prevent = 0);
-  log(`${nm(A)} ${vb(A, 'use', 'uses')} ${choice.abil.name}!`, 'big');
-  HOOKS.toast(`${choice.abil.name}!`);
+  G.attackDice = { owner: A.idx, values: G.dice.values.slice(), changed: Object.assign({}, G.dice.changed) };
+  const bang = /!$/.test(choice.abil.name) ? choice.abil.name : choice.abil.name + '!';
+  log(`${nm(A)} ${vb(A, 'use', 'uses')} ${bang}`, 'big');
+  HOOKS.toast(bang);
   await sleep(500);
   const vals = G.dice.values.slice();
   await runEffects(effectsOf(choice, vals), { actor: A, opp: D, ctx, syms: symsOf(A, vals), role: 'offense' });
@@ -568,7 +603,7 @@ async function resolveAbility(A, D, choice) {
   if (ctx.isAttack && !ctx.ultimate && ctx.normal > 0 && !D.status.stun) await defensePhase(A, D, ctx);
   if (G.over) return;
   setPhase('Damage');
-  if (ctx.isAttack) await runWindow(A, 'modifier', () => `Boost your attack, or pass. Damage so far: ${preview(ctx).toD + preview(ctx).col}`);
+  if (ctx.isAttack) await runWindow(A, 'modifier', () => `Boost your attack before damage lands: spend a token or play one of the cards below, or pass. Damage so far: ${preview(ctx).toD + preview(ctx).col}.`);
   if (G.over) return;
   const pv = preview(ctx);
   if (!ctx.ultimate && !D.status.stun && pv.toD + pv.col > 0) await runWindow(D, 'final', () => { const q = preview(ctx); return `Incoming: ${q.toD + q.col} dmg to you. Reduce it, or pass.`; });
@@ -583,9 +618,9 @@ async function defensePhase(A, D, ctx) {
   await rollIdx([...Array(def.defenseDice).keys()]);
   G.dice.rolled = true;
   await sleep(500);
-  await windowLoop([D, A], 'defense', p => p === D
-    ? `Your ${def.name} roll. Change it with a card, or pass.`
-    : `CPU rolled for ${def.name}. Play a card, or pass.`);
+  await windowLoop([D, A], 'defense', (p, othersActed) => p === D
+    ? (othersActed ? `CPU played a card against your ${def.name} roll. Respond with a card, or pass.` : `Your ${def.name} roll. Change it with a card, or pass.`)
+    : (othersActed ? `CPU changed its ${def.name} roll. Respond with a card, or pass.` : `CPU rolled for ${def.name}. Play a card, or pass.`));
   if (G.over) return;
   const vals = G.dice.values.slice();
   await runEffects(def.effects, { actor: D, opp: A, ctx, syms: symsOf(D, vals), role: 'defense' });
