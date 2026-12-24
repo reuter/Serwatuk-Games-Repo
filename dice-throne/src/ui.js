@@ -29,6 +29,13 @@ const EMBLEM = {
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* CPU pace: slow / normal / fast, remembered on this device */
+const SPEEDS = { slow: { label: 'Slow', m: 2.2 }, normal: { label: 'Normal', m: 1.4 }, fast: { label: 'Fast', m: 0.6 } };
+let speedKey = 'normal';
+try { speedKey = SPEEDS[localStorage.getItem('dt-speed')] ? localStorage.getItem('dt-speed') : 'normal'; } catch (e) {}
+HOOKS.speed = SPEEDS[speedKey].m;
+function cycleSpeed() { const k = Object.keys(SPEEDS); speedKey = k[(k.indexOf(speedKey) + 1) % k.length]; HOOKS.speed = SPEEDS[speedKey].m; try { localStorage.setItem('dt-speed', speedKey); } catch (e) {} toast('CPU speed: ' + SPEEDS[speedKey].label); render(); }
+
 /* theme: light by default, switchable */
 function applyTheme(t) { document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0f1012' : '#e9e2d2'; try { localStorage.setItem('dt-theme', t); } catch (e) {} }
 (function () { let t = 'light'; try { t = localStorage.getItem('dt-theme') || localStorage.getItem('sg-theme') || 'light'; } catch (e) {} applyTheme(t); })();
@@ -68,6 +75,7 @@ function announcedFor(d) { return G.announced && d && d.purpose === 'offensive' 
 function header() {
   const dark = document.documentElement.dataset.theme === 'dark';
   return `<header class="top"><h1>Dice Throne</h1><div class="hbtns">${G ? '' : '<a class="ghost" href="../">Games</a>'}
+    <button class="ghost" data-act="speed" aria-label="CPU speed">${SPEEDS[speedKey].label}</button>
     <button class="ghost" data-act="log">Log</button>
     <button class="ghost" data-act="theme" aria-label="Switch theme">${dark ? 'Light' : 'Dark'}</button></div></header>`;
 }
@@ -76,14 +84,19 @@ function chips(p) {
   if (!keys.length) return '<span class="none">No tokens</span>';
   return keys.map(k => `<button class="chip ${STATUS[k].polarity}" data-act="status" data-k="${k}">${esc(STATUS[k].name)}${p.status[k] > 1 ? ' ×' + p.status[k] : ''}</button>`).join('');
 }
+function abilityById(p, id) { const b = p.board; return b.offensive.find(a => a.id === id) || (b.defensive.id === id ? b.defensive : null) || (b.passive && b.passive.id === id ? b.passive : null); }
+function upgradesLine(p) {
+  const ups = Object.entries(p.levels).filter(([, l]) => l > 1).map(([id, l]) => { const a = abilityById(p, id); return a ? a.name : id + ' ' + l; });
+  return ups.length ? `<button class="upl" data-act="board" data-p="${p.idx}"><em>Upgrades</em>${ups.map(n => `<span>${esc(n)}</span>`).join('')}</button>` : '';
+}
 function playerPanel(p) {
   const pct = Math.min(100, p.hp / 50 * 100);
   const lim = p.limits.fireMastery ? ` · FM limit ${p.limits.fireMastery}` : '';
   return `<section class="pl ${p.isAI ? 'cpu' : 'you'} ${G.active === p.idx && !G.over ? 'on' : ''}"><div class="emb">${EMBLEM[p.heroId]}</div>
     <div class="plhead"><div><b>${p.isAI ? 'CPU' : 'You'}</b> <span class="hero">${esc(p.hero.name)}</span></div>
-    <button class="ghost sm" data-act="board" data-p="${p.idx}">Abilities</button></div>
+    <button class="ghost sm" data-act="board" data-p="${p.idx}">${p.isAI ? 'CPU board' : 'My board'}</button></div>
     <div class="hprow"><div class="hpbar"><i style="width:${pct}%"></i></div><span class="hp">${p.hp}</span></div>
-    <div class="stats"><span>CP <b>${p.cp}</b></span><span>Hand <b>${p.hand.length}</b></span><span>Deck ${p.deck.length}${lim}</span></div>
+    ${upgradesLine(p)}<div class="stats"><span>CP <b>${p.cp}</b></span><span>Hand <b>${p.hand.length}</b></span><span>Deck ${p.deck.length}${lim}</span></div>
     <div class="chips">${chips(p)}</div></section>`;
 }
 function dieView(p, v, i, d, keys) {
@@ -128,8 +141,13 @@ function tableView() {
   const last = G.log.slice(-3).map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   return `<section class="felt">
     <div class="phase">Turn ${G.turn} · ${G.active === 0 ? 'Your turn' : "CPU's turn"} · ${esc(G.phase)}</div>
-    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${stackView()}
+    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${cpuPlayView()}${stackView()}
     <button class="last" data-act="log">${last}</button></section>`;
+}
+function cpuPlayView() {
+  const cp = G.cpuPlay;
+  if (!cp || cp.turn !== G.turn) return '';
+  return `<div class="cpuplay t-${cp.card.type}"><div class="ct">CPU played · ${TYPE_LABEL[cp.card.type]}<span class="cost">${cp.card.cost} CP</span></div><div class="cpb"><b>${esc(cp.card.name)}</b> ${esc(cp.text)}</div></div>`;
 }
 function stackView() {
   const ctx = G.ctx;
@@ -290,12 +308,14 @@ function renderModal() {
   }
   if (m.type === 'board') {
     const p = G.players[m.p], b = p.board;
-    const ab = (a, tag) => `<div class="ab"><div class="abh"><b>${esc(a.name)}</b>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${describeAbility(a).map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
+    const ab = (a, tag) => `<div class="ab ${tag && /Level/.test(tag) ? 'upg' : ''}"><div class="abh"><b>${esc(a.name)}</b>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${describeAbility(a).map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
     const stats = Object.keys(p.hero.statusEffects).map(k => `<div class="ab"><div class="abh"><b>${esc(STATUS[k].name)}</b><span class="tag ${STATUS[k].polarity}">${STATUS[k].polarity}, limit ${limitOf(p, k)}</span></div><p>${esc(STATUS[k].text)}</p></div>`).join('');
     const faces = [1, 2, 3, 4, 5, 6].map(v => { const s = SYM[symOf(p, v)]; return `<span class="face">${v} ${symSvg(symOf(p, v))} ${s.n}</span>`; }).join('');
+    const ups = Object.entries(p.levels).filter(([, l]) => l > 1).map(([id]) => abilityById(p, id)).filter(Boolean).map(a => a.name);
     inner = `<div class="sheet wide"><h2>${p.isAI ? 'CPU' : 'You'}: ${esc(p.hero.name)}</h2><div class="faces">${faces}</div>
-      ${b.offensive.map(a => ab(a, p.levels[a.id] > 1 ? 'Level ' + p.levels[a.id] : '')).join('')}
-      ${ab(b.ultimate, 'Ultimate · unstoppable')}${ab(b.defensive, 'Defense')}${b.passive ? ab(b.passive, 'Passive') : ''}
+      <p class="upsum">${ups.length ? '<b>Upgraded:</b> ' + esc(ups.join(', ')) : 'No upgrades played yet.'} CP ${p.cp} · ${p.hand.length} cards in hand.</p>
+      ${b.offensive.map(a => ab(a, p.levels[a.id] > 1 ? 'Level ' + p.levels[a.id] : !(a.id in p.levels) ? 'Level 2 (added by upgrade)' : '')).join('')}
+      ${ab(b.ultimate, 'Ultimate · unstoppable')}${ab(b.defensive, p.levels[b.defensive.id] > 1 ? 'Defense · Level ' + p.levels[b.defensive.id] : 'Defense')}${b.passive ? ab(b.passive, p.levels[b.passive.id] > 1 ? 'Passive · Level ' + p.levels[b.passive.id] : 'Passive') : ''}
       <h3>Status effects</h3>${stats}<div class="btns">${btn('Close', 'close', '', 'pri')}</div></div>`;
   }
   if (m.type === 'log') {
@@ -329,6 +349,7 @@ document.addEventListener('click', ev => {
   const findCard = () => G && me().hand.find(x => x.uid === el.dataset.uid);
   switch (a) {
     case 'theme': toggleTheme(); break;
+    case 'speed': cycleSpeed(); break;
     case 'start': newGame(el.dataset.h, el.dataset.h === 'gunslinger' ? 'pyromancer' : 'gunslinger').catch(e => console.error(e)); break;
     case 'again': G = null; modalState = null; render(); break;
     case 'log': if (G) { modalState = { type: 'log' }; renderModal(); } break;

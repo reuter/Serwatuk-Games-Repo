@@ -29,10 +29,10 @@ h1,h2,h3{font-family:var(--hf);font-weight:400;line-height:1;margin:0;letter-spa
 </head>
 <body>
 <style>
-header.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-header.top h1{white-space:nowrap;font-size:clamp(28px,8.5vw,38px);color:var(--acc);text-transform:uppercase;text-shadow:2px 2px 0 var(--shadow);-webkit-text-stroke:1px var(--edge)}
-.hbtns{display:flex;gap:6px}
-.ghost{color:var(--text);white-space:nowrap;display:inline-flex;align-items:center;text-decoration:none;background:var(--panel);border:2px solid var(--edge);box-shadow:3px 3px 0 var(--shadow);border-radius:0;padding:6px 12px;min-height:40px;font-family:var(--cf);font-weight:700;font-size:16px;text-transform:uppercase;letter-spacing:.5px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap}
+header.top h1{white-space:nowrap;font-size:clamp(24px,7vw,38px);color:var(--acc);text-transform:uppercase;text-shadow:2px 2px 0 var(--shadow);-webkit-text-stroke:1px var(--edge)}
+.hbtns{display:flex;gap:5px;margin-left:auto}
+.ghost{color:var(--text);white-space:nowrap;display:inline-flex;align-items:center;text-decoration:none;background:var(--panel);border:2px solid var(--edge);box-shadow:3px 3px 0 var(--shadow);border-radius:0;padding:5px 9px;min-height:40px;font-family:var(--cf);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.5px}
 .ghost:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
 .ghost.sm{padding:3px 10px;min-height:34px;font-size:14px}
 .pl{position:relative;background:var(--panel);border:3px solid var(--edge);box-shadow:5px 5px 0 var(--shadow);padding:10px 12px 10px 72px;display:flex;flex-direction:column;gap:6px;min-height:104px}
@@ -86,6 +86,14 @@ header.top h1{white-space:nowrap;font-size:clamp(28px,8.5vw,38px);color:var(--ac
 .fstrip em{font-style:normal;text-transform:uppercase;opacity:.75;margin-right:2px}
 .fstrip span{display:inline-flex;align-items:center;gap:2px;background:rgba(241,234,217,.92);color:#151413;border:1px solid #000;padding:0 4px 0 5px}
 .fstrip svg{width:15px;height:15px}
+.upl{display:flex;flex-wrap:wrap;gap:5px;align-items:center;background:none;border:0;padding:0;text-align:left;font-family:var(--cf);font-weight:700;font-size:13px;text-transform:uppercase}
+.upl em{font-style:normal;color:var(--muted);margin-right:2px}
+.upl span{background:#4b4a86;color:#fff;border:2px solid var(--edge);padding:0 6px}
+.cpuplay{background:var(--panel);color:var(--text);border:3px solid #000;box-shadow:4px 4px 0 var(--tc)}
+.cpuplay .ct{border-bottom:2px solid #000}
+.cpb{padding:5px 8px;font-size:14px}.cpb b{font-family:var(--hf);font-weight:400;font-size:17px;text-transform:uppercase;margin-right:4px}
+.ab.upg{background:linear-gradient(90deg,rgba(75,74,134,.16),transparent);padding-left:8px;border-left:4px solid #4b4a86}
+.upsum{font-family:var(--cf);font-size:16px;font-weight:600}
 .hint{font-size:14px;min-height:18px;font-family:var(--cf);font-weight:500;letter-spacing:.2px}
 .hint b{font-weight:700;text-transform:uppercase}
 .chgnote{font-size:13px;opacity:.85;margin-top:2px}
@@ -238,8 +246,8 @@ const SYM = {
 };
 
 let G = null;
-const HOOKS = { render() {}, toast() {}, ask() { return Promise.reject(new Error('no ui')); }, delay: 650 };
-const sleep = ms => HOOKS.delay ? new Promise(r => setTimeout(r, ms)) : Promise.resolve();
+const HOOKS = { render() {}, toast() {}, ask() { return Promise.reject(new Error('no ui')); }, delay: 650, speed: 1 };
+const sleep = ms => HOOKS.delay ? new Promise(r => setTimeout(r, ms * (HOOKS.speed || 1))) : Promise.resolve();
 const d6 = () => 1 + Math.floor(Math.random() * 6);
 const clone = o => JSON.parse(JSON.stringify(o));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -595,11 +603,15 @@ async function playCard(p, c, win) {
   p.hand = p.hand.filter(x => x !== c);
   p.discard.push(c);
   log(`${nm(p)} ${vb(p, 'play', 'plays')} ${c.name}${cost ? ' (' + cost + ' CP)' : ''}`, 'cplay');
-  if (p.isAI) HOOKS.toast(`CPU plays ${c.name}`);
+  if (p.isAI) {
+    G.cpuPlay = { turn: G.turn, card: c, text: c.type === 'upgrade' ? `Upgrades ${c.replaces[0].name.replace(/ I+$/, '')} to level ${c.level}: ` + c.replaces.map(r => r.name).join(' + ') : c.text };
+    HOOKS.toast(`CPU plays ${c.name}`);
+  }
   if (c.type === 'upgrade') applyUpgrade(p, c);
   else await runEffects(c.effects, { actor: p, opp: other(p), ctx: G.ctx, syms: [], role: 'card', source: c.name });
   p.plan = null;
   HOOKS.render();
+  if (p.isAI) await sleep(HOOKS.delay * 1.6);
 }
 
 /* ---------- specials (tokens, extra rolls) ---------- */
@@ -1198,6 +1210,13 @@ const EMBLEM = {
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/* CPU pace: slow / normal / fast, remembered on this device */
+const SPEEDS = { slow: { label: 'Slow', m: 2.2 }, normal: { label: 'Normal', m: 1.4 }, fast: { label: 'Fast', m: 0.6 } };
+let speedKey = 'normal';
+try { speedKey = SPEEDS[localStorage.getItem('dt-speed')] ? localStorage.getItem('dt-speed') : 'normal'; } catch (e) {}
+HOOKS.speed = SPEEDS[speedKey].m;
+function cycleSpeed() { const k = Object.keys(SPEEDS); speedKey = k[(k.indexOf(speedKey) + 1) % k.length]; HOOKS.speed = SPEEDS[speedKey].m; try { localStorage.setItem('dt-speed', speedKey); } catch (e) {} toast('CPU speed: ' + SPEEDS[speedKey].label); render(); }
+
 /* theme: light by default, switchable */
 function applyTheme(t) { document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0f1012' : '#e9e2d2'; try { localStorage.setItem('dt-theme', t); } catch (e) {} }
 (function () { let t = 'light'; try { t = localStorage.getItem('dt-theme') || localStorage.getItem('sg-theme') || 'light'; } catch (e) {} applyTheme(t); })();
@@ -1237,6 +1256,7 @@ function announcedFor(d) { return G.announced && d && d.purpose === 'offensive' 
 function header() {
   const dark = document.documentElement.dataset.theme === 'dark';
   return `<header class="top"><h1>Dice Throne</h1><div class="hbtns">${G ? '' : '<a class="ghost" href="../">Games</a>'}
+    <button class="ghost" data-act="speed" aria-label="CPU speed">${SPEEDS[speedKey].label}</button>
     <button class="ghost" data-act="log">Log</button>
     <button class="ghost" data-act="theme" aria-label="Switch theme">${dark ? 'Light' : 'Dark'}</button></div></header>`;
 }
@@ -1245,14 +1265,19 @@ function chips(p) {
   if (!keys.length) return '<span class="none">No tokens</span>';
   return keys.map(k => `<button class="chip ${STATUS[k].polarity}" data-act="status" data-k="${k}">${esc(STATUS[k].name)}${p.status[k] > 1 ? ' ×' + p.status[k] : ''}</button>`).join('');
 }
+function abilityById(p, id) { const b = p.board; return b.offensive.find(a => a.id === id) || (b.defensive.id === id ? b.defensive : null) || (b.passive && b.passive.id === id ? b.passive : null); }
+function upgradesLine(p) {
+  const ups = Object.entries(p.levels).filter(([, l]) => l > 1).map(([id, l]) => { const a = abilityById(p, id); return a ? a.name : id + ' ' + l; });
+  return ups.length ? `<button class="upl" data-act="board" data-p="${p.idx}"><em>Upgrades</em>${ups.map(n => `<span>${esc(n)}</span>`).join('')}</button>` : '';
+}
 function playerPanel(p) {
   const pct = Math.min(100, p.hp / 50 * 100);
   const lim = p.limits.fireMastery ? ` · FM limit ${p.limits.fireMastery}` : '';
   return `<section class="pl ${p.isAI ? 'cpu' : 'you'} ${G.active === p.idx && !G.over ? 'on' : ''}"><div class="emb">${EMBLEM[p.heroId]}</div>
     <div class="plhead"><div><b>${p.isAI ? 'CPU' : 'You'}</b> <span class="hero">${esc(p.hero.name)}</span></div>
-    <button class="ghost sm" data-act="board" data-p="${p.idx}">Abilities</button></div>
+    <button class="ghost sm" data-act="board" data-p="${p.idx}">${p.isAI ? 'CPU board' : 'My board'}</button></div>
     <div class="hprow"><div class="hpbar"><i style="width:${pct}%"></i></div><span class="hp">${p.hp}</span></div>
-    <div class="stats"><span>CP <b>${p.cp}</b></span><span>Hand <b>${p.hand.length}</b></span><span>Deck ${p.deck.length}${lim}</span></div>
+    ${upgradesLine(p)}<div class="stats"><span>CP <b>${p.cp}</b></span><span>Hand <b>${p.hand.length}</b></span><span>Deck ${p.deck.length}${lim}</span></div>
     <div class="chips">${chips(p)}</div></section>`;
 }
 function dieView(p, v, i, d, keys) {
@@ -1297,8 +1322,13 @@ function tableView() {
   const last = G.log.slice(-3).map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   return `<section class="felt">
     <div class="phase">Turn ${G.turn} · ${G.active === 0 ? 'Your turn' : "CPU's turn"} · ${esc(G.phase)}</div>
-    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${stackView()}
+    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${cpuPlayView()}${stackView()}
     <button class="last" data-act="log">${last}</button></section>`;
+}
+function cpuPlayView() {
+  const cp = G.cpuPlay;
+  if (!cp || cp.turn !== G.turn) return '';
+  return `<div class="cpuplay t-${cp.card.type}"><div class="ct">CPU played · ${TYPE_LABEL[cp.card.type]}<span class="cost">${cp.card.cost} CP</span></div><div class="cpb"><b>${esc(cp.card.name)}</b> ${esc(cp.text)}</div></div>`;
 }
 function stackView() {
   const ctx = G.ctx;
@@ -1459,12 +1489,14 @@ function renderModal() {
   }
   if (m.type === 'board') {
     const p = G.players[m.p], b = p.board;
-    const ab = (a, tag) => `<div class="ab"><div class="abh"><b>${esc(a.name)}</b>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${describeAbility(a).map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
+    const ab = (a, tag) => `<div class="ab ${tag && /Level/.test(tag) ? 'upg' : ''}"><div class="abh"><b>${esc(a.name)}</b>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${describeAbility(a).map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
     const stats = Object.keys(p.hero.statusEffects).map(k => `<div class="ab"><div class="abh"><b>${esc(STATUS[k].name)}</b><span class="tag ${STATUS[k].polarity}">${STATUS[k].polarity}, limit ${limitOf(p, k)}</span></div><p>${esc(STATUS[k].text)}</p></div>`).join('');
     const faces = [1, 2, 3, 4, 5, 6].map(v => { const s = SYM[symOf(p, v)]; return `<span class="face">${v} ${symSvg(symOf(p, v))} ${s.n}</span>`; }).join('');
+    const ups = Object.entries(p.levels).filter(([, l]) => l > 1).map(([id]) => abilityById(p, id)).filter(Boolean).map(a => a.name);
     inner = `<div class="sheet wide"><h2>${p.isAI ? 'CPU' : 'You'}: ${esc(p.hero.name)}</h2><div class="faces">${faces}</div>
-      ${b.offensive.map(a => ab(a, p.levels[a.id] > 1 ? 'Level ' + p.levels[a.id] : '')).join('')}
-      ${ab(b.ultimate, 'Ultimate · unstoppable')}${ab(b.defensive, 'Defense')}${b.passive ? ab(b.passive, 'Passive') : ''}
+      <p class="upsum">${ups.length ? '<b>Upgraded:</b> ' + esc(ups.join(', ')) : 'No upgrades played yet.'} CP ${p.cp} · ${p.hand.length} cards in hand.</p>
+      ${b.offensive.map(a => ab(a, p.levels[a.id] > 1 ? 'Level ' + p.levels[a.id] : !(a.id in p.levels) ? 'Level 2 (added by upgrade)' : '')).join('')}
+      ${ab(b.ultimate, 'Ultimate · unstoppable')}${ab(b.defensive, p.levels[b.defensive.id] > 1 ? 'Defense · Level ' + p.levels[b.defensive.id] : 'Defense')}${b.passive ? ab(b.passive, p.levels[b.passive.id] > 1 ? 'Passive · Level ' + p.levels[b.passive.id] : 'Passive') : ''}
       <h3>Status effects</h3>${stats}<div class="btns">${btn('Close', 'close', '', 'pri')}</div></div>`;
   }
   if (m.type === 'log') {
@@ -1498,6 +1530,7 @@ document.addEventListener('click', ev => {
   const findCard = () => G && me().hand.find(x => x.uid === el.dataset.uid);
   switch (a) {
     case 'theme': toggleTheme(); break;
+    case 'speed': cycleSpeed(); break;
     case 'start': newGame(el.dataset.h, el.dataset.h === 'gunslinger' ? 'pyromancer' : 'gunslinger').catch(e => console.error(e)); break;
     case 'again': G = null; modalState = null; render(); break;
     case 'log': if (G) { modalState = { type: 'log' }; renderModal(); } break;

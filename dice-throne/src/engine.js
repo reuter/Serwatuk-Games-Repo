@@ -15,8 +15,8 @@ const SYM = {
 };
 
 let G = null;
-const HOOKS = { render() {}, toast() {}, ask() { return Promise.reject(new Error('no ui')); }, delay: 650 };
-const sleep = ms => HOOKS.delay ? new Promise(r => setTimeout(r, ms)) : Promise.resolve();
+const HOOKS = { render() {}, toast() {}, ask() { return Promise.reject(new Error('no ui')); }, delay: 650, speed: 1 };
+const sleep = ms => HOOKS.delay ? new Promise(r => setTimeout(r, ms * (HOOKS.speed || 1))) : Promise.resolve();
 const d6 = () => 1 + Math.floor(Math.random() * 6);
 const clone = o => JSON.parse(JSON.stringify(o));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -372,11 +372,15 @@ async function playCard(p, c, win) {
   p.hand = p.hand.filter(x => x !== c);
   p.discard.push(c);
   log(`${nm(p)} ${vb(p, 'play', 'plays')} ${c.name}${cost ? ' (' + cost + ' CP)' : ''}`, 'cplay');
-  if (p.isAI) HOOKS.toast(`CPU plays ${c.name}`);
+  if (p.isAI) {
+    G.cpuPlay = { turn: G.turn, card: c, text: c.type === 'upgrade' ? `Upgrades ${c.replaces[0].name.replace(/ I+$/, '')} to level ${c.level}: ` + c.replaces.map(r => r.name).join(' + ') : c.text };
+    HOOKS.toast(`CPU plays ${c.name}`);
+  }
   if (c.type === 'upgrade') applyUpgrade(p, c);
   else await runEffects(c.effects, { actor: p, opp: other(p), ctx: G.ctx, syms: [], role: 'card', source: c.name });
   p.plan = null;
   HOOKS.render();
+  if (p.isAI) await sleep(HOOKS.delay * 1.6);
 }
 
 /* ---------- specials (tokens, extra rolls) ---------- */
