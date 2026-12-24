@@ -135,7 +135,26 @@ function dieCandidates(p, req) {
   if (!ownOk) return [];
   return d.values.map((_, i) => i).filter(i => !(req.exclude || []).includes(i));
 }
-function choose(p, req) { return p.isAI ? Promise.resolve(aiChoose(p, req)) : HOOKS.ask(req); }
+function choose(p, req) {
+  if (p.isAI) return Promise.resolve(aiChoose(p, req));
+  if (p.plan && p.plan.length && ['die', 'value', 'delta'].includes(req.kind)) return Promise.resolve(p.plan.shift());
+  return HOOKS.ask(req);
+}
+const PLAN_OPS = ['setDie', 'nudgeDie', 'copyDie', 'forceReroll', 'rerollDice'];
+async function humanPlay(p, c, win) {
+  if (HOOKS.plan && c.type !== 'upgrade' && PLAN_OPS.includes(c.effects[0].op)) {
+    const plan = await HOOKS.plan(p, c);
+    if (!plan) return false;
+    p.plan = plan.slice();
+  }
+  await playCard(p, c, win);
+  return true;
+}
+function keyDice(A, vals, choice) {
+  const req = choice.tier != null ? choice.abil.tiers[choice.tier].req : choice.abil.req;
+  if (!reqMet(req, vals, A)) return [];
+  return vals.map((v, i) => [1, 2, 3, 4, 5, 6].some(x => { if (x === v) return false; const n = vals.slice(); n[i] = x; return !reqMet(req, n, A); })).map((k, i) => k ? i : -1).filter(i => i >= 0);
+}
 
 async function runOp(op, e) {
   const p = e.actor, ctx = e.ctx, get = getterFor(e);
@@ -425,7 +444,7 @@ async function runWindow(p, win, title) {
     if (!specials.length && !relevantCards(p, win).length) return acted;
     const r = await HOOKS.ask({ kind: 'window', win, title: typeof title === 'function' ? title() : title, specials });
     if (r.type === 'pass') return acted;
-    if (r.type === 'card') { await playCard(p, r.card, win); acted = true; }
+    if (r.type === 'card') { if (await humanPlay(p, r.card, win)) acted = true; }
     if (r.type === 'special') { await doSpecial(p, r.id); acted = true; }
   }
   return acted;
@@ -470,7 +489,7 @@ async function humanRoll(p) {
       const idx = d.values.map((_, i) => i).filter(i => !d.rolled || !d.locked[i]);
       await rollIdx(idx); d.rolled = true; d.rollsLeft--;
     } else if (r.type === 'done') { d.rollsLeft = 0; return; }
-    else if (r.type === 'card') await playCard(p, r.card, 'roll');
+    else if (r.type === 'card') await humanPlay(p, r.card, 'roll');
   }
 }
 async function chooseAbility(A) {

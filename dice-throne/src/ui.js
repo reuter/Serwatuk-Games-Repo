@@ -55,7 +55,14 @@ function canLock() {
   if (!d || d.owner !== 0 || !d.rolled || d.rollsLeft <= 0) return false;
   return r.kind === 'roll' || (r.kind === 'window' && r.specials.some(s => s.id === 'roll'));
 }
-function dieSelectable(i) { return G.req.kind === 'die' && dieCandidates(me(), G.req).includes(i); }
+function dieSelectable(i) {
+  const r = G.req;
+  if (r.kind === 'die') return dieCandidates(me(), r).includes(i);
+  if (r.kind === 'pdie') return dieCandidates(me(), { filter: r.step.filter, exclude: r.exclude }).includes(i);
+  return false;
+}
+const shownVals = () => G.planning ? G.planning.vals : G.dice.values;
+function announcedFor(d) { return G.announced && d && d.purpose === 'offensive' && G.announced && G.players[d.owner] ? G.announced : null; }
 
 /* ---------- views ---------- */
 function header() {
@@ -79,32 +86,44 @@ function playerPanel(p) {
     <div class="stats"><span>CP <b>${p.cp}</b></span><span>Hand <b>${p.hand.length}</b></span><span>Deck ${p.deck.length}${lim}</span></div>
     <div class="chips">${chips(p)}</div></section>`;
 }
-function dieView(p, v, i, d) {
+function dieView(p, v, i, d, keys) {
+  const pl = G.planning;
+  if (pl) v = pl.vals[i];
   const s = SYM[symOf(p, v)];
   const locked = d.locked[i], sel = dieSelectable(i), lockable = canLock();
   const act = sel ? 'die' : lockable ? 'lock' : '';
   const blank = !d.rolled && !G.rollAnim;
-  const ch = d.changed && d.changed[i];
-  const chBadge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${SYM[symOf(p, ch.was)].g}${ch.was}</span>` : '';
-  return `<button class="die ${locked ? 'locked' : ''} ${sel ? 'sel' : ''} ${ch && !blank ? 'chg ' + (ch.by === 0 ? 'byyou' : 'bycpu') : ''} ${G.rollAnim ? 'spin' : ''}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
-    ${blank ? '<span class="q">?</span>' : `<span class="n">${v}</span>${symSvg(symOf(p, v))}<span class="sn">${s.n}</span>`}
-    ${locked ? '<span class="lk">kept</span>' : ''}${chBadge}</button>`;
+  const ch = !pl && d.changed && d.changed[i];
+  const pm = pl && pl.marks[i];
+  let badge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${SYM[symOf(p, ch.was)].g}${ch.was}</span>` : '';
+  if (pm && pm.was != null) badge = `<span class="was plan">was ${SYM[symOf(p, pm.was)].g}${pm.was}</span>`;
+  const key = keys && keys.includes(i);
+  const cls = ['die', locked && !pl ? 'locked' : '', sel ? 'sel' : '', ch && !blank ? 'chg ' + (ch.by === 0 ? 'byyou' : 'bycpu') : '',
+    pm ? 'planned' : '', pm && pm.pending ? 'pending' : '', G.rollAnim ? 'spin' : ''].join(' ');
+  const face = blank ? '<span class="q">?</span>' : pm && pm.reroll ? `<span class="n">${v}</span><span class="q">?</span><span class="sn">re-roll</span>` : `<span class="n">${v}</span>${symSvg(symOf(p, v))}<span class="sn">${s.n}</span>`;
+  return `<button class="${cls}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
+    ${face}${locked && !pl ? '<span class="lk">kept</span>' : key ? '<span class="lk key">key</span>' : ''}${badge}</button>`;
 }
 function tableView() {
   const d = G.dice;
   let diceHtml = '<div class="dice empty">No dice rolled yet</div>', label = '', hint = '';
   if (d) {
     const owner = G.players[d.owner];
-    diceHtml = `<div class="dice">${d.values.map((v, i) => dieView(owner, v, i, d)).join('')}</div>`;
+    const ann = announcedFor(d);
+    const keys = ann && d.rolled ? keyDice(owner, shownVals(), ann) : null;
+    diceHtml = `<div class="dice">${d.values.map((v, i) => dieView(owner, v, i, d, keys)).join('')}</div>`;
+    const strip = [1, 2, 3, 4, 5, 6].map(v => `<span>${v}${symSvg(symOf(owner, v))}</span>`).join('');
+    diceHtml += `<div class="fstrip"><em>${owner.isAI ? 'CPU' : 'Your'} faces</em>${strip}</div>`;
     label = `${owner.isAI ? 'CPU' : 'Your'} ${d.purpose === 'offensive' ? 'attack' : 'defense'} roll${d.purpose === 'offensive' && d.rolled ? ` · rolls left ${d.rollsLeft}` : ''}`;
     if (d.purpose === 'offensive' && d.rolled) {
-      const opts = abilityOptions(owner, d.values);
+      const opts = abilityOptions(owner, shownVals());
       hint = opts.length ? 'Matches: ' + opts.map(o => esc(o.abil.name)).join(', ') : 'No ability matches yet';
     }
     if (d.purpose === 'defensive' && d.rolled && !G.rollAnim) {
-      hint = `<b>${esc(owner.board.defensive.name)} with these dice:</b> ${esc(previewDefense(owner, d.values).join(' · '))}`;
+      hint = `<b>${esc(owner.board.defensive.name)} with these dice:</b> ${esc(previewDefense(owner, shownVals()).join(' · '))}`;
     }
-    if (Object.keys(d.changed || {}).length && !G.rollAnim) hint += `<div class="chgnote">Marked dice were changed by a card.</div>`;
+    if (G.planning) hint += `<div class="chgnote">Preview only: nothing changes until you confirm.</div>`;
+    else if (Object.keys(d.changed || {}).length && !G.rollAnim) hint += `<div class="chgnote">Marked dice were changed by a card.</div>`;
   }
   const last = G.log.slice(-3).map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   return `<section class="felt">
@@ -133,16 +152,29 @@ function stackView() {
       <div class="sr tot"><span>${D.isAI ? 'CPU takes' : 'You take'}</span><b>${q.toD + q.col}</b></div></div>`;
   }
   if (G.announced && G.dice && G.dice.purpose === 'offensive') {
-    const A = G.players[G.dice.owner], ch = G.announced;
-    const valid = abilityOptions(A, G.dice.values).some(o => o.abil.id === ch.abil.id);
-    const lines = valid ? previewEffects(effectsOf(ch, G.dice.values), A, other(A), symsOf(A, G.dice.values)) : ['dice no longer match'];
-    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU is' : "You're"} going for ${esc(ch.abil.name)}</div><div class="sl">${esc(lines.join(' · '))}</div></div>`;
+    const A = G.players[G.dice.owner], ch = G.announced, vals = shownVals();
+    const req = ch.tier != null ? ch.abil.tiers[ch.tier].req : ch.abil.req;
+    const ok = reqMet(req, vals, A);
+    const keys = ok ? keyDice(A, vals, ch) : [];
+    const lines = ok ? previewEffects(effectsOf(ch, vals), A, other(A), symsOf(A, vals)) : [];
+    const pa = !ok ? previewAttack(A, vals) : null;
+    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU is' : "You're"} going for ${esc(ch.abil.name)}</div>
+      <div class="sr"><span>Needs</span><b>${esc(describeReq(req))}</b></div>
+      ${ok ? `<div class="sr"><span>Key dice</span><b>${keys.length ? keys.map(i => i + 1).join(', ') : 'none: any one change keeps it'}</b></div>
+      <div class="sl">${esc(lines.join(' · '))}</div>` : `<div class="sr tot"><span>${G.planning ? 'Your change breaks it' : 'Broken'}</span><b>${pa ? 'falls back to ' + esc(pa.choice.abil.name) : 'no attack'}</b></div>`}</div>`;
   }
   return '';
 }
 function outcomeIf(vals) {
   const d = G.dice, o = G.players[d.owner];
   if (d.purpose === 'defensive') return previewDefense(o, vals).slice(0, 3).join(', ');
+  const ann = announcedFor(d);
+  if (ann && o.isAI) {
+    const req = ann.tier != null ? ann.abil.tiers[ann.tier].req : ann.abil.req;
+    if (reqMet(req, vals, o)) { const dmg = previewEffects(effectsOf(ann, vals), o, other(o), symsOf(o, vals)).filter(l => /dmg/.test(l)).join(' + '); return `CPU keeps ${ann.abil.name}${dmg ? ' (' + dmg + ')' : ''}`; }
+    const alt = previewAttack(o, vals);
+    return `breaks ${ann.abil.name}` + (alt ? `; CPU could switch to ${alt.choice.abil.name}` : '; CPU has no attack');
+  }
   const pa = previewAttack(o, vals);
   if (!pa) return `${o.isAI ? 'CPU' : 'you'}: no match`;
   const dmg = pa.lines.filter(l => /dmg/.test(l)).slice(0, 2).join(' + ');
@@ -191,6 +223,26 @@ function promptView() {
     case 'option': text = r.title; b = picks(r.options); break;
     case 'bonusReroll': { const p = G.players[r.owner]; text = r.title; b = picks(r.vals.map((v, i) => ({ label: `Re-roll ${SYM[symOf(p, v)].g} ${SYM[symOf(p, v)].n}`, value: i })).concat([{ label: 'Keep both', value: null }])); break; }
     case 'discard': text = r.title + '. Tap a card to sell it.'; break;
+    case 'pdie': {
+      text = `${r.card.name}: ${r.step.title}. Tap a highlighted die. Now: ${outcomeIf(shownVals())}`;
+      b = btn('Back', 'pback') + btn('Cancel', 'pcancel');
+      if (!r.canBack) b = btn('Cancel', 'pcancel');
+      break;
+    }
+    case 'pvalue': case 'pdelta': {
+      const vals = shownVals(), i = r.i, p = G.players[G.dice.owner];
+      text = `${r.card.name}: set die ${i + 1} to… Now: ${outcomeIf(vals)}`;
+      const opts = r.kind === 'pvalue' ? [1, 2, 3, 4, 5, 6].filter(v => v !== vals[i]) : r.opts.map(dl => vals[i] + dl);
+      b = picks(opts.map(v => { const n = vals.slice(); n[i] = v; return { label: `${v} ${SYM[symOf(p, v)].g} → ${outcomeIf(n)}`, value: r.kind === 'pvalue' ? v : v - vals[i] }; }));
+      b += btn('Back', 'pback') + btn('Cancel', 'pcancel');
+      break;
+    }
+    case 'pconfirm': {
+      const cost = cardCost(me(), r.card);
+      text = `${r.card.name}. Before: ${outcomeIf(G.dice.values)}. After: ${r.reroll ? 'die ' + (r.reroll + 0) + ' is re-rolled at random' : outcomeIf(shownVals())}.`;
+      b = btn(`Play it${cost ? ' (' + cost + ' CP)' : ''}`, 'pok', '', 'pri') + btn('Back', 'pback') + btn('Cancel', 'pcancel');
+      break;
+    }
     default: text = G.over ? 'Game over.' : (G.active === 1 ? 'CPU is playing…' : '…'); if (G.over) b = btn('Play again', 'again', '', 'pri');
   }
   return `<section class="prompt"><p>${esc(text)}</p><div class="btns">${b}</div></section>`;
@@ -293,9 +345,62 @@ document.addEventListener('click', ev => {
     case 'special': if (r.kind === 'window') answer({ type: 'special', id: el.dataset.id }); break;
     case 'lock': if (canLock()) { const i = +el.dataset.i; G.dice.locked[i] = !G.dice.locked[i]; render(); } break;
     case 'die': if (dieSelectable(+el.dataset.i)) answer(+el.dataset.i); break;
+    case 'noop': break;
     case 'skip': if (r.kind === 'die') answer(null); break;
+    case 'pback': if (/^p/.test(r.kind)) answer('back'); break;
+    case 'pcancel': if (/^p/.test(r.kind)) answer('cancel'); break;
+    case 'pok': if (r.kind === 'pconfirm') answer('ok'); break;
     case 'pick': if (r._choices) { const c = r._choices[+el.dataset.i]; answer(r.kind === 'ability' ? c.value : c.value); } break;
   }
 });
-if (location.search.includes('selftest')) window.__dt = { HOOKS, getG: () => G };
+if (location.search.includes('selftest')) HOOKS.plan = async (p, c) => {
+  const op = c.effects[0], steps = [];
+  if (op.op === 'setDie') for (let k = 0; k < op.count; k++) { steps.push({ t: 'die', filter: op.dice, title: op.count > 1 ? `pick die ${k + 1} of ${op.count} to change` : 'pick a die to change' }); if (op.value == null) steps.push({ t: 'value' }); }
+  if (op.op === 'nudgeDie') steps.push({ t: 'die', filter: 'any', title: 'pick a die to raise or lower by 1' }, { t: 'delta' });
+  if (op.op === 'copyDie') steps.push({ t: 'die', filter: 'own', title: 'pick the die to change' }, { t: 'die', filter: 'own', title: 'pick the die to copy', src: true });
+  if (op.op === 'forceReroll') steps.push({ t: 'die', filter: 'opp', title: "pick one of the CPU's dice to re-roll" });
+  if (op.op === 'rerollDice') steps.push({ t: 'die', filter: 'own', title: 'pick the first die to re-roll' });
+  const picks = [];
+  const build = () => {
+    const vals = G.dice.values.slice(), marks = {}; let k = 0, reroll = null, lastDie = null;
+    for (const st of steps) {
+      if (k >= picks.length) break;
+      const v = picks[k++];
+      if (st.t === 'die') {
+        if (st.src) { const t = lastDie; marks[t] = { was: G.dice.values[t] }; vals[t] = vals[v]; }
+        else if (op.op === 'forceReroll' || op.op === 'rerollDice') { marks[v] = { reroll: true }; reroll = v + 1; }
+        else if (op.op === 'setDie' && op.value != null) { marks[v] = { was: G.dice.values[v] }; vals[v] = op.value; }
+        else { marks[v] = { pending: true }; lastDie = v; }
+        lastDie = st.src ? lastDie : v;
+      } else if (st.t === 'value') { marks[lastDie] = { was: G.dice.values[lastDie] }; vals[lastDie] = v; }
+      else if (st.t === 'delta') { marks[lastDie] = { was: G.dice.values[lastDie] }; vals[lastDie] += v; }
+    }
+    return { vals, marks, reroll, lastDie };
+  };
+  for (let guard = 0; guard < 40; guard++) {
+    const pv = build();
+    G.planning = { card: c, vals: pv.vals, marks: pv.marks };
+    let r;
+    if (picks.length === steps.length) r = await HOOKS.ask({ kind: 'pconfirm', card: c, reroll: pv.reroll });
+    else {
+      const st = steps[picks.length];
+      if (st.t === 'die') {
+        const exclude = [];
+        if (op.op === 'setDie') for (let k = 0; k < picks.length; k += op.value == null ? 2 : 1) exclude.push(picks[k]);
+        if (st.src) exclude.push(pv.lastDie);
+        r = await HOOKS.ask({ kind: 'pdie', card: c, step: st, exclude, canBack: picks.length > 0 });
+      } else if (st.t === 'value') r = await HOOKS.ask({ kind: 'pvalue', card: c, i: pv.lastDie });
+      else {
+        const v = G.dice.values[pv.lastDie], opts = []; if (v < 6) opts.push(1); if (v > 1) opts.push(-1);
+        r = await HOOKS.ask({ kind: 'pdelta', card: c, i: pv.lastDie, opts });
+      }
+    }
+    if (r === 'cancel') { G.planning = null; render(); return null; }
+    if (r === 'back') { picks.pop(); continue; }
+    if (r === 'ok') { G.planning = null; return picks.slice(); }
+    picks.push(r);
+  }
+  G.planning = null; return null;
+};
+window.__dt = { HOOKS, getG: () => G };
 render();
