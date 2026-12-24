@@ -347,7 +347,11 @@ function cardLegal(p, c, win) {
   if ((t === 'upgrade' || t === 'mainAction') && win !== 'main') return false;
   if (t === 'rollAction' && !ROLL_WINS.includes(win)) return false;
   if (t === 'upgrade') return (p.levels[c.upgrades] || 1) < c.level;
-  if (c.attackModifier) return win === 'modifier' && !!G.ctx && G.ctx.attacker === p && G.ctx.isAttack;
+  if (c.attackModifier) {
+    if (!(win === 'modifier' && !!G.ctx && G.ctx.attacker === p && G.ctx.isAttack)) return false;
+    if (c.effects.some(o => o.op === 'reloadRerollAllowed') && !p.status.reload) return false;
+    return true;
+  }
   for (const op of c.effects) {
     if (DICE_OPS.includes(op.op)) {
       if (!['roll', 'respond', 'defense'].includes(win)) return false;
@@ -444,7 +448,15 @@ async function doSpecial(p, id) {
 
 /* ---------- windows ---------- */
 function relevantCards(p, win) {
-  return p.hand.filter(c => cardLegal(p, c, win) && !(c.type === 'instantAction' && ['draw', 'gainCP'].includes(c.effects[0].op)));
+  return p.hand.filter(c => {
+    if (!cardLegal(p, c, win)) return false;
+    const op = c.effects[0].op;
+    if (c.type === 'instantAction' && ['draw', 'gainCP'].includes(op)) return false;
+    // preventing damage only matters if damage is coming your way
+    if (op === 'preventDamage' && G.ctx && preview(G.ctx)[G.ctx.attacker === p ? 'toA' : 'toD'] + (G.ctx.defender === p ? preview(G.ctx).col : 0) <= 0) return false;
+    // status cards outside your own main phase only when there is a token worth moving
+    return true;
+  });
 }
 async function runWindow(p, win, title) {
   if (G.over || p.status.stun) return false;
@@ -581,7 +593,7 @@ async function resolveAbility(A, D, choice) {
   if (ctx.isAttack && !ctx.ultimate && ctx.normal > 0 && !D.status.stun) await defensePhase(A, D, ctx);
   if (G.over) return;
   setPhase('Damage');
-  if (ctx.isAttack) await runWindow(A, 'modifier', () => `Boost your attack, or pass. Damage so far: ${preview(ctx).toD + preview(ctx).col}`);
+  if (ctx.isAttack) await runWindow(A, 'modifier', () => `Boost your attack before damage lands: spend a token or play one of the cards below, or pass. Damage so far: ${preview(ctx).toD + preview(ctx).col}.`);
   if (G.over) return;
   const pv = preview(ctx);
   if (!ctx.ultimate && !D.status.stun && pv.toD + pv.col > 0) await runWindow(D, 'final', () => { const q = preview(ctx); return `Incoming: ${q.toD + q.col} dmg to you. Reduce it, or pass.`; });

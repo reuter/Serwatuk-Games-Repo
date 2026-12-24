@@ -232,7 +232,10 @@ function promptView() {
     }
     case 'window': {
       text = r.title;
-      b = r.specials.map(s => btn(esc(s.label), 'special', `data-id="${s.id}"`, 'pri')).join('') + btn('Pass', 'pass');
+      const rel = relevantCards(me(), r.win);
+      b = r.specials.map(s => btn(esc(s.label), 'special', `data-id="${s.id}"`, 'pri')).join('')
+        + rel.map(c => btn(`Play ${esc(c.name)} · ${cardCost(me(), c)} CP`, 'play', `data-uid="${c.uid}"`, 'pri')).join('')
+        + btn('Pass', 'pass');
       break;
     }
     case 'die': text = r.title + ' — tap a highlighted die. ' + (G.dice ? 'Now: ' + outcomeIf(G.dice.values) : ''); if (r.allowSkip) b = btn('Stop', 'skip'); break;
