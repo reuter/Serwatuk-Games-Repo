@@ -5,7 +5,7 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf dist
-mkdir -p dist/ace-catraz dist/wild-solo dist/roll-for-it dist/farkle
+mkdir -p dist/ace-catraz dist/wild-solo dist/roll-for-it dist/farkle dist/dice-throne
 
 cp index.html sw.js manifest.webmanifest icon-192.png icon-512.png icon-maskable-512.png _headers dist/
 
@@ -20,5 +20,8 @@ cp roll-for-it/index.html roll-for-it/sw.js roll-for-it/manifest.webmanifest \
 
 cp farkle/index.html farkle/sw.js farkle/manifest.webmanifest \
    farkle/icon-192.png farkle/icon-512.png farkle/icon-maskable-512.png dist/farkle/
+
+cp dice-throne/index.html dice-throne/sw.js dice-throne/manifest.webmanifest \
+   dice-throne/icon-192.png dice-throne/icon-512.png dice-throne/icon-maskable-512.png dist/dice-throne/
 
 find dist -type f | sort

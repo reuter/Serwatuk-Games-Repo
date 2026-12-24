@@ -1,9 +1,10 @@
 // Offline cache for the landing page only. Its scope is the whole site, but each game registers its own
 // service worker for its folder, and the browser hands a game's pages to that one. Anything this worker
 // doesn't own (a game folder that hasn't been opened yet, say) goes straight to the network untouched.
-const CACHE = 'landing-v2';
+const CACHE = 'landing-v3';
 const OWN = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  './ace-catraz/icon-192.png', './wild-solo/icon-192.png', './roll-for-it/icon-192.png', './farkle/icon-192.png'];
+  './ace-catraz/icon-192.png', './wild-solo/icon-192.png', './roll-for-it/icon-192.png', './farkle/icon-192.png',
+  './dice-throne/icon-192.png'];
 const ownPaths = new Set(OWN.map((u) => new URL(u, self.registration.scope).pathname).concat([new URL('./index.html', self.registration.scope).pathname]));
 const clean = async (res) => (res.redirected ? new Response(await res.blob(), { status: 200, statusText: 'OK', headers: res.headers }) : res);
 self.addEventListener('install', (e) => {

@@ -1,0 +1,39 @@
+{
+  "mode": "1v1",
+  "source": "Dice Throne Rulebook v2.3.2 (07/04/2022), official PDF",
+  "setup": {
+    "startingHealth": 50,
+    "maxHealth": 60,
+    "startingCP": 2,
+    "maxCP": 15,
+    "startingHand": 4,
+    "handLimit": 6,
+    "unverified": ["startingCP", "maxCP", "startingHand"]
+  },
+  "phases": [
+    { "id": "upkeep", "text": "Resolve status effects and passives that trigger here (Burn, Fire Mastery cool-off, Quick Draw)." },
+    { "id": "income", "text": "Gain 1 CP and draw 1 card. The start player skips this on their first turn.", "unverified": ["cpAmount"] },
+    { "id": "main1", "text": "Play Hero Upgrades and Main Phase Actions; sell cards for 1 CP each." },
+    { "id": "offensiveRoll", "text": "Roll all 5 dice, then up to 2 more roll attempts on any dice. Activate one Offensive Ability the final dice meet; the opponent may alter dice before it resolves." },
+    { "id": "targetingRoll", "text": "Skipped in 1v1." },
+    { "id": "defensiveRoll", "text": "If an Attack was made, the defender rolls their Defensive Ability dice once. Undefendable, pure, collateral and Ultimate damage skip this. Then one last window to spend tokens or play cards before damage resolves." },
+    { "id": "main2", "text": "Same as Main Phase 1." },
+    { "id": "discard", "text": "Sell cards down to 6 in hand." }
+  ],
+  "cardTiming": {
+    "instantAction": "Any player's turn, any time; can interrupt abilities, but not spendable status effects or other Instant/Roll Phase cards.",
+    "rollAction": "During any Offensive, Targeting or Defensive Roll Phase, on any player's turn.",
+    "mainAction": "Your own turn, Main Phase 1 or 2.",
+    "upgrade": "Your own turn, Main Phase 1 or 2. Upgrading a level-2 ability to level 3 costs only the difference (verify in your rulebook)."
+  },
+  "attackModifiers": "Played before or after the Defensive Ability; only apply to Attacks (an Offensive Ability that deals some normal damage). Added damage keeps the original damage type.",
+  "damageTypes": {
+    "normal": "Can be defended, avoided, prevented and modified.",
+    "undefendable": "Skips the Defensive Ability; can still be avoided (e.g. Evasive) and modified.",
+    "pure": "Skips the Defensive Ability; can be avoided or prevented; can't be modified.",
+    "collateral": "Not an Attack; can't be defended or modified; can be avoided.",
+    "ultimate": "Can't be defended, avoided, prevented or decreased; can be increased. Opponents can't respond; the only counter is altering a die before activation."
+  },
+  "resolution": "All damage, prevention and healing is applied together at the end of the Roll Phase. Add and subtract first, then multiply and divide, rounding up.",
+  "victory": "A player at 0 health is defeated. If both reach 0 at the same time, the game is a draw."
+}
