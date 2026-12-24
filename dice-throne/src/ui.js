@@ -323,9 +323,21 @@ const endHold = () => { clearTimeout(holdTimer); if (peeking) hidePeek(); };
 document.addEventListener('pointerup', endHold);
 document.addEventListener('pointercancel', endHold);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest('.fan')) ev.preventDefault(); });
+const STEPS = [
+  { k: 'Upkeep', l: 'Upkeep' }, { k: 'Income', l: 'Income' }, { k: 'Main phase 1', l: 'Main 1' },
+  { k: 'Offensive roll', l: 'Attack' }, { k: 'Defensive roll', l: 'Defense' }, { k: 'Main phase 2', l: 'Main 2' }, { k: 'Discard', l: 'Discard' }
+];
+function trackerView() {
+  const ph = G.phase === 'Damage' ? 'Defensive roll' : G.phase;
+  const cur = STEPS.findIndex(s => s.k === ph);
+  const who = G.active === 0 ? 'Your turn' : 'CPU turn';
+  const sub = G.phase === 'Damage' ? 'Damage' : '';
+  return `<nav class="tracker ${G.active === 0 ? 'you' : 'cpu'}" aria-label="Turn phases"><div class="tw"><b>${who}</b><span>Turn ${G.turn}${sub ? ' · ' + sub : ''}</span></div>
+    <ol>${STEPS.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${s.l}</li>`).join('')}</ol></nav>`;
+}
 function render() {
   if (!G) { renderStart(); return; }
-  $app.innerHTML = header() + playerPanel(G.players[1]) + tableView() + playerPanel(G.players[0]) + promptView() + handView();
+  $app.innerHTML = header() + trackerView() + playerPanel(G.players[1]) + tableView() + playerPanel(G.players[0]) + promptView() + handView();
   if (G.over && !modalState) modalState = { type: 'over' };
   renderModal();
 }

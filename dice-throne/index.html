@@ -35,6 +35,16 @@ header.top h1{white-space:nowrap;font-size:clamp(24px,7vw,38px);color:var(--acc)
 .ghost{color:var(--text);white-space:nowrap;display:inline-flex;align-items:center;text-decoration:none;background:var(--panel);border:2px solid var(--edge);box-shadow:3px 3px 0 var(--shadow);border-radius:0;padding:5px 9px;min-height:40px;font-family:var(--cf);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.5px}
 .ghost:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
 .ghost.sm{padding:3px 10px;min-height:34px;font-size:14px}
+.tracker{position:sticky;top:0;z-index:5;margin:0 -12px;padding:6px 12px 7px;background:var(--paper);border-bottom:3px solid var(--edge);box-shadow:0 3px 0 var(--shadow);display:flex;flex-direction:column;gap:5px}
+.tw{display:flex;align-items:baseline;gap:8px;font-family:var(--cf);font-weight:700;text-transform:uppercase}
+.tw b{font-family:var(--hf);font-weight:400;font-size:19px;letter-spacing:.4px}.tracker.you .tw b{color:var(--steel)}.tracker.cpu .tw b{color:var(--acc)}
+:root[data-theme=dark] .tracker.you .tw b{color:#79aee0}
+.tw span{color:var(--muted);font-size:14px}
+.tracker ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.tracker li{font-family:var(--cf);font-weight:700;font-size:12px;text-transform:uppercase;text-align:center;padding:3px 0;border:2px solid var(--edge);background:var(--panel);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.tracker li.done{background:var(--hpbg);color:var(--muted);opacity:.7}
+.tracker li.now{background:var(--cap);color:#151413;transform:translateY(-2px);box-shadow:2px 2px 0 var(--shadow)}
+.tracker.you li.now{background:var(--steel);color:#fff}.tracker.cpu li.now{background:var(--acc);color:#fff}
 .pl{position:relative;background:var(--panel);border:3px solid var(--edge);box-shadow:5px 5px 0 var(--shadow);padding:10px 12px 10px 72px;display:flex;flex-direction:column;gap:6px;min-height:104px}
 .pl.on{box-shadow:5px 5px 0 var(--acc)}
 .pl .emb{position:absolute;left:0;top:0;bottom:0;width:60px;border-right:3px solid var(--edge);display:grid;place-items:center;background:var(--tray2)}
@@ -1516,9 +1526,21 @@ const endHold = () => { clearTimeout(holdTimer); if (peeking) hidePeek(); };
 document.addEventListener('pointerup', endHold);
 document.addEventListener('pointercancel', endHold);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest('.fan')) ev.preventDefault(); });
+const STEPS = [
+  { k: 'Upkeep', l: 'Upkeep' }, { k: 'Income', l: 'Income' }, { k: 'Main phase 1', l: 'Main 1' },
+  { k: 'Offensive roll', l: 'Attack' }, { k: 'Defensive roll', l: 'Defense' }, { k: 'Main phase 2', l: 'Main 2' }, { k: 'Discard', l: 'Discard' }
+];
+function trackerView() {
+  const ph = G.phase === 'Damage' ? 'Defensive roll' : G.phase;
+  const cur = STEPS.findIndex(s => s.k === ph);
+  const who = G.active === 0 ? 'Your turn' : 'CPU turn';
+  const sub = G.phase === 'Damage' ? 'Damage' : '';
+  return `<nav class="tracker ${G.active === 0 ? 'you' : 'cpu'}" aria-label="Turn phases"><div class="tw"><b>${who}</b><span>Turn ${G.turn}${sub ? ' · ' + sub : ''}</span></div>
+    <ol>${STEPS.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}" ${i === cur ? 'aria-current="step"' : ''}>${s.l}</li>`).join('')}</ol></nav>`;
+}
 function render() {
   if (!G) { renderStart(); return; }
-  $app.innerHTML = header() + playerPanel(G.players[1]) + tableView() + playerPanel(G.players[0]) + promptView() + handView();
+  $app.innerHTML = header() + trackerView() + playerPanel(G.players[1]) + tableView() + playerPanel(G.players[0]) + promptView() + handView();
   if (G.over && !modalState) modalState = { type: 'over' };
   renderModal();
 }
