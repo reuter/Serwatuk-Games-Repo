@@ -61,7 +61,17 @@ header.top h1{white-space:nowrap;font-size:clamp(24px,7vw,30px);font-weight:800;
 .die.spin{animation:shake .2s infinite}
 @keyframes pulse{50%{transform:scale(1.06)}}
 @keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
-.hint{font-size:13px;min-height:18px;opacity:.92}
+.hint{font-size:13px;min-height:18px;opacity:.95}
+.chgnote{font-size:12px;opacity:.85;margin-top:2px}
+.die.chg.bycpu{box-shadow:0 0 0 3px #ff6b5e,0 3px 0 rgba(0,0,0,.25)}
+.die.chg.byyou{box-shadow:0 0 0 3px #6fb6ff,0 3px 0 rgba(0,0,0,.25)}
+.die .was{position:absolute;top:-9px;right:-4px;font-size:10px;font-weight:700;border-radius:99px;padding:0 5px;color:#fff;white-space:nowrap}
+.was.bycpu{background:#d6392d}.was.byyou{background:#2f77c9}
+.stack{background:rgba(255,255,255,.95);color:#1c1b19;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.stack .sh{font-family:'Barlow Condensed',Inter,sans-serif;font-size:18px;font-weight:700}.stack .sh span{color:#6d6a63}
+.stack .sr{display:flex;justify-content:space-between;gap:8px}.stack .sr span{color:#555}
+.stack .tot{border-top:1px solid #ddd;margin-top:3px;padding-top:3px;font-size:15px}.stack .tot b{color:#b3261e;font-size:18px}
+.stack .sl{color:#333}
 .last{background:rgba(0,0,0,.18);border:0;border-radius:10px;padding:6px 10px;text-align:left;font-size:13px;color:#e8f1ef;display:flex;flex-direction:column;gap:1px}
 .last .dmg,.logl .dmg{color:#ffb4a8;font-weight:600}.last .big,.logl .big{font-weight:700}.last .turn{opacity:.75}
 .logl .dmg{color:var(--neg)}
@@ -70,6 +80,7 @@ header.top h1{white-space:nowrap;font-size:clamp(24px,7vw,30px);font-weight:800;
 .btns{display:flex;gap:8px;flex-wrap:wrap}
 .b{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600;text-align:left}
 .b.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.b.dim{opacity:.55}
 .b.ult{background:#6b2fa8;border-color:#6b2fa8;color:#fff}
 </style>
 <style>
@@ -277,13 +288,23 @@ function evalF(f, get) {
 }
 const getterFor = e => name => name in STATUS ? (e.actor.status[name] || 0) : countSym(e.syms || [], name);
 
-async function rollIdx(idx) {
+async function rollIdx(idx, by) {
   const d = G.dice;
+  if (by == null) d.changed = {};
+  else idx.forEach(i => markChange(i, d.values[i], by));
   for (let f = 0; f < 6 && HOOKS.delay; f++) { idx.forEach(i => d.values[i] = d6()); G.rollAnim = true; HOOKS.render(); await sleep(55); }
   G.rollAnim = false;
   idx.forEach(i => d.values[i] = d6());
   HOOKS.render();
 }
+
+function markChange(i, old, by) {
+  const d = G.dice; d.changed = d.changed || {};
+  if (!(i in d.changed)) d.changed[i] = { was: old, by };
+  else d.changed[i].by = by;
+}
+const dieTxt = v => { const o = G.players[G.dice.owner]; const s = SYM[symOf(o, v)]; return `${s.g} ${s.n} (${v})`; };
+function changeDie(i, v, by) { const d = G.dice, old = d.values[i]; if (old === v) return; markChange(i, old, by); d.values[i] = v; log(`${nm(G.players[by])} ${vb(G.players[by], 'change', 'changes')} die ${i + 1}: ${dieTxt(old)} → ${dieTxt(v)}`); }
 
 /* ---------- effects ---------- */
 async function runEffects(effects, e) {
@@ -426,7 +447,7 @@ async function runOp(op, e) {
       const i = await choose(p, { kind: 'die', filter: 'any', title: 'Pick a die to raise or lower by 1' });
       const v = G.dice.values[i]; const opts = []; if (v < 6) opts.push(1); if (v > 1) opts.push(-1);
       const dlt = opts.length === 1 ? opts[0] : await choose(p, { kind: 'delta', i, opts, title: 'Raise or lower?' });
-      G.dice.values[i] = v + dlt; log(`Die ${i + 1}: ${v} → ${v + dlt}`);
+      changeDie(i, v + dlt, p.idx);
       break;
     }
     case 'setDie': {
@@ -434,9 +455,8 @@ async function runOp(op, e) {
       for (let k = 0; k < op.count; k++) {
         const i = await choose(p, { kind: 'die', filter: op.dice, exclude: chosen, title: op.count > 1 ? `Pick die ${k + 1} of ${op.count} to change` : 'Pick a die to change' });
         chosen.push(i);
-        const was = G.dice.values[i];
         const v = op.value != null ? op.value : await choose(p, { kind: 'value', i, title: 'Set it to…' });
-        G.dice.values[i] = v; log(`Die ${i + 1}: ${was} → ${v}`); HOOKS.render();
+        changeDie(i, v, p.idx); HOOKS.render();
       }
       break;
     }
@@ -444,20 +464,20 @@ async function runOp(op, e) {
       for (let k = 0; k < op.count; k++) {
         const i = await choose(p, { kind: 'die', filter: 'own', title: `Pick a die to re-roll (${k + 1}/${op.count})`, allowSkip: k > 0 });
         if (i == null) break;
-        await rollIdx([i]); log(`${nm(p)} re-${vb(p, 'roll', 'rolls')} die ${i + 1}: ${G.dice.values[i]}`);
+        const old = G.dice.values[i]; await rollIdx([i], p.idx); log(`${nm(p)} re-${vb(p, 'roll', 'rolls')} die ${i + 1}: ${dieTxt(old)} → ${dieTxt(G.dice.values[i])}`);
       }
       break;
     }
     case 'copyDie': {
       const i = await choose(p, { kind: 'die', filter: 'own', title: 'Pick the die to change' });
       const j = await choose(p, { kind: 'die', filter: 'own', exclude: [i], title: 'Copy which die?' });
-      G.dice.values[i] = G.dice.values[j]; log(`Die ${i + 1} now matches die ${j + 1}`);
+      changeDie(i, G.dice.values[j], p.idx);
       break;
     }
     case 'extraRollAttempt': { G.dice.rollsLeft += 1; G.dice.locked = G.dice.locked.map(() => false); log(`${nm(G.players[G.dice.owner])} ${vb(G.players[G.dice.owner], 'get', 'gets')} an extra roll`); break; }
     case 'forceReroll': {
       const i = await choose(p, { kind: 'die', filter: 'opp', title: "Pick one of the opponent's dice to re-roll" });
-      await rollIdx([i]); log(`Die ${i + 1} re-rolled: ${G.dice.values[i]}`);
+      const old = G.dice.values[i]; await rollIdx([i], p.idx); log(`${nm(p)} ${vb(p, 'force', 'forces')} a re-roll of die ${i + 1}: ${dieTxt(old)} → ${dieTxt(G.dice.values[i])}`);
       break;
     }
     case 'convertCP': {
@@ -664,7 +684,7 @@ async function offensivePhase(A, D) {
     if (pay) { A.cp -= 2; log(`${nm(A)} ${vb(A, 'pay', 'pays')} 2 CP to get up from Knockdown`); }
     else { log(`${nm(A)} ${vb(A, 'are', 'is')} Knocked Down and ${vb(A, 'skip', 'skips')} the attack`); return false; }
   }
-  G.dice = { owner: A.idx, purpose: 'offensive', values: [1, 1, 1, 1, 1], locked: [false, false, false, false, false], rollsLeft: 3, rolled: false };
+  G.dice = { owner: A.idx, purpose: 'offensive', values: [1, 1, 1, 1, 1], locked: [false, false, false, false, false], rollsLeft: 3, rolled: false, changed: {} };
   G.announced = null;
   if (A.isAI) await aiRoll(A); else await humanRoll(A);
   if (G.over) return false;
@@ -723,7 +743,7 @@ async function resolveAbility(A, D, choice) {
 async function defensePhase(A, D, ctx) {
   const def = D.board.defensive;
   setPhase('Defensive roll');
-  G.dice = { owner: D.idx, purpose: 'defensive', values: Array(def.defenseDice).fill(1), locked: Array(def.defenseDice).fill(false), rollsLeft: 0, rolled: false };
+  G.dice = { owner: D.idx, purpose: 'defensive', values: Array(def.defenseDice).fill(1), locked: Array(def.defenseDice).fill(false), rollsLeft: 0, rolled: false, changed: {} };
   log(`${nm(D)} ${vb(D, 'defend', 'defends')} with ${def.name}`);
   await rollIdx([...Array(def.defenseDice).keys()]);
   G.dice.rolled = true;
@@ -787,6 +807,44 @@ function newGame(heroA, heroB, bothAI) {
   G.active = Math.random() < 0.5 ? 0 : 1;
   log(`${G.active === 0 ? 'You go' : 'CPU goes'} first (and skip the first Income)`);
   return gameLoop();
+}
+
+/* ---------- previews for the UI (no side effects) ---------- */
+function previewEffects(effs, p, opp, syms, mine, local) {
+  const out = [];
+  local = local || Object.assign({}, p.status);
+  const get = name => name in STATUS ? (local[name] || 0) : countSym(syms, name);
+  for (const op of effs || []) {
+    switch (op.op) {
+      case 'damage': { const a = evalF(op.amount, get); if (a > 0) out.push(`${a} dmg to ${nm(opp)}${op.undefendable ? ' (undefendable)' : op.type === 'collateral' ? ' (collateral)' : ''}`); break; }
+      case 'gainStatus': { if (op.when) break; const n = evalF(op.count == null ? 1 : op.count, get); if (n > 0) { local[op.status] = Math.min(limitOf(p, op.status), (local[op.status] || 0) + n); out.push(`${nm(p)} ${vb(p, 'gain', 'gains')} ${n} ${STATUS[op.status].name}`); } break; }
+      case 'inflictStatus': out.push(`Inflict ${STATUS[op.status].name}`); break;
+      case 'if': if (condMet(op.cond, syms)) out.push(...previewEffects(op.then, p, opp, syms, mine, local)); break;
+      case 'preventDamage': out.push(op.amount === 'ceil(incoming/2)' ? 'prevent half' : `prevent ${op.amount}`); break;
+      case 'choose': out.push('choose: ' + op.options.map(o => previewEffects(o, p, opp, syms, mine).join(', ')).join(' OR ')); break;
+      case 'opposedRoll': {
+        if (mine == null) { out.push('face-off roll'); break; }
+        const gte = op.winOn === 'gte', need = gte ? mine : mine - 1;
+        const pct = Math.round(Math.max(0, need) / 6 * 100);
+        out.push(need <= 0 ? `${mine} can't win the face-off` : `win if ${nm(opp)} ${vb(opp, 'roll', 'rolls')} ${need === 1 ? '1' : '1–' + need} (${pct}%)`);
+        const w = previewEffects(op.onWin, p, opp, syms, mine).join(', '), l = previewEffects(op.onLose, p, opp, syms, mine).join(', ');
+        out.push(`win: ${w}`, `lose: ${l}`);
+        break;
+      }
+      default: { const t = describeOp(op); if (t) out.push(t); }
+    }
+  }
+  return out;
+}
+function previewDefense(D, vals) {
+  return previewEffects(D.board.defensive.effects, D, other(D), symsOf(D, vals), vals[0]);
+}
+function previewAttack(A, vals) {
+  const opts = abilityOptions(A, vals);
+  if (!opts.length) return null;
+  let best = opts[0], bv = -1;
+  for (const o of opts) { const v = estValue(A, o, vals); if (v > bv) { bv = v; best = o; } }
+  return { choice: best, lines: previewEffects(effectsOf(best, vals), A, other(A), symsOf(A, vals)) };
 }
 
 /* ===== AI (average player) ===== */
@@ -1123,9 +1181,11 @@ function dieView(p, v, i, d) {
   const locked = d.locked[i], sel = dieSelectable(i), lockable = canLock();
   const act = sel ? 'die' : lockable ? 'lock' : '';
   const blank = !d.rolled && !G.rollAnim;
-  return `<button class="die ${locked ? 'locked' : ''} ${sel ? 'sel' : ''} ${G.rollAnim ? 'spin' : ''}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
+  const ch = d.changed && d.changed[i];
+  const chBadge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${SYM[symOf(p, ch.was)].g}${ch.was}</span>` : '';
+  return `<button class="die ${locked ? 'locked' : ''} ${sel ? 'sel' : ''} ${ch && !blank ? 'chg ' + (ch.by === 0 ? 'byyou' : 'bycpu') : ''} ${G.rollAnim ? 'spin' : ''}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
     ${blank ? '<span class="g">?</span>' : `<span class="n">${v}</span><span class="g">${s.g}</span><span class="sn">${s.n}</span>`}
-    ${locked ? '<span class="lk">kept</span>' : ''}</button>`;
+    ${locked ? '<span class="lk">kept</span>' : ''}${chBadge}</button>`;
 }
 function tableView() {
   const d = G.dice;
@@ -1138,12 +1198,52 @@ function tableView() {
       const opts = abilityOptions(owner, d.values);
       hint = opts.length ? 'Matches: ' + opts.map(o => esc(o.abil.name)).join(', ') : 'No ability matches yet';
     }
+    if (d.purpose === 'defensive' && d.rolled && !G.rollAnim) {
+      hint = `<b>${esc(owner.board.defensive.name)} with these dice:</b> ${esc(previewDefense(owner, d.values).join(' · '))}`;
+    }
+    if (Object.keys(d.changed || {}).length && !G.rollAnim) hint += `<div class="chgnote">Marked dice were changed by a card.</div>`;
   }
   const last = G.log.slice(-3).map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   return `<section class="felt">
     <div class="phase">Turn ${G.turn} · ${G.active === 0 ? 'Your turn' : "CPU's turn"} · ${esc(G.phase)}</div>
-    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>
+    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${stackView()}
     <button class="last" data-act="log">${last}</button></section>`;
+}
+function stackView() {
+  const ctx = G.ctx;
+  if (ctx) {
+    const A = ctx.attacker, D = ctx.defender, q = preview(ctx);
+    const rows = [];
+    const parts = [];
+    if (ctx.normal) parts.push(`${ctx.normal}`);
+    if (ctx.undef) parts.push(`${ctx.undef} undefendable`);
+    if (ctx.mod) parts.push(`${ctx.mod} bonus`);
+    rows.push(['Attack', parts.length ? parts.join(' + ') : '0']);
+    if (ctx.collateral) rows.push(['Collateral', ctx.collateral]);
+    if (ctx.prevent[D.idx]) rows.push(['Prevented', '−' + ctx.prevent[D.idx]]);
+    if (ctx.preventHalf) rows.push(['Defense', 'prevents half']);
+    if (ctx.dodged) rows.push(['Evasive', 'dodged the attack']);
+    if (ctx.ultimate) rows.push(['Ultimate', "can't be reduced"]);
+    if (ctx.toAttacker) rows.push([`Back at ${nm(A)}`, ctx.toAttacker - ctx.prevent[A.idx] > 0 ? ctx.toAttacker - ctx.prevent[A.idx] : 0]);
+    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU' : 'Your'} ${esc(ctx.abil.name)} <span>→ ${D.isAI ? 'CPU' : 'you'}</span></div>
+      ${rows.map(r => `<div class="sr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}
+      <div class="sr tot"><span>${D.isAI ? 'CPU takes' : 'You take'}</span><b>${q.toD + q.col}</b></div></div>`;
+  }
+  if (G.announced && G.dice && G.dice.purpose === 'offensive') {
+    const A = G.players[G.dice.owner], ch = G.announced;
+    const valid = abilityOptions(A, G.dice.values).some(o => o.abil.id === ch.abil.id);
+    const lines = valid ? previewEffects(effectsOf(ch, G.dice.values), A, other(A), symsOf(A, G.dice.values)) : ['dice no longer match'];
+    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU is' : "You're"} going for ${esc(ch.abil.name)}</div><div class="sl">${esc(lines.join(' · '))}</div></div>`;
+  }
+  return '';
+}
+function outcomeIf(vals) {
+  const d = G.dice, o = G.players[d.owner];
+  if (d.purpose === 'defensive') return previewDefense(o, vals).slice(0, 3).join(', ');
+  const pa = previewAttack(o, vals);
+  if (!pa) return `${o.isAI ? 'CPU' : 'you'}: no match`;
+  const dmg = pa.lines.filter(l => /dmg/.test(l)).slice(0, 2).join(' + ');
+  return `${o.isAI ? 'CPU: ' : ''}${pa.choice.abil.name}${dmg ? ' (' + dmg + ')' : ''}`;
 }
 function btn(label, act, extra = '', cls = '') { return `<button class="b ${cls}" data-act="${act}" ${extra}>${label}</button>`; }
 function promptView() {
@@ -1160,7 +1260,8 @@ function promptView() {
     }
     case 'ability': {
       text = r.title;
-      b = picks(r.options.map((o, i) => ({ label: abilLabelShort(o), value: i, cls: o.ultimate ? 'ult' : 'pri' })).concat([{ label: 'No attack', value: -1 }]));
+      const A = me();
+      b = picks(r.options.map((o, i) => ({ label: `${o.abil.name} → ${previewEffects(effectsOf(o, G.dice.values), A, other(A), symsOf(A, G.dice.values)).join(', ')}`, value: i, cls: o.ultimate ? 'ult' : 'pri' })).concat([{ label: 'No attack', value: -1 }]));
       break;
     }
     case 'window': {
@@ -1168,9 +1269,19 @@ function promptView() {
       b = r.specials.map(s => btn(esc(s.label), 'special', `data-id="${s.id}"`, 'pri')).join('') + btn('Pass', 'pass');
       break;
     }
-    case 'die': text = r.title + ' — tap a highlighted die.'; if (r.allowSkip) b = btn('Stop', 'skip'); break;
-    case 'value': { const p = G.players[G.dice.owner]; text = r.title; b = picks([1, 2, 3, 4, 5, 6].map(v => ({ label: `${v} ${SYM[symOf(p, v)].g}`, value: v }))); break; }
-    case 'delta': text = r.title; b = picks(r.opts.map(d => ({ label: d > 0 ? 'Raise +1' : 'Lower −1', value: d }))); break;
+    case 'die': text = r.title + ' — tap a highlighted die. ' + (G.dice ? 'Now: ' + outcomeIf(G.dice.values) : ''); if (r.allowSkip) b = btn('Stop', 'skip'); break;
+    case 'value': {
+      const p = G.players[G.dice.owner], cur = G.dice.values;
+      text = `${r.title} Now: ${outcomeIf(cur)}`;
+      b = picks([1, 2, 3, 4, 5, 6].map(v => { const n = cur.slice(); n[r.i] = v; return { label: `${v} ${SYM[symOf(p, v)].g} → ${outcomeIf(n)}`, value: v, cls: v === cur[r.i] ? 'dim' : '' }; }));
+      break;
+    }
+    case 'delta': {
+      const cur = G.dice.values;
+      text = `${r.title} Now: ${outcomeIf(cur)}`;
+      b = picks(r.opts.map(dl => { const n = cur.slice(); n[r.i] += dl; return { label: `${dl > 0 ? 'Raise to' : 'Lower to'} ${n[r.i]} → ${outcomeIf(n)}`, value: dl }; }));
+      break;
+    }
     case 'player': text = r.title; b = picks(r.options.map(i => ({ label: i === 0 ? 'You' : 'CPU', value: i }))); break;
     case 'status': { const t = G.players[r.player]; text = r.title; b = picks(statusKeys(t).map(k => ({ label: STATUS[k].name, value: k }))); break; }
     case 'number': { text = r.title; const arr = []; for (let n = r.min; n <= r.max; n++) arr.push({ label: String(n), value: n }); b = picks(arr); break; }
