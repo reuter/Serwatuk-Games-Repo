@@ -123,6 +123,8 @@ function noteChange(i, from, to, by, how) {
 const dieTxt = v => { const o = G.players[G.dice.owner]; const s = SYM[symOf(o, v)]; return `${s.g} ${s.n} (${v})`; };
 function changeDie(i, v, by) { const d = G.dice, old = d.values[i]; if (old === v) return; markChange(i, old, by); d.values[i] = v; noteChange(i, old, v, by, 'set'); log(`${nm(G.players[by])} ${vb(G.players[by], 'change', 'changes')} die ${i + 1}: ${dieTxt(old)} → ${dieTxt(v)}`, 'dchg'); }
 
+function setSide(label, owner, vals, note) { G.sideRoll = { label, owner: owner.idx, vals: vals.slice(), note, turn: G.turn }; HOOKS.render(); }
+
 /* ---------- effects ---------- */
 async function runEffects(effects, e) {
   for (const op of effects || []) { if (G.over) return; await runOp(op, e); }
@@ -194,6 +196,8 @@ async function runOp(op, e) {
       const mine = e.role === 'defense' ? G.dice.values[0] : d6();
       const theirs = d6();
       const win = op.winOn === 'gte' ? mine >= theirs : mine > theirs;
+      setSide(`Face-off: ${nm(p)} ${mine} vs ${nm(e.opp)} ${theirs}`, p, [mine], `${win ? nm(p) + ' ' + vb(p, 'win', 'wins') : nm(e.opp) + ' ' + vb(e.opp, 'win', 'wins')} (${op.winOn === 'gte' ? 'ties go to ' + nm(p) : 'needs higher'})`);
+      G.sideRoll.vals2 = [theirs]; G.sideRoll.owner2 = e.opp.idx;
       log(`Face-off: ${nm(p)} ${mine} vs ${nm(e.opp)} ${theirs} → ${win ? nm(p) + ' ' + vb(p, 'win', 'wins') : nm(p) + ' ' + vb(p, 'lose', 'loses')}`);
       HOOKS.toast(`${mine} vs ${theirs}`);
       await sleep(700);
@@ -215,6 +219,7 @@ async function runOp(op, e) {
     }
     case 'rollTable': {
       const v = d6(), s = symOf(p, v);
+      setSide(`${e.source || (e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus')} roll`, p, [v], describeEffects(op.table[s] || []) || 'no effect');
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v} (${SYM[s].n})`);
       HOOKS.toast(`Rolled ${SYM[s].g} ${SYM[s].n}`);
       await sleep(600);
@@ -224,9 +229,10 @@ async function runOp(op, e) {
     case 'bonusRoll': {
       const vals = Array.from({ length: op.dice }, d6);
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${vals.map(v => SYM[symOf(p, v)].n).join(', ')}`);
+      setSide(`${e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus'} roll`, p, vals, previewEffects(op.effects, p, e.opp, symsOf(p, vals)).join(', '));
       if (op.optionalReroll) {
         const i = await choose(p, { kind: 'bonusReroll', title: 'You may re-roll one of these dice', vals, owner: p.idx });
-        if (i != null) { vals[i] = d6(); log(`Re-rolled: ${SYM[symOf(p, vals[i])].n}`); }
+        if (i != null) { vals[i] = d6(); log(`Re-rolled: ${SYM[symOf(p, vals[i])].n}`); setSide(`${e.ctx && e.ctx.abil ? e.ctx.abil.name : 'Bonus'} roll (after re-roll)`, p, vals, previewEffects(op.effects, p, e.opp, symsOf(p, vals)).join(', ')); }
       }
       await sleep(500);
       await runEffects(op.effects, Object.assign({}, e, { syms: symsOf(p, vals) }));
@@ -248,6 +254,7 @@ async function runOp(op, e) {
       const vals = Array.from({ length: op.dice }, d6), syms = symsOf(p, vals);
       let add = 0; for (const [s, k] of Object.entries(op.perSymbol)) add += k * countSym(syms, s);
       if (ctx) ctx.mod += add;
+      setSide(`${e.source || 'Bonus'} roll`, p, vals, `+${add} dmg${op.if && add >= op.if.addedAtLeast ? ', inflicts Knockdown' : ''}`);
       log(`${nm(p)} ${vb(p, 'roll', 'rolls')} 5 dice: +${add} dmg`);
       HOOKS.toast(`+${add} dmg`);
       await sleep(600);
@@ -276,7 +283,7 @@ async function runOp(op, e) {
       remStatus(t, k, 1); log(`${STATUS[k].name} removed from ${nm(t)}`);
       break;
     }
-    case 'rollGainCP': { const v = d6(), g = Math.ceil(v / 2); gainCP(p, g); log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v}: +${g} CP`); HOOKS.toast(`Rolled ${v}: +${g} CP`); await sleep(500); break; }
+    case 'rollGainCP': { const v = d6(), g = Math.ceil(v / 2); gainCP(p, g); setSide(`${e.source || 'CP'} roll`, p, [v], `+${g} CP`); log(`${nm(p)} ${vb(p, 'roll', 'rolls')} ${v}: +${g} CP`); HOOKS.toast(`Rolled ${v}: +${g} CP`); await sleep(500); break; }
     case 'draw': { drawCards(p, op.count); log(`${nm(p)} ${vb(p, 'draw', 'draws')} ${op.count}`); break; }
     case 'gainCP': { gainCP(p, op.amount); log(`${nm(p)} ${vb(p, 'gain', 'gains')} ${op.amount} CP`); break; }
     case 'nudgeDie': {
@@ -427,11 +434,12 @@ async function doSpecial(p, id) {
     remStatus(p, 'reload', 1);
     let v = d6(), bonus = 0;
     log(`${nm(p)} ${vb(p, 'spend', 'spends')} Reload: rolled ${v} (+${Math.ceil(v / 2)})`);
+    setSide('Reload roll', p, [v], `+${Math.ceil(v / 2)} dmg (half of ${v}, rounded up)`);
     HOOKS.toast(`Reload: ${v}`);
     await sleep(500);
     if (ctx.reloadReroll) {
-      const re = p.isAI ? v <= 3 : await choose(p, { kind: 'option', title: `Reload rolled ${v} (+${Math.ceil(v / 2)} dmg). Re-roll it once?`, options: [{ label: 'Keep it', value: false }, { label: 'Re-roll', value: true }] });
-      if (re) { v = d6(); bonus = ctx.wildWest || 0; log(`Re-rolled: ${v}${bonus ? ' (+' + bonus + ' Wild West)' : ''}`); }
+      const re = p.isAI ? v <= 3 : await choose(p, { kind: 'option', title: `Your Reload die shows ${v}, which adds +${Math.ceil(v / 2)} dmg (shown on the tray). Re-roll it once?${ctx.wildWest ? ' Wild West adds +' + ctx.wildWest + ' if you do.' : ''}`, options: [{ label: `Keep ${v} (+${Math.ceil(v / 2)} dmg)`, value: false }, { label: 'Re-roll', value: true }] });
+      if (re) { const was = v; v = d6(); bonus = ctx.wildWest || 0; log(`Re-rolled: ${v}${bonus ? ' (+' + bonus + ' Wild West)' : ''}`); setSide(`Reload roll (re-rolled from ${was})`, p, [v], `+${Math.ceil(v / 2) + bonus} dmg${bonus ? ' incl. Wild West' : ''}`); await sleep(500); }
     }
     ctx.mod += Math.ceil(v / 2) + bonus;
   }
@@ -439,6 +447,7 @@ async function doSpecial(p, id) {
     remStatus(p, 'evasive', 1);
     const v = d6(), ok = v <= 2;
     if (ok) ctx.dodged = true;
+    setSide('Evasive roll', p, [v], ok ? 'rolled 1–2: dodged the attack' : 'needed 1–2: hit');
     log(`${nm(p)} ${vb(p, 'spend', 'spends')} Evasive: rolled ${v} — ${ok ? 'dodged!' : 'no luck'}`);
     HOOKS.toast(ok ? `Evasive ${v}: dodged!` : `Evasive ${v}: hit`, ok === !p.isAI ? 'good' : 'bad');
     await sleep(600);
@@ -540,7 +549,7 @@ async function offensivePhase(A, D) {
     if (pay) { A.cp -= 2; log(`${nm(A)} ${vb(A, 'pay', 'pays')} 2 CP to get up from Knockdown`); }
     else { log(`${nm(A)} ${vb(A, 'are', 'is')} Knocked Down and ${vb(A, 'skip', 'skips')} the attack`); return false; }
   }
-  G.diceLog = []; G.attackDice = null;
+  G.diceLog = []; G.attackDice = null; G.sideRoll = null;
   G.dice = { owner: A.idx, purpose: 'offensive', values: [1, 1, 1, 1, 1], locked: [false, false, false, false, false], rollsLeft: 3, rolled: false, changed: {} };
   G.announced = null;
   if (A.isAI) await aiRoll(A); else await humanRoll(A);

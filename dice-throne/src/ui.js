@@ -103,6 +103,14 @@ function playerPanel(p) {
 }
 const miniSym = (p, v) => `<i class="ms">${symSvg(symOf(p, v))}</i>`;
 function miniDie(p, v, ch) { return `<span class="md ${ch ? (ch.by === 0 ? 'byyou' : 'bycpu') : ''}">${symSvg(symOf(p, v))}<b>${v}</b></span>`; }
+function sideView() {
+  const r = G.sideRoll;
+  if (!r || r.turn !== G.turn) return '';
+  const o = G.players[r.owner];
+  const dice = r.vals.map(v => `<span class="sd">${symSvg(symOf(o, v))}<b>${v}</b></span>`).join('');
+  const dice2 = r.vals2 ? `<i>vs</i>` + r.vals2.map(v => `<span class="sd">${symSvg(symOf(G.players[r.owner2], v))}<b>${v}</b></span>`).join('') : '';
+  return `<div class="side"><em>${esc(r.label)}</em><div class="sdr">${dice}${dice2}</div><b class="sn2">${esc(r.note || '')}</b></div>`;
+}
 function changesView() {
   const L = G.diceLog || [];
   if (!L.length) return '';
@@ -140,6 +148,7 @@ function tableView() {
     const keys = ann && d.rolled ? keyDice(owner, shownVals(), ann) : null;
     diceHtml = `<div class="dice">${d.values.map((v, i) => dieView(owner, v, i, d, keys)).join('')}</div>`;
     const strip = [1, 2, 3, 4, 5, 6].map(v => `<span>${v}${symSvg(symOf(owner, v))}</span>`).join('');
+    diceHtml += sideView();
     diceHtml += `<div class="fstrip"><em>${owner.isAI ? 'CPU' : 'Your'} faces</em>${strip}</div>`;
     label = `${owner.isAI ? 'CPU' : 'Your'} ${d.purpose === 'offensive' ? 'attack' : 'defense'} roll${d.purpose === 'offensive' && d.rolled ? ` · rolls left ${d.rollsLeft}` : ''}`;
     if (d.purpose === 'offensive' && d.rolled) {
