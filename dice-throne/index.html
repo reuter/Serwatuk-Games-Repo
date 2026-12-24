@@ -1555,7 +1555,7 @@ document.addEventListener('click', ev => {
     case 'pick': if (r._choices) { const c = r._choices[+el.dataset.i]; answer(r.kind === 'ability' ? c.value : c.value); } break;
   }
 });
-if (location.search.includes('selftest')) HOOKS.plan = async (p, c) => {
+HOOKS.plan = async (p, c) => {
   const op = c.effects[0], steps = [];
   if (op.op === 'setDie') for (let k = 0; k < op.count; k++) { steps.push({ t: 'die', filter: op.dice, title: op.count > 1 ? `pick die ${k + 1} of ${op.count} to change` : 'pick a die to change' }); if (op.value == null) steps.push({ t: 'value' }); }
   if (op.op === 'nudgeDie') steps.push({ t: 'die', filter: 'any', title: 'pick a die to raise or lower by 1' }, { t: 'delta' });
@@ -1604,7 +1604,7 @@ if (location.search.includes('selftest')) HOOKS.plan = async (p, c) => {
   }
   G.planning = null; return null;
 };
-window.__dt = { HOOKS, getG: () => G };
+if (location.search.includes('selftest')) window.__dt = { HOOKS, getG: () => G };
 render();
 
 }
