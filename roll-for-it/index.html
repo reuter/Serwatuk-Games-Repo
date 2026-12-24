@@ -286,12 +286,11 @@ function place(ci){
     if(P().score>=S.target){S.phase='over';S.winner=S.cur;addLog(`${P().name} wins with ${P().score} points!`)}
     else if(S.face.every(c=>!c)){endByDeck()}
   }
-  const next=S.rolled.findIndex(x=>!x.used&&cardsFor(x.v).length);
-  sel=S.rolled[sel]&&!S.rolled[sel].used&&cardsFor(S.rolled[sel].v).length?sel:(next>=0?next:null);
+  sel=null; // no auto-select: the player picks the next die
   show();
 }
 function endByDeck(){const hi=Math.max(...S.players.map(p=>p.score));S.phase='over';S.winner=S.players.findIndex(p=>p.score===hi);addLog('The deck ran out.')}
-function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());sel=S.rolled.findIndex(x=>!x.used&&cardsFor(x.v).length);if(sel<0)sel=null;show()}
+function undo(){if(!hist.length)return;S=JSON.parse(hist.pop());sel=null;show()}
 function endTurn(){
   const prevHuman=P().bot?lastHuman:S.cur;if(!P().bot)lastHuman=S.cur;
   const placed=S.rolled.filter(d=>d.used).length;
@@ -451,7 +450,7 @@ function endDrag(e,drop){
   d.g.remove();dragI=null;justDragged=true;setTimeout(()=>justDragged=false,60);
   const c=drop&&cardAt(e.clientX,e.clientY);
   if(c&&S&&S.phase==='rolled'&&canPlace(S.face[+c.dataset.c],S.rolled[d.i].v,S.cur)>=0){sel=d.i;place(+c.dataset.c)}
-  else show();
+  else{sel=null;show()}
 }
 document.addEventListener('pointerup',e=>endDrag(e,true));
 document.addEventListener('pointercancel',e=>endDrag(e,false));
