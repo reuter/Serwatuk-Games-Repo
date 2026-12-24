@@ -5,13 +5,13 @@ const STATUS = {};
 for (const h of Object.values(HEROES)) Object.assign(STATUS, h.statusEffects);
 
 const SYM = {
-  bullet:    { g: '◆', n: 'Bullet',     c: '#3b6db3' },
-  dash:      { g: '⚡', n: 'Dash',       c: '#c99a06' },
-  bullseye:  { g: '◎', n: 'Bullseye',   c: '#e0611c' },
-  flame:     { g: '🔥', n: 'Flame',      c: '#e8731c' },
-  blaze:     { g: '✸', n: 'Blaze',      c: '#a8321a' },
-  fierySoul: { g: '❂', n: 'Fiery Soul', c: '#c0285a' },
-  meteor:    { g: '☄', n: 'Meteor',     c: '#6b4ca8' }
+  bullet:    { g: '◆', n: 'Bullet',     c: '#2e5c86' },
+  dash:      { g: '⚡', n: 'Dash',       c: '#b88a12' },
+  bullseye:  { g: '◎', n: 'Bullseye',   c: '#b8321a' },
+  flame:     { g: '🔥', n: 'Flame',      c: '#c8581a' },
+  blaze:     { g: '✸', n: 'Blaze',      c: '#8f2514' },
+  fierySoul: { g: '❂', n: 'Fiery Soul', c: '#7d1d3f' },
+  meteor:    { g: '☄', n: 'Meteor',     c: '#4a3f6b' }
 };
 
 let G = null;
@@ -498,6 +498,7 @@ async function offensivePhase(A, D) {
   G.dice = { owner: A.idx, purpose: 'offensive', values: [1, 1, 1, 1, 1], locked: [false, false, false, false, false], rollsLeft: 3, rolled: false, changed: {} };
   G.announced = null;
   if (A.isAI) await aiRoll(A); else await humanRoll(A);
+  G.dice.locked = G.dice.locked.map(() => false);
   if (G.over) return false;
   let choice = null;
   for (let guard = 0; guard < 6 && !G.over; guard++) {
@@ -627,7 +628,7 @@ function previewEffects(effs, p, opp, syms, mine, local) {
   const get = name => name in STATUS ? (local[name] || 0) : countSym(syms, name);
   for (const op of effs || []) {
     switch (op.op) {
-      case 'damage': { const a = evalF(op.amount, get); if (a > 0) out.push(`${a} dmg to ${nm(opp)}${op.undefendable ? ' (undefendable)' : op.type === 'collateral' ? ' (collateral)' : ''}`); break; }
+      case 'damage': { const a = evalF(op.amount, get); if (a > 0) out.push(`${a} dmg to ${opp.isAI ? 'CPU' : 'you'}${op.undefendable ? ' (undefendable)' : op.type === 'collateral' ? ' (collateral)' : ''}`); break; }
       case 'gainStatus': { if (op.when) break; const n = evalF(op.count == null ? 1 : op.count, get); if (n > 0) { local[op.status] = Math.min(limitOf(p, op.status), (local[op.status] || 0) + n); out.push(`${nm(p)} ${vb(p, 'gain', 'gains')} ${n} ${STATUS[op.status].name}`); } break; }
       case 'inflictStatus': out.push(`Inflict ${STATUS[op.status].name}`); break;
       case 'if': if (condMet(op.cond, syms)) out.push(...previewEffects(op.then, p, opp, syms, mine, local)); break;
