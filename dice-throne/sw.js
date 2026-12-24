@@ -1,7 +1,7 @@
 // Offline cache for Dice Throne. Network first for the page (so updates arrive and Cloudflare Access can
 // ask you to sign in again), cache fallback when offline.
 // Redirected responses (Cloudflare's /index.html -> /, or Access's sign-in page) are never stored as-is.
-const CACHE = 'dice-throne-v1';
+const CACHE = 'dice-throne-v2';
 const FILES = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const sameOrigin = (res) => !res.url || new URL(res.url).origin === location.origin;
 const clean = async (res) => (res.redirected ? new Response(await res.blob(), { status: 200, statusText: 'OK', headers: res.headers }) : res);

@@ -9,15 +9,33 @@ HOOKS.toast = toast;
 HOOKS.ask = req => new Promise(res => { G.req = req; resolver = res; render(); });
 function answer(v) { const r = resolver; resolver = null; G.req = { kind: 'wait' }; modalState = null; $modal.innerHTML = ''; render(); if (r) r(v); }
 
+/* inked symbol art (original drawings) */
+const INK = 'stroke="#0d0c0b" stroke-width="1.6" stroke-linejoin="round"';
+const FLAME = 'M0 -11 C2 -6 8 -4 8 3 A8 8 0 0 1 -8 3 C-8 -1 -5 -3 -4 -7 C-2 -4 -1 -3 0 -2 C1 -5 1 -8 0 -11 Z';
+function star(n, r1, r2) { const p = []; for (let k = 0; k < n * 2; k++) { const a = Math.PI * k / n - Math.PI / 2, r = k % 2 ? r2 : r1; p.push((Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1)); } return 'M' + p.join(' L') + ' Z'; }
+const SYM_ART = {
+  bullet: c => `<path d="M-3.6 -2.5 C-3.6 -8 -1.6 -10.6 0 -11 C1.6 -10.6 3.6 -8 3.6 -2.5 Z" fill="${c}" ${INK}/><rect x="-3.6" y="-2.5" width="7.2" height="10.5" fill="#c9a24a" ${INK}/><rect x="-4.8" y="8" width="9.6" height="2.8" fill="#8f7230" ${INK}/>`,
+  dash: c => `<path d="M2.5 -11.5 L-7.5 1.5 L-1.2 1.5 L-3.5 11.5 L7.5 -2.5 L1.2 -2.5 Z" fill="${c}" ${INK}/>`,
+  bullseye: c => `<circle r="10.5" fill="${c}" ${INK}/><circle r="6.6" fill="#f1ead9" ${INK}/><circle r="2.9" fill="${c}" ${INK}/>`,
+  flame: c => `<path d="${FLAME}" fill="${c}" ${INK}/><path d="M0 -1 C2 1.5 4 3 4 5.2 A4 4 0 0 1 -4 5.2 C-4 3 -1.5 1.5 0 -1 Z" fill="#f0c070"/>`,
+  blaze: c => `<path d="${star(8, 11.5, 5)}" fill="${c}" ${INK}/><circle r="3.4" fill="#f0c070" ${INK}/>`,
+  fierySoul: c => `<circle r="10.5" fill="${c}" ${INK}/><g transform="scale(.6) translate(0 -1)"><path d="${FLAME}" fill="#f1ead9" stroke="#0d0c0b" stroke-width="2"/></g>`,
+  meteor: c => `<path d="M-1 1 L11 -11 L7.5 -3.5 L12 -6.5 L4 6 Z" fill="#d98a3a" ${INK}/><circle cx="-3.5" cy="4" r="6.8" fill="${c}" ${INK}/><circle cx="-5.5" cy="2.5" r="1.6" fill="#2b2440"/><circle cx="-1.5" cy="6.5" r="1.2" fill="#2b2440"/>`
+};
+const symSvg = s => `<svg viewBox="-12.5 -12.5 25 25" aria-hidden="true">${SYM_ART[s](SYM[s].c)}</svg>`;
+const EMBLEM = {
+  gunslinger: `<svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="19" fill="none" stroke="#2e5c86" stroke-width="1.5" stroke-dasharray="3 3"/><path d="M-22 7 C-14 13 14 13 22 7 C15 4.5 11 4.5 9.5 3.5 L7.5 -9 C4 -13.5 -4 -13.5 -7.5 -9 L-9.5 3.5 C-11 4.5 -15 4.5 -22 7 Z" fill="#cfc4ad" stroke="#000" stroke-width="1.6"/><path d="M-9 -0.5 L9 -0.5 L9.5 3.5 L-9.5 3.5 Z" fill="#2e5c86" stroke="#000" stroke-width="1.2"/><path d="M0 -24 V-17 M0 17 V24 M-24 0 H-20 M20 0 H24" stroke="#cfc4ad" stroke-width="2"/></svg>`,
+  pyromancer: `<svg viewBox="-24 -24 48 48" aria-hidden="true"><g transform="scale(1.9) translate(0 0.5)"><path d="${FLAME}" fill="#b8321a" stroke="#000" stroke-width="1"/></g><g transform="scale(1.25) translate(0 3)"><path d="${FLAME}" fill="#e0863a"/></g><g transform="scale(.7) translate(0 9)"><path d="${FLAME}" fill="#f3d08c"/></g></svg>`
+};
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 /* theme: light by default, switchable */
-function applyTheme(t) { document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#14161a' : '#f3efe6'; try { localStorage.setItem('dt-theme', t); } catch (e) {} }
+function applyTheme(t) { document.documentElement.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t === 'dark' ? '#0f1012' : '#e9e2d2'; try { localStorage.setItem('dt-theme', t); } catch (e) {} }
 (function () { let t = 'light'; try { t = localStorage.getItem('dt-theme') || localStorage.getItem('sg-theme') || 'light'; } catch (e) {} applyTheme(t); })();
 function toggleTheme() { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); render(); }
 
 function toast(msg, tone) {
-  $toast.textContent = msg; $toast.className = 'show ' + (tone || '');
+  $toast.innerHTML = '<span>' + esc(msg) + '</span>'; $toast.className = 'show ' + (tone || '');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => $toast.className = '', 1500);
 }
 
@@ -54,7 +72,7 @@ function chips(p) {
 function playerPanel(p) {
   const pct = Math.min(100, p.hp / 50 * 100);
   const lim = p.limits.fireMastery ? ` · FM limit ${p.limits.fireMastery}` : '';
-  return `<section class="pl ${p.isAI ? 'cpu' : 'you'} ${G.active === p.idx && !G.over ? 'on' : ''}">
+  return `<section class="pl ${p.isAI ? 'cpu' : 'you'} ${G.active === p.idx && !G.over ? 'on' : ''}"><div class="emb">${EMBLEM[p.heroId]}</div>
     <div class="plhead"><div><b>${p.isAI ? 'CPU' : 'You'}</b> <span class="hero">${esc(p.hero.name)}</span></div>
     <button class="ghost sm" data-act="board" data-p="${p.idx}">Abilities</button></div>
     <div class="hprow"><div class="hpbar"><i style="width:${pct}%"></i></div><span class="hp">${p.hp}</span></div>
@@ -69,7 +87,7 @@ function dieView(p, v, i, d) {
   const ch = d.changed && d.changed[i];
   const chBadge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${SYM[symOf(p, ch.was)].g}${ch.was}</span>` : '';
   return `<button class="die ${locked ? 'locked' : ''} ${sel ? 'sel' : ''} ${ch && !blank ? 'chg ' + (ch.by === 0 ? 'byyou' : 'bycpu') : ''} ${G.rollAnim ? 'spin' : ''}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
-    ${blank ? '<span class="g">?</span>' : `<span class="n">${v}</span><span class="g">${s.g}</span><span class="sn">${s.n}</span>`}
+    ${blank ? '<span class="q">?</span>' : `<span class="n">${v}</span>${symSvg(symOf(p, v))}<span class="sn">${s.n}</span>`}
     ${locked ? '<span class="lk">kept</span>' : ''}${chBadge}</button>`;
 }
 function tableView() {
@@ -222,7 +240,7 @@ function renderModal() {
     const p = G.players[m.p], b = p.board;
     const ab = (a, tag) => `<div class="ab"><div class="abh"><b>${esc(a.name)}</b>${tag ? `<span class="tag">${tag}</span>` : ''}</div>${describeAbility(a).map(l => `<p>${esc(l)}</p>`).join('')}</div>`;
     const stats = Object.keys(p.hero.statusEffects).map(k => `<div class="ab"><div class="abh"><b>${esc(STATUS[k].name)}</b><span class="tag ${STATUS[k].polarity}">${STATUS[k].polarity}, limit ${limitOf(p, k)}</span></div><p>${esc(STATUS[k].text)}</p></div>`).join('');
-    const faces = [1, 2, 3, 4, 5, 6].map(v => { const s = SYM[symOf(p, v)]; return `<span class="face" style="--c:${s.c}">${v} ${s.g} ${s.n}</span>`; }).join('');
+    const faces = [1, 2, 3, 4, 5, 6].map(v => { const s = SYM[symOf(p, v)]; return `<span class="face">${v} ${symSvg(symOf(p, v))} ${s.n}</span>`; }).join('');
     inner = `<div class="sheet wide"><h2>${p.isAI ? 'CPU' : 'You'}: ${esc(p.hero.name)}</h2><div class="faces">${faces}</div>
       ${b.offensive.map(a => ab(a, p.levels[a.id] > 1 ? 'Level ' + p.levels[a.id] : '')).join('')}
       ${ab(b.ultimate, 'Ultimate · unstoppable')}${ab(b.defensive, 'Defense')}${b.passive ? ab(b.passive, 'Passive') : ''}
@@ -243,9 +261,9 @@ function renderModal() {
 function renderStart() {
   const heroCard = (id, blurb) => {
     const h = HEROES[id];
-    return `<div class="pick"><h2>${esc(h.name)}</h2><p>${blurb}</p><p class="cx">Complexity ${h.complexity} of 6</p>${btn('Play as ' + esc(h.name), 'start', `data-h="${id}"`, 'pri')}</div>`;
+    return `<div class="pick ${id[0]}"><div class="art">${EMBLEM[id]}</div><h2>${esc(h.name)}</h2><p>${blurb}</p><p class="cx">Complexity ${h.complexity} of 6</p>${btn('Play as ' + esc(h.name), 'start', `data-h="${id}"`, 'pri')}</div>`;
   };
-  $app.innerHTML = header() + `<section class="intro"><h2>Pick your hero</h2><p>1v1 against the computer. The CPU takes the other hero. 50 health each; first to 0 loses.</p></section>
+  $app.innerHTML = header() + `<section class="intro"><h2>Choose your hero</h2><p>1v1 against the computer. The CPU takes the other hero. 50 health each; first to 0 loses.</p></section>
     <div class="picks">${heroCard('gunslinger', 'Steady damage and tricks. Bounty earns CP, Evasive dodges hits and Reload adds damage.')}
     ${heroCard('pyromancer', 'A glass cannon. Builds Fire Mastery to power huge hits, then adds Burn and Stun.')}</div>
     <p class="fine">Private build for personal play. Rules from the Dice Throne rulebook v2.3.2.</p>`;
