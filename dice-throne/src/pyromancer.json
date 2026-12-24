@@ -1,0 +1,373 @@
+{
+  "id": "pyromancer",
+  "name": "Pyromancer",
+  "version": "Leaflet V3, cards v1 (Season One ReRolled)",
+  "complexity": 3,
+  "dice": {
+    "count": 5,
+    "faces": {
+      "1": "flame",
+      "2": "flame",
+      "3": "flame",
+      "4": "blaze",
+      "5": "fierySoul",
+      "6": "meteor"
+    }
+  },
+  "notation": "\"n*symbol\" means n per die showing that symbol in the final dice result (e.g. 2*fierySoul with three Fiery Souls = 6).",
+  "statusEffects": {
+    "knockdown": {
+      "name": "Knockdown",
+      "polarity": "negative",
+      "stackLimit": 1,
+      "tokens": 3,
+      "timing": "beforeOffensiveRollPhase",
+      "text": "Before your Offensive Roll Phase, spend 2 CP to remove it. Otherwise skip your Offensive Roll Phase, then remove it.",
+      "rule": { "removeCostCP": 2, "elseSkip": "offensiveRollPhase", "removeAfter": true }
+    },
+    "burn": {
+      "name": "Burn",
+      "polarity": "negative",
+      "stackLimit": 1,
+      "tokens": 5,
+      "persistent": true,
+      "timing": "upkeep",
+      "text": "Take 2 damage during your Upkeep Phase. Persistent.",
+      "rule": { "damage": 2, "when": "upkeep" }
+    },
+    "fireMastery": {
+      "name": "Fire Mastery",
+      "polarity": "positive",
+      "stackLimit": 5,
+      "stackLimitCanIncrease": true,
+      "tokens": 9,
+      "timing": "upkeep",
+      "text": "Must cool off: remove 1 token during your Upkeep Phase. Powers various abilities. A raised stack limit lasts for the rest of the game.",
+      "rule": { "removeEachUpkeep": 1 }
+    },
+    "stun": {
+      "name": "Stun",
+      "polarity": "negative",
+      "stackLimit": 1,
+      "tokens": 1,
+      "timing": "immediate",
+      "text": "The afflicted player can take no actions of any kind (no cards, no defense, no tokens or passives). After the Attack ends, the player who inflicted it removes it and immediately takes another Offensive Roll Phase against the same opponent (forfeited if that opponent is out).",
+      "rule": { "blocksAllActions": true, "appliedBeforeDamage": true, "cannotBePreventedByTarget": true, "onAttackEnd": "inflicterRemovesAndTakesExtraOffensiveRollPhase" }
+    }
+  },
+  "board": {
+    "passive": null,
+    "offensive": [
+      {
+        "id": "fireball",
+        "name": "Fireball",
+        "level": 1,
+        "tiers": [
+          { "req": { "symbols": { "flame": 3 } }, "effects": [{ "op": "damage", "amount": 4 }] },
+          { "req": { "symbols": { "flame": 4 } }, "effects": [{ "op": "damage", "amount": 6 }] },
+          { "req": { "symbols": { "flame": 5 } }, "effects": [{ "op": "damage", "amount": 8 }] }
+        ],
+        "always": [{ "op": "gainStatus", "status": "fireMastery", "count": 1 }]
+      },
+      {
+        "id": "burning_soul",
+        "name": "Burning Soul",
+        "level": 1,
+        "req": { "symbols": { "fierySoul": 2 } },
+        "effects": [
+          { "op": "gainStatus", "status": "fireMastery", "count": "2*fierySoul" },
+          { "op": "damage", "amount": "1*fierySoul", "type": "collateral", "targets": "allOpponents" }
+        ]
+      },
+      {
+        "id": "pyroblast",
+        "name": "Pyroblast",
+        "level": 1,
+        "req": { "symbols": { "flame": 3, "meteor": 1 } },
+        "effects": [
+          { "op": "damage", "amount": 6 },
+          { "op": "rollTable", "dice": 1, "table": {
+            "flame": [{ "op": "addDamage", "amount": 3 }],
+            "blaze": [{ "op": "inflictStatus", "status": "burn" }],
+            "fierySoul": [{ "op": "gainStatus", "status": "fireMastery", "count": 2 }],
+            "meteor": [{ "op": "inflictStatus", "status": "knockdown" }]
+          } }
+        ]
+      },
+      {
+        "id": "combustion",
+        "name": "Combustion",
+        "level": 1,
+        "req": { "symbols": { "flame": 1, "blaze": 1, "fierySoul": 1, "meteor": 1 } },
+        "effects": [
+          { "op": "gainStatus", "status": "fireMastery", "count": 1 },
+          { "op": "spendStatusForDamage", "status": "fireMastery", "max": 4, "damagePer": 3, "undefendable": true }
+        ]
+      },
+      {
+        "id": "hot_streak",
+        "name": "Hot Streak",
+        "level": 1,
+        "req": { "straight": 4 },
+        "effects": [
+          { "op": "gainStatus", "status": "fireMastery", "count": 2 },
+          { "op": "damage", "amount": "5+1*fireMastery" }
+        ]
+      },
+      {
+        "id": "ignite",
+        "name": "Ignite",
+        "level": 1,
+        "req": { "straight": 5 },
+        "effects": [
+          { "op": "gainStatus", "status": "fireMastery", "count": 2 },
+          { "op": "damage", "amount": "4+2*fireMastery" }
+        ]
+      },
+      {
+        "id": "meteorite",
+        "name": "Meteorite",
+        "level": 1,
+        "req": { "symbols": { "meteor": 4 } },
+        "effects": [
+          { "op": "gainStatus", "status": "fireMastery", "count": 2 },
+          { "op": "inflictStatus", "status": "stun" },
+          { "op": "damage", "amount": "1*fireMastery", "undefendable": true },
+          { "op": "damage", "amount": 2, "type": "collateral", "targets": "allOpponents" }
+        ]
+      }
+    ],
+    "defensive": {
+      "id": "molten_armor",
+      "name": "Molten Armor",
+      "level": 1,
+      "defenseDice": 5,
+      "effects": [
+        { "op": "gainStatus", "status": "fireMastery", "count": "1*fierySoul" },
+        { "op": "damage", "amount": "1*flame", "target": "attacker" }
+      ]
+    },
+    "ultimate": {
+      "id": "scorch_the_earth",
+      "name": "Scorch the Earth!",
+      "req": { "symbols": { "meteor": 5 } },
+      "unstoppable": true,
+      "effects": [
+        { "op": "gainStatus", "status": "fireMastery", "count": 3 },
+        { "op": "inflictStatus", "status": "knockdown" },
+        { "op": "inflictStatus", "status": "burn" },
+        { "op": "damage", "amount": 12 },
+        { "op": "damage", "amount": 2, "type": "collateral", "targets": "allOpponents" }
+      ]
+    }
+  },
+  "cards": [
+    { "code": "PYRO 01", "name": "Transference!", "type": "mainAction", "cost": 2,
+      "text": "Move 1 status effect token from a chosen player to another chosen player.",
+      "effects": [{ "op": "transferStatus", "count": 1 }] },
+    { "code": "PYRO 02", "name": "What Status Effects?", "type": "mainAction", "cost": 2,
+      "text": "Remove every status effect token from a chosen player.",
+      "effects": [{ "op": "removeAllStatus", "target": "chosenPlayer" }] },
+    { "code": "PYRO 03", "name": "Vegas Baby!", "type": "mainAction", "cost": 0,
+      "text": "Roll 1 die. Gain half the value (rounded up) as CP.",
+      "effects": [{ "op": "rollGainCP", "formula": "ceil(value/2)" }] },
+    { "code": "PYRO 04", "name": "Get That Outta Here!", "type": "mainAction", "cost": 1,
+      "text": "Remove a status effect token from a chosen player.",
+      "effects": [{ "op": "removeStatus", "count": 1, "target": "chosenPlayer" }] },
+    { "code": "PYRO 05", "name": "Triple Up!", "type": "instantAction", "cost": 2,
+      "text": "Draw 3 cards.",
+      "effects": [{ "op": "draw", "count": 3 }] },
+    { "code": "PYRO 06", "name": "Double Up!", "type": "instantAction", "cost": 1,
+      "text": "Draw 2 cards.",
+      "effects": [{ "op": "draw", "count": 2 }] },
+    { "code": "PYRO 07", "name": "Buh, Bye!", "type": "instantAction", "cost": 2,
+      "text": "Remove a status effect token from a chosen player.",
+      "effects": [{ "op": "removeStatus", "count": 1, "target": "chosenPlayer" }] },
+    { "code": "PYRO 08", "name": "Tip It!", "type": "instantAction", "cost": 1,
+      "text": "Raise or lower any die by 1 (a 1 can't go down, a 6 can't go up).",
+      "effects": [{ "op": "nudgeDie", "dice": "any", "amount": 1 }] },
+    { "code": "PYRO 09", "name": "Getting Paid!", "type": "instantAction", "cost": 0,
+      "text": "Gain 2 CP.",
+      "effects": [{ "op": "gainCP", "amount": 2 }] },
+    { "code": "PYRO 10", "name": "Not This Time!", "type": "rollAction", "cost": 1,
+      "text": "A chosen player prevents 6 incoming damage.",
+      "effects": [{ "op": "preventDamage", "amount": 6, "target": "chosenPlayer" }] },
+    { "code": "PYRO 11", "name": "Twice as Wild!", "type": "rollAction", "cost": 3,
+      "text": "Set any two dice to values of your choice.",
+      "effects": [{ "op": "setDie", "dice": "any", "count": 2 }] },
+    { "code": "PYRO 12", "name": "Try, Try Again!", "type": "rollAction", "cost": 1,
+      "text": "You or a chosen teammate may re-roll up to two dice (one die twice in a row, or two different dice).",
+      "effects": [{ "op": "rerollDice", "count": 2, "sameDieAllowed": true, "target": "selfOrTeammate" }] },
+    { "code": "PYRO 13", "name": "So Wild!", "type": "rollAction", "cost": 2,
+      "text": "Set any one die to a value of your choice.",
+      "effects": [{ "op": "setDie", "dice": "any", "count": 1 }] },
+    { "code": "PYRO 14", "name": "Samesies!", "type": "rollAction", "cost": 1,
+      "text": "Set one of your dice to match another of your dice (rolled in the same phase, for the same purpose).",
+      "effects": [{ "op": "copyDie", "dice": "own" }] },
+    { "code": "PYRO 15", "name": "One More Time!", "type": "rollAction", "cost": 1,
+      "text": "A chosen player gets one extra Roll Attempt of up to five dice in their Offensive Roll Phase.",
+      "effects": [{ "op": "extraRollAttempt", "phase": "offensive", "maxDice": 5, "target": "chosenPlayer" }] },
+    { "code": "PYRO 16", "name": "Helping Hand!", "type": "rollAction", "cost": 1,
+      "text": "Pick one of your opponent's dice and make them re-roll it.",
+      "effects": [{ "op": "forceReroll", "dice": "opponent", "count": 1 }] },
+    { "code": "PYRO 17", "name": "Better D!", "type": "rollAction", "cost": 0,
+      "text": "A chosen player gets one extra Roll Attempt of up to five dice in their Defensive Roll Phase.",
+      "effects": [{ "op": "extraRollAttempt", "phase": "defensive", "maxDice": 5, "target": "chosenPlayer" }] },
+    { "code": "PYRO 18", "name": "Six-It!", "type": "rollAction", "cost": 1,
+      "text": "Set one of your dice to 6.",
+      "effects": [{ "op": "setDie", "dice": "own", "count": 1, "value": 6 }] },
+
+    { "code": null, "name": "Fireball II", "type": "upgrade", "cost": 1, "upgrades": "fireball", "level": 2,
+      "replaces": [{
+        "id": "fireball", "name": "Fireball II",
+        "tiers": [
+          { "req": { "symbols": { "flame": 3 } }, "effects": [{ "op": "damage", "amount": 4 }] },
+          { "req": { "symbols": { "flame": 4 } }, "effects": [{ "op": "damage", "amount": 6 }] },
+          { "req": { "symbols": { "flame": 5 } }, "effects": [{ "op": "damage", "amount": 8 }] }
+        ],
+        "always": [{ "op": "gainStatus", "status": "fireMastery", "count": 2 }]
+      }] },
+    { "code": null, "name": "Burning Soul II", "type": "upgrade", "cost": 1, "upgrades": "burning_soul", "level": 2,
+      "replaces": [{
+        "id": "burning_soul", "name": "Burning Soul II",
+        "req": { "symbols": { "fierySoul": 2 } },
+        "effects": [
+          { "op": "if", "cond": { "symbols": { "fierySoul": 3 } }, "then": [{ "op": "inflictStatus", "status": "burn" }] },
+          { "op": "if", "cond": { "symbols": { "fierySoul": 4 } }, "then": [{ "op": "raiseStackLimit", "status": "fireMastery", "amount": 1 }] },
+          { "op": "gainStatus", "status": "fireMastery", "count": "2*fierySoul" },
+          { "op": "damage", "amount": "1*fierySoul", "type": "collateral", "targets": "allOpponents" }
+        ],
+        "note": "With 4 Fiery Souls both conditions apply (leaflet clarification)."
+      }] },
+    { "code": "PYRO 20?", "name": "Pyroblast II", "type": "upgrade", "cost": 2, "upgrades": "pyroblast", "level": 2,
+      "replaces": [{
+        "id": "pyroblast", "name": "Pyroblast II",
+        "req": { "symbols": { "flame": 3, "meteor": 1 } },
+        "effects": [
+          { "op": "damage", "amount": 6 },
+          { "op": "bonusRoll", "dice": 2, "effects": [
+            { "op": "addDamage", "amount": "3*flame" },
+            { "op": "if", "cond": { "symbols": { "blaze": 1 } }, "then": [{ "op": "inflictStatus", "status": "burn" }] },
+            { "op": "gainStatus", "status": "fireMastery", "count": "2*fierySoul" },
+            { "op": "if", "cond": { "symbols": { "meteor": 1 } }, "then": [{ "op": "inflictStatus", "status": "knockdown" }] }
+          ] }
+        ]
+      }] },
+    { "code": "PYRO 21", "name": "Pyroblast III", "type": "upgrade", "cost": 3, "upgrades": "pyroblast", "level": 3,
+      "replaces": [{
+        "id": "pyroblast", "name": "Pyroblast III",
+        "req": { "symbols": { "flame": 3, "meteor": 1 } },
+        "effects": [
+          { "op": "damage", "amount": 6 },
+          { "op": "bonusRoll", "dice": 2, "optionalReroll": 1, "effects": [
+            { "op": "addDamage", "amount": "3*flame" },
+            { "op": "if", "cond": { "symbols": { "blaze": 1 } }, "then": [{ "op": "inflictStatus", "status": "burn" }] },
+            { "op": "gainStatus", "status": "fireMastery", "count": "2*fierySoul" },
+            { "op": "if", "cond": { "symbols": { "meteor": 1 } }, "then": [{ "op": "inflictStatus", "status": "knockdown" }] }
+          ] }
+        ]
+      }] },
+    { "code": null, "name": "Combustion II", "type": "upgrade", "cost": 2, "upgrades": "combustion", "level": 2,
+      "replaces": [{
+        "id": "combustion", "name": "Combustion II",
+        "req": { "symbols": { "flame": 1, "blaze": 1, "fierySoul": 1, "meteor": 1 } },
+        "effects": [
+          { "op": "gainStatus", "status": "fireMastery", "count": 1 },
+          { "op": "spendStatusForDamage", "status": "fireMastery", "max": 4, "damagePer": 4, "undefendable": true }
+        ]
+      }] },
+    { "code": null, "name": "Hot Streak II", "type": "upgrade", "cost": 2, "upgrades": "hot_streak", "level": 2,
+      "replaces": [
+        { "id": "hot_streak", "name": "Hot Streak II", "req": { "straight": 4 },
+          "effects": [
+            { "op": "gainStatus", "status": "fireMastery", "count": 2 },
+            { "op": "damage", "amount": "6+1*fireMastery" }
+          ] },
+        { "id": "scorch", "name": "Scorch", "req": { "symbols": { "flame": 2, "blaze": 2 } },
+          "effects": [
+            { "op": "gainStatus", "status": "fireMastery", "count": 2 },
+            { "op": "inflictStatus", "status": "burn" },
+            { "op": "damage", "amount": 6 }
+          ] }
+      ] },
+    { "code": null, "name": "Ignite II", "type": "upgrade", "cost": 2, "upgrades": "ignite", "level": 2,
+      "replaces": [
+        { "id": "ignite", "name": "Ignite II", "req": { "straight": 5 },
+          "effects": [
+            { "op": "gainStatus", "status": "fireMastery", "count": 2 },
+            { "op": "inflictStatus", "status": "burn" },
+            { "op": "damage", "amount": "5+2*fireMastery" }
+          ] },
+        { "id": "blazing_soul", "name": "Blazing Soul", "req": { "symbols": { "blaze": 2, "fierySoul": 2 } },
+          "effects": [
+            { "op": "raiseStackLimit", "status": "fireMastery", "amount": 1 },
+            { "op": "gainStatus", "status": "fireMastery", "count": 5 },
+            { "op": "inflictStatus", "status": "knockdown" }
+          ] }
+      ] },
+    { "code": null, "name": "Meteorite II", "type": "upgrade", "cost": 2, "upgrades": "meteorite", "level": 2,
+      "replaces": [
+        { "id": "meteorite", "name": "Meteorite II", "req": { "symbols": { "meteor": 4 } },
+          "effects": [
+            { "op": "gainStatus", "status": "fireMastery", "count": 2 },
+            { "op": "inflictStatus", "status": "stun" },
+            { "op": "damage", "amount": "1*fireMastery", "undefendable": true },
+            { "op": "damage", "amount": 3, "type": "collateral", "targets": "allOpponents" }
+          ] },
+        { "id": "meteoroid", "name": "Meteoroid", "req": { "symbols": { "meteor": 3 } },
+          "effects": [
+            { "op": "inflictStatus", "status": "knockdown" },
+            { "op": "inflictStatus", "status": "burn" },
+            { "op": "inflictStatus", "status": "stun" }
+          ] }
+      ] },
+    { "code": null, "name": "Molten Armor II", "type": "upgrade", "cost": 1, "upgrades": "molten_armor", "level": 2,
+      "replaces": [{
+        "id": "molten_armor", "name": "Molten Armor II", "defenseDice": 5,
+        "effects": [
+          { "op": "gainStatus", "status": "fireMastery", "count": "1*fierySoul" },
+          { "op": "if", "cond": { "symbols": { "flame": 1, "blaze": 1 } }, "then": [{ "op": "inflictStatus", "status": "burn", "target": "attacker" }] },
+          { "op": "damage", "amount": "1*flame", "target": "attacker" }
+        ]
+      }] },
+    { "code": null, "name": "Molten Armor III", "type": "upgrade", "cost": 3, "upgrades": "molten_armor", "level": 3,
+      "replaces": [{
+        "id": "molten_armor", "name": "Molten Armor III", "defenseDice": 5,
+        "effects": [
+          { "op": "gainStatus", "status": "fireMastery", "count": "1*fierySoul+1*meteor" },
+          { "op": "if", "cond": { "symbols": { "flame": 1, "blaze": 1 } }, "then": [{ "op": "inflictStatus", "status": "burn", "target": "attacker" }] },
+          { "op": "damage", "amount": "1*flame+1*meteor", "target": "attacker" }
+        ]
+      }] },
+    { "code": null, "name": "Red Hot!", "type": "rollAction", "cost": 1, "attackModifier": true,
+      "text": "Add 1 damage per Fire Mastery.",
+      "effects": [{ "op": "addDamage", "amount": "1*fireMastery" }] },
+    { "code": null, "name": "Huzzah!", "type": "rollAction", "cost": 1, "attackModifier": true,
+      "text": "Roll 1 die. Flame: add 3 damage. Blaze: inflict Burn. Fiery Soul: gain 2 Fire Mastery. Meteor: inflict Knockdown.",
+      "effects": [{ "op": "rollTable", "dice": 1, "table": {
+        "flame": [{ "op": "addDamage", "amount": 3 }],
+        "blaze": [{ "op": "inflictStatus", "status": "burn" }],
+        "fierySoul": [{ "op": "gainStatus", "status": "fireMastery", "count": 2 }],
+        "meteor": [{ "op": "inflictStatus", "status": "knockdown" }]
+      } }] },
+    { "code": null, "name": "Fire Up!", "type": "mainAction", "cost": 3,
+      "text": "Raise your Fire Mastery stack limit by 1, then gain 2 Fire Mastery.",
+      "effects": [
+        { "op": "raiseStackLimit", "status": "fireMastery", "amount": 1 },
+        { "op": "gainStatus", "status": "fireMastery", "count": 2 }
+      ] },
+    { "code": null, "name": "Warm Up!", "type": "mainAction", "cost": 0,
+      "text": "Gain 1 Fire Mastery. Then spend any amount of CP and gain 1 more Fire Mastery per CP spent.",
+      "effects": [
+        { "op": "gainStatus", "status": "fireMastery", "count": 1 },
+        { "op": "convertCP", "status": "fireMastery", "ratio": 1 }
+      ] }
+  ],
+  "clarifications": [
+    "Stun is inflicted before any damage, even if the target has something that could prevent a status effect. A teammate who isn't stunned can still act to remove it.",
+    "Once the Stun is removed and the new Offensive Roll Phase starts, the opponent can act normally again.",
+    "Collateral damage to all opponents hits each opponent separately, even in a 2v2 with a shared health pool.",
+    "Burning Soul II with 4 Fiery Souls triggers both effects (Burn and the stack limit increase).",
+    "A raised Fire Mastery stack limit lasts for the rest of the game."
+  ]
+}

@@ -1,0 +1,317 @@
+{
+  "id": "gunslinger",
+  "name": "Gunslinger",
+  "version": "V2 (card codes GUNS 01-32 v2)",
+  "complexity": 2,
+  "dice": {
+    "count": 5,
+    "faces": {
+      "1": "bullet",
+      "2": "bullet",
+      "3": "bullet",
+      "4": "dash",
+      "5": "dash",
+      "6": "bullseye"
+    }
+  },
+  "statusEffects": {
+    "evasive": {
+      "name": "Evasive",
+      "polarity": "positive",
+      "stackLimit": 3,
+      "tokens": 5,
+      "timing": "onReceiveDamage",
+      "text": "When you would receive damage, you may spend it and roll 1 die. On 1-2, no damage is received (other effects still apply). Several can be spent against the same source.",
+      "rule": { "spend": true, "roll": 1, "successOn": [1, 2], "result": "negateDamage", "stackable": true, "worksVsUndefendable": true, "worksVsUltimate": false }
+    },
+    "reload": {
+      "name": "Reload",
+      "polarity": "positive",
+      "stackLimit": 2,
+      "tokens": 4,
+      "timing": "endOfOffensiveRollWithAttack",
+      "text": "If you end your Offensive Roll Phase with an Attack, you may spend it: roll 1 die and add half the value (rounded up) as damage. Attack Modifier.",
+      "rule": { "spend": true, "roll": 1, "addDamage": "ceil(value/2)", "attackModifier": true }
+    },
+    "knockdown": {
+      "name": "Knockdown",
+      "polarity": "negative",
+      "stackLimit": 1,
+      "tokens": 3,
+      "timing": "beforeOffensiveRollPhase",
+      "text": "Before your Offensive Roll Phase, spend 2 CP to remove it. Otherwise skip your Offensive Roll Phase, then remove it.",
+      "rule": { "removeCostCP": 2, "elseSkip": "offensiveRollPhase", "removeAfter": true }
+    },
+    "bounty": {
+      "name": "Bounty",
+      "polarity": "negative",
+      "stackLimit": 1,
+      "tokens": 3,
+      "persistent": true,
+      "timing": "whenAttacked",
+      "text": "When the afflicted player is Attacked, the attacker adds 1 damage and gains 1 CP. Attack Modifier. Persistent.",
+      "rule": { "attackerAddDamage": 1, "attackerGainCP": 1, "attackModifier": true, "cpEvenIfDamagePrevented": true }
+    }
+  },
+  "board": {
+    "passive": {
+      "id": "quick_draw",
+      "name": "Quick Draw",
+      "level": 1,
+      "effects": [{ "op": "gainStatus", "status": "reload", "count": 1, "when": "upkeep" }]
+    },
+    "offensive": [
+      {
+        "id": "revolver",
+        "name": "Revolver",
+        "level": 1,
+        "tiers": [
+          { "req": { "symbols": { "bullet": 3 } }, "effects": [{ "op": "damage", "amount": 3 }] },
+          { "req": { "symbols": { "bullet": 4 } }, "effects": [{ "op": "damage", "amount": 4 }] },
+          { "req": { "symbols": { "bullet": 5 } }, "effects": [{ "op": "damage", "amount": 5 }] }
+        ]
+      },
+      {
+        "id": "bounty_hunter",
+        "name": "Bounty Hunter",
+        "level": 1,
+        "req": { "symbols": { "bullet": 2, "bullseye": 2 } },
+        "effects": [
+          { "op": "inflictStatus", "status": "bounty" },
+          { "op": "damage", "amount": 1, "undefendable": true }
+        ]
+      },
+      {
+        "id": "take_cover",
+        "name": "Take Cover",
+        "level": 1,
+        "req": { "symbols": { "bullet": 2, "dash": 3 } },
+        "effects": [
+          { "op": "gainStatus", "status": "evasive", "count": 1 },
+          { "op": "damage", "amount": 5 }
+        ]
+      },
+      {
+        "id": "showdown",
+        "name": "Showdown",
+        "level": 1,
+        "req": { "straight": 4 },
+        "effects": [
+          { "op": "opposedRoll", "timing": "afterTargeting", "winOn": "gte",
+            "onWin": [{ "op": "damage", "amount": 7 }],
+            "onLose": [{ "op": "damage", "amount": 5 }] }
+        ]
+      },
+      {
+        "id": "fan_the_hammer",
+        "name": "Fan the Hammer",
+        "level": 1,
+        "req": { "straight": 5 },
+        "effects": [
+          { "op": "gainStatus", "status": "evasive", "count": 2 },
+          { "op": "damage", "amount": 7 }
+        ]
+      },
+      {
+        "id": "deadeye",
+        "name": "Deadeye",
+        "level": 1,
+        "req": { "symbols": { "bullseye": 4 } },
+        "effects": [
+          { "op": "inflictStatus", "status": "knockdown" },
+          { "op": "damage", "amount": 6, "undefendable": true }
+        ]
+      }
+    ],
+    "defensive": {
+      "id": "duel",
+      "name": "Duel",
+      "level": 1,
+      "defenseDice": 1,
+      "effects": [
+        { "op": "opposedRoll", "winOn": "gt",
+          "onWin": [{ "op": "choose", "options": [
+            [{ "op": "damage", "amount": 3, "target": "attacker" }],
+            [{ "op": "preventDamage", "amount": "ceil(incoming/2)" }]
+          ] }],
+          "onLose": [{ "op": "damage", "amount": 1, "target": "attacker" }] }
+      ]
+    },
+    "ultimate": {
+      "id": "fill_em_with_lead",
+      "name": "Fill 'Em With Lead!",
+      "req": { "symbols": { "bullseye": 5 } },
+      "unstoppable": true,
+      "effects": [
+        { "op": "gainStatus", "status": "evasive", "count": 1 },
+        { "op": "inflictStatus", "status": "bounty" },
+        { "op": "inflictStatus", "status": "knockdown" },
+        { "op": "damage", "amount": 10 },
+        { "op": "reloadRerollAllowed" }
+      ]
+    }
+  },
+  "cards": [
+    { "code": "GUNS 01", "name": "Transference!", "type": "mainAction", "cost": 2,
+      "text": "Move 1 status effect token from a chosen player to another chosen player.",
+      "effects": [{ "op": "transferStatus", "count": 1 }] },
+    { "code": "GUNS 02", "name": "What Status Effects?", "type": "mainAction", "cost": 2,
+      "text": "Remove every status effect token from a chosen player.",
+      "effects": [{ "op": "removeAllStatus", "target": "chosenPlayer" }] },
+    { "code": "GUNS 03", "name": "Vegas Baby!", "type": "mainAction", "cost": 0,
+      "text": "Roll 1 die. Gain half the value (rounded up) as CP.",
+      "effects": [{ "op": "rollGainCP", "formula": "ceil(value/2)" }] },
+    { "code": "GUNS 04", "name": "Get That Outta Here!", "type": "mainAction", "cost": 1,
+      "text": "Remove a status effect token from a chosen player.",
+      "effects": [{ "op": "removeStatus", "count": 1, "target": "chosenPlayer" }] },
+    { "code": "GUNS 05", "name": "Triple Up!", "type": "instantAction", "cost": 2,
+      "text": "Draw 3 cards.",
+      "effects": [{ "op": "draw", "count": 3 }] },
+    { "code": "GUNS 06", "name": "Double Up!", "type": "instantAction", "cost": 1,
+      "text": "Draw 2 cards.",
+      "effects": [{ "op": "draw", "count": 2 }] },
+    { "code": "GUNS 07", "name": "Buh, Bye!", "type": "instantAction", "cost": 2,
+      "text": "Remove a status effect token from a chosen player.",
+      "effects": [{ "op": "removeStatus", "count": 1, "target": "chosenPlayer" }] },
+    { "code": "GUNS 08", "name": "Tip It!", "type": "instantAction", "cost": 1,
+      "text": "Raise or lower any die by 1 (a 1 can't go down, a 6 can't go up).",
+      "effects": [{ "op": "nudgeDie", "dice": "any", "amount": 1 }] },
+    { "code": "GUNS 09", "name": "Getting Paid!", "type": "instantAction", "cost": 0,
+      "text": "Gain 2 CP.",
+      "effects": [{ "op": "gainCP", "amount": 2 }] },
+    { "code": "GUNS 10", "name": "Not This Time!", "type": "rollAction", "cost": 1,
+      "text": "A chosen player prevents 6 incoming damage.",
+      "effects": [{ "op": "preventDamage", "amount": 6, "target": "chosenPlayer" }] },
+    { "code": "GUNS 11", "name": "Twice as Wild!", "type": "rollAction", "cost": 3,
+      "text": "Set any two dice to values of your choice.",
+      "effects": [{ "op": "setDie", "dice": "any", "count": 2 }] },
+    { "code": "GUNS 12", "name": "Try, Try Again!", "type": "rollAction", "cost": 1,
+      "text": "You or a chosen teammate may re-roll up to two dice (one die twice in a row, or two different dice).",
+      "effects": [{ "op": "rerollDice", "count": 2, "sameDieAllowed": true, "target": "selfOrTeammate" }] },
+    { "code": "GUNS 13", "name": "So Wild!", "type": "rollAction", "cost": 2,
+      "text": "Set any one die to a value of your choice.",
+      "effects": [{ "op": "setDie", "dice": "any", "count": 1 }] },
+    { "code": "GUNS 14", "name": "Samesies!", "type": "rollAction", "cost": 1,
+      "text": "Set one of your dice to match another of your dice (rolled in the same phase, for the same purpose).",
+      "effects": [{ "op": "copyDie", "dice": "own" }] },
+    { "code": "GUNS 15", "name": "One More Time!", "type": "rollAction", "cost": 1,
+      "text": "A chosen player gets one extra Roll Attempt of up to five dice in their Offensive Roll Phase.",
+      "effects": [{ "op": "extraRollAttempt", "phase": "offensive", "maxDice": 5, "target": "chosenPlayer" }] },
+    { "code": "GUNS 16", "name": "Helping Hand", "type": "rollAction", "cost": 1,
+      "text": "Pick one of your opponent's dice and make them re-roll it.",
+      "effects": [{ "op": "forceReroll", "dice": "opponent", "count": 1 }] },
+    { "code": "GUNS 17", "name": "Better D!", "type": "rollAction", "cost": 0,
+      "text": "A chosen player gets one extra Roll Attempt of up to five dice in their Defensive Roll Phase.",
+      "effects": [{ "op": "extraRollAttempt", "phase": "defensive", "maxDice": 5, "target": "chosenPlayer" }] },
+    { "code": "GUNS 18", "name": "Six-It!", "type": "rollAction", "cost": 1,
+      "text": "Set one of your dice to 6.",
+      "effects": [{ "op": "setDie", "dice": "own", "count": 1, "value": 6 }] },
+    { "code": "GUNS 19", "name": "Revolver II", "type": "upgrade", "cost": 2, "upgrades": "revolver", "level": 2,
+      "replaces": [{
+        "id": "revolver", "name": "Revolver II",
+        "tiers": [
+          { "req": { "symbols": { "bullet": 3 } }, "effects": [{ "op": "damage", "amount": 4 }] },
+          { "req": { "symbols": { "bullet": 4 } }, "effects": [{ "op": "damage", "amount": 5 }] },
+          { "req": { "symbols": { "bullet": 5 } }, "effects": [{ "op": "damage", "amount": 6 }] }
+        ],
+        "bonus": [{ "if": { "numberOfAKind": 4 }, "then": [{ "op": "inflictStatus", "status": "knockdown" }] }]
+      }] },
+    { "code": "GUNS 20", "name": "Bounty Hunter II", "type": "upgrade", "cost": 1, "upgrades": "bounty_hunter", "level": 2,
+      "replaces": [{
+        "id": "bounty_hunter", "name": "Bounty Hunter II",
+        "req": { "symbols": { "bullet": 2, "bullseye": 2 } },
+        "effects": [
+          { "op": "inflictStatus", "status": "bounty" },
+          { "op": "damage", "amount": 2, "undefendable": true }
+        ]
+      }] },
+    { "code": "GUNS 21", "name": "Showdown II", "type": "upgrade", "cost": 2, "upgrades": "showdown", "level": 2,
+      "replaces": [{
+        "id": "showdown", "name": "Showdown II", "req": { "straight": 4 },
+        "effects": [{ "op": "opposedRoll", "timing": "afterTargeting", "winOn": "gte",
+          "onWin": [{ "op": "damage", "amount": 8 }], "onLose": [{ "op": "damage", "amount": 6 }] }]
+      }] },
+    { "code": "GUNS 22", "name": "Showdown III", "type": "upgrade", "cost": 3, "upgrades": "showdown", "level": 3,
+      "replaces": [{
+        "id": "showdown", "name": "Showdown III", "req": { "straight": 4 },
+        "effects": [{ "op": "opposedRoll", "timing": "afterTargeting", "winOn": "gte",
+          "onWin": [{ "op": "damage", "amount": 9 }], "onLose": [{ "op": "damage", "amount": 6 }] }]
+      }] },
+    { "code": "GUNS 23", "name": "Fan the Hammer II", "type": "upgrade", "cost": 2, "upgrades": "fan_the_hammer", "level": 2,
+      "replaces": [
+        { "id": "fan_the_hammer", "name": "Fan the Hammer II", "req": { "straight": 5 },
+          "effects": [{ "op": "gainStatus", "status": "evasive", "count": 2 }, { "op": "damage", "amount": 8 }] },
+        { "id": "pistol_whip", "name": "Pistol Whip", "req": { "symbols": { "dash": 2, "bullseye": 1 } },
+          "effects": [
+            { "op": "gainStatus", "status": "evasive", "count": 1 },
+            { "op": "inflictStatus", "status": "knockdown" },
+            { "op": "damage", "amount": 1, "undefendable": true }
+          ] }
+      ] },
+    { "code": "GUNS 24", "name": "Take Cover II", "type": "upgrade", "cost": 2, "upgrades": "take_cover", "level": 2,
+      "note": "Card code partly hidden in photo; assumed GUNS 24.",
+      "replaces": [
+        { "id": "take_cover", "name": "Take Cover II", "req": { "symbols": { "bullet": 2, "dash": 3 } },
+          "effects": [{ "op": "gainStatus", "status": "evasive", "count": 1 }, { "op": "damage", "amount": 6 }] },
+        { "id": "mark_the_target", "name": "Mark the Target", "req": { "symbols": { "dash": 3 } },
+          "effects": [{ "op": "gainStatus", "status": "evasive", "count": 2 }, { "op": "inflictStatus", "status": "bounty" }] }
+      ] },
+    { "code": "GUNS 25", "name": "Deadeye II", "type": "upgrade", "cost": 2, "upgrades": "deadeye", "level": 2,
+      "replaces": [
+        { "id": "deadeye", "name": "Deadeye II", "req": { "symbols": { "bullseye": 4 } },
+          "effects": [{ "op": "inflictStatus", "status": "knockdown" }, { "op": "damage", "amount": 8, "undefendable": true }] },
+        { "id": "enforcer", "name": "Enforcer", "req": { "symbols": { "bullseye": 3 } },
+          "effects": [
+            { "op": "gainStatus", "status": "evasive", "count": 1 },
+            { "op": "inflictStatus", "status": "bounty", "targets": "upToTwoOpponents" },
+            { "op": "inflictStatus", "status": "knockdown", "targets": "upToTwoOpponents" }
+          ] }
+      ] },
+    { "code": "GUNS 26", "name": "Duel II", "type": "upgrade", "cost": 3, "upgrades": "duel", "level": 2,
+      "replaces": [{
+        "id": "duel", "name": "Duel II", "defenseDice": 1,
+        "effects": [{ "op": "opposedRoll", "winOn": "gte",
+          "onWin": [{ "op": "choose", "options": [
+            [{ "op": "damage", "amount": 3, "target": "attacker" }],
+            [{ "op": "preventDamage", "amount": "ceil(incoming/2)" }]
+          ] }],
+          "onLose": [{ "op": "damage", "amount": 1, "target": "attacker" }] }]
+      }] },
+    { "code": "GUNS 27", "name": "Quick Draw II", "type": "upgrade", "cost": 2, "upgrades": "quick_draw", "level": 2,
+      "replaces": [{
+        "id": "quick_draw", "name": "Quick Draw II",
+        "effects": [
+          { "op": "gainStatus", "status": "reload", "count": 1, "when": "upkeep" },
+          { "op": "reloadRerollAllowed" }
+        ]
+      }] },
+    { "code": "GUNS 28", "name": "Wanted!", "type": "mainAction", "cost": 2,
+      "text": "Inflict Bounty on a chosen opponent.",
+      "effects": [{ "op": "inflictStatus", "status": "bounty", "target": "chosenOpponent" }] },
+    { "code": "GUNS 29", "name": "Spin the Chamber!", "type": "mainAction", "cost": 1,
+      "text": "Gain Reload.",
+      "effects": [{ "op": "gainStatus", "status": "reload", "count": 1 }] },
+    { "code": "GUNS 30", "name": "Roulette!", "type": "mainAction", "cost": 1,
+      "text": "Choose a player and roll 1 die. Bullet: deal 2 damage. Dash: inflict Knockdown. Bullseye: inflict Bounty.",
+      "effects": [{ "op": "rollTable", "target": "chosenPlayer", "table": {
+        "bullet": [{ "op": "damage", "amount": 2 }],
+        "dash": [{ "op": "inflictStatus", "status": "knockdown" }],
+        "bullseye": [{ "op": "inflictStatus", "status": "bounty" }]
+      } }] },
+    { "code": "GUNS 31", "name": "Wild West!", "type": "rollAction", "cost": 1, "attackModifier": true,
+      "text": "When you spend a Reload, you may re-roll that die once. If you do, add 1 more damage.",
+      "effects": [{ "op": "reloadRerollAllowed", "bonusDamageIfRerolled": 1 }] },
+    { "code": "GUNS 32", "name": "Eat Lead!", "type": "rollAction", "cost": 1, "attackModifier": true,
+      "text": "Roll 5 dice. Add 1 damage per Bullet. If 4 or more damage was added, inflict Knockdown.",
+      "effects": [{ "op": "rollAddDamage", "dice": 5, "perSymbol": { "bullet": 1 },
+        "if": { "addedAtLeast": 4 }, "then": [{ "op": "inflictStatus", "status": "knockdown" }] }] }
+  ],
+  "faq": [
+    "Bounty's +1 damage and +1 CP apply even if the target prevents or avoids all the damage.",
+    "Evasive can't avoid an Ultimate; Ultimates can't be prevented in any way.",
+    "Several Evasive can be spent against one hit (stack limit 3).",
+    "Evasive works against undefendable damage (undefendable only blocks the Defensive Ability).",
+    "Cards can change an Evasive or Reload die roll if the card is playable in the current phase.",
+    "Reload stack limit is 2, so a second one can be gained while holding one."
+  ]
+}
