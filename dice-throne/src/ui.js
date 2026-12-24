@@ -99,6 +99,18 @@ function playerPanel(p) {
     ${upgradesLine(p)}<div class="stats"><span>CP <b>${p.cp}</b></span><span>Hand <b>${p.hand.length}</b></span><span>Deck ${p.deck.length}${lim}</span></div>
     <div class="chips">${chips(p)}</div></section>`;
 }
+const miniSym = (p, v) => `<i class="ms">${symSvg(symOf(p, v))}</i>`;
+function miniDie(p, v, ch) { return `<span class="md ${ch ? (ch.by === 0 ? 'byyou' : 'bycpu') : ''}">${symSvg(symOf(p, v))}<b>${v}</b></span>`; }
+function changesView() {
+  const L = G.diceLog || [];
+  if (!L.length) return '';
+  const rows = L.slice(-6).map(x => {
+    const o = G.players[x.owner], who = x.by === 0 ? 'You' : 'CPU';
+    const whose = x.owner === 0 ? 'your' : "CPU's";
+    return `<li class="${x.by === 0 ? 'byyou' : 'bycpu'}"><b>${who}</b>${x.card ? ' · ' + esc(x.card) : ''}: ${whose} ${x.purpose === 'defensive' ? 'defense' : 'attack'} die ${x.i + 1} ${miniDie(o, x.from)} → ${miniDie(o, x.to)}${x.how === 're-roll' ? ' (re-roll)' : ''}</li>`;
+  }).join('');
+  return `<div class="chlog"><em>Dice changes this attack</em><ol>${rows}</ol></div>`;
+}
 function dieView(p, v, i, d, keys) {
   const pl = G.planning;
   if (pl) v = pl.vals[i];
@@ -108,11 +120,11 @@ function dieView(p, v, i, d, keys) {
   const blank = !d.rolled && !G.rollAnim;
   const ch = !pl && d.changed && d.changed[i];
   const pm = pl && pl.marks[i];
-  let badge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${SYM[symOf(p, ch.was)].g}${ch.was}</span>` : '';
-  if (pm && pm.was != null) badge = `<span class="was plan">was ${SYM[symOf(p, pm.was)].g}${pm.was}</span>`;
+  let badge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${miniSym(p, ch.was)}${ch.was}</span>` : '';
+  if (pm && pm.was != null) badge = `<span class="was plan">was ${miniSym(p, pm.was)}${pm.was}</span>`;
   const key = keys && keys.includes(i);
   const cls = ['die', locked && !pl ? 'locked' : '', sel ? 'sel' : '', ch && !blank ? 'chg ' + (ch.by === 0 ? 'byyou' : 'bycpu') : '',
-    pm ? 'planned' : '', pm && pm.pending ? 'pending' : '', G.rollAnim ? 'spin' : ''].join(' ');
+    pm ? 'planned' : '', pm && pm.pending ? 'pending' : '', ch && Date.now() - (ch.t || 0) < 1400 ? 'flash' : '', G.rollAnim ? 'spin' : ''].join(' ');
   const face = blank ? '<span class="q">?</span>' : pm && pm.reroll ? `<span class="n">${v}</span><span class="q">?</span><span class="sn">re-roll</span>` : `<span class="n">${v}</span>${symSvg(symOf(p, v))}<span class="sn">${s.n}</span>`;
   return `<button class="${cls}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
     ${face}${locked && !pl ? '<span class="lk">kept</span>' : key ? '<span class="lk key">key</span>' : ''}${badge}</button>`;
@@ -136,12 +148,12 @@ function tableView() {
       hint = `<b>${esc(owner.board.defensive.name)} with these dice:</b> ${esc(previewDefense(owner, shownVals()).join(' · '))}`;
     }
     if (G.planning) hint += `<div class="chgnote">Preview only: nothing changes until you confirm.</div>`;
-    else if (Object.keys(d.changed || {}).length && !G.rollAnim) hint += `<div class="chgnote">Marked dice were changed by a card.</div>`;
+
   }
   const last = G.log.slice(-3).map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   return `<section class="felt">
     <div class="phase">Turn ${G.turn} · ${G.active === 0 ? 'Your turn' : "CPU's turn"} · ${esc(G.phase)}</div>
-    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${cpuPlayView()}${stackView()}
+    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${cpuPlayView()}${stackView()}${changesView()}
     <button class="last" data-act="log">${last}</button></section>`;
 }
 function cpuPlayView() {
@@ -165,7 +177,8 @@ function stackView() {
     if (ctx.dodged) rows.push(['Evasive', 'dodged the attack']);
     if (ctx.ultimate) rows.push(['Ultimate', "can't be reduced"]);
     if (ctx.toAttacker) rows.push([`Back at ${nm(A)}`, ctx.toAttacker - ctx.prevent[A.idx] > 0 ? ctx.toAttacker - ctx.prevent[A.idx] : 0]);
-    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU' : 'Your'} ${esc(ctx.abil.name)} <span>→ ${D.isAI ? 'CPU' : 'you'}</span></div>
+    const ad = G.attackDice && G.dice && G.dice.purpose === 'defensive' ? `<div class="sr"><span>Attack dice</span><b class="mdrow">${G.attackDice.values.map((v, i) => miniDie(A, v, G.attackDice.changed[i])).join('')}</b></div>` : '';
+    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU' : 'Your'} ${esc(ctx.abil.name)} <span>→ ${D.isAI ? 'CPU' : 'you'}</span></div>${ad}
       ${rows.map(r => `<div class="sr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}
       <div class="sr tot"><span>${D.isAI ? 'CPU takes' : 'You take'}</span><b>${q.toD + q.col}</b></div></div>`;
   }
