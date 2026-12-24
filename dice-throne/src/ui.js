@@ -66,9 +66,11 @@ function dieView(p, v, i, d) {
   const locked = d.locked[i], sel = dieSelectable(i), lockable = canLock();
   const act = sel ? 'die' : lockable ? 'lock' : '';
   const blank = !d.rolled && !G.rollAnim;
-  return `<button class="die ${locked ? 'locked' : ''} ${sel ? 'sel' : ''} ${G.rollAnim ? 'spin' : ''}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
+  const ch = d.changed && d.changed[i];
+  const chBadge = ch && !blank ? `<span class="was ${ch.by === 0 ? 'byyou' : 'bycpu'}">was ${SYM[symOf(p, ch.was)].g}${ch.was}</span>` : '';
+  return `<button class="die ${locked ? 'locked' : ''} ${sel ? 'sel' : ''} ${ch && !blank ? 'chg ' + (ch.by === 0 ? 'byyou' : 'bycpu') : ''} ${G.rollAnim ? 'spin' : ''}" ${act ? `data-act="${act}" data-i="${i}"` : 'tabindex="-1"'} style="--c:${s.c}">
     ${blank ? '<span class="g">?</span>' : `<span class="n">${v}</span><span class="g">${s.g}</span><span class="sn">${s.n}</span>`}
-    ${locked ? '<span class="lk">kept</span>' : ''}</button>`;
+    ${locked ? '<span class="lk">kept</span>' : ''}${chBadge}</button>`;
 }
 function tableView() {
   const d = G.dice;
@@ -81,12 +83,52 @@ function tableView() {
       const opts = abilityOptions(owner, d.values);
       hint = opts.length ? 'Matches: ' + opts.map(o => esc(o.abil.name)).join(', ') : 'No ability matches yet';
     }
+    if (d.purpose === 'defensive' && d.rolled && !G.rollAnim) {
+      hint = `<b>${esc(owner.board.defensive.name)} with these dice:</b> ${esc(previewDefense(owner, d.values).join(' · '))}`;
+    }
+    if (Object.keys(d.changed || {}).length && !G.rollAnim) hint += `<div class="chgnote">Marked dice were changed by a card.</div>`;
   }
   const last = G.log.slice(-3).map(l => `<div class="${l.cls}">${esc(l.msg)}</div>`).join('');
   return `<section class="felt">
     <div class="phase">Turn ${G.turn} · ${G.active === 0 ? 'Your turn' : "CPU's turn"} · ${esc(G.phase)}</div>
-    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>
+    <div class="dlabel">${label}</div>${diceHtml}<div class="hint">${hint}</div>${stackView()}
     <button class="last" data-act="log">${last}</button></section>`;
+}
+function stackView() {
+  const ctx = G.ctx;
+  if (ctx) {
+    const A = ctx.attacker, D = ctx.defender, q = preview(ctx);
+    const rows = [];
+    const parts = [];
+    if (ctx.normal) parts.push(`${ctx.normal}`);
+    if (ctx.undef) parts.push(`${ctx.undef} undefendable`);
+    if (ctx.mod) parts.push(`${ctx.mod} bonus`);
+    rows.push(['Attack', parts.length ? parts.join(' + ') : '0']);
+    if (ctx.collateral) rows.push(['Collateral', ctx.collateral]);
+    if (ctx.prevent[D.idx]) rows.push(['Prevented', '−' + ctx.prevent[D.idx]]);
+    if (ctx.preventHalf) rows.push(['Defense', 'prevents half']);
+    if (ctx.dodged) rows.push(['Evasive', 'dodged the attack']);
+    if (ctx.ultimate) rows.push(['Ultimate', "can't be reduced"]);
+    if (ctx.toAttacker) rows.push([`Back at ${nm(A)}`, ctx.toAttacker - ctx.prevent[A.idx] > 0 ? ctx.toAttacker - ctx.prevent[A.idx] : 0]);
+    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU' : 'Your'} ${esc(ctx.abil.name)} <span>→ ${D.isAI ? 'CPU' : 'you'}</span></div>
+      ${rows.map(r => `<div class="sr"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}
+      <div class="sr tot"><span>${D.isAI ? 'CPU takes' : 'You take'}</span><b>${q.toD + q.col}</b></div></div>`;
+  }
+  if (G.announced && G.dice && G.dice.purpose === 'offensive') {
+    const A = G.players[G.dice.owner], ch = G.announced;
+    const valid = abilityOptions(A, G.dice.values).some(o => o.abil.id === ch.abil.id);
+    const lines = valid ? previewEffects(effectsOf(ch, G.dice.values), A, other(A), symsOf(A, G.dice.values)) : ['dice no longer match'];
+    return `<div class="stack"><div class="sh">${A.isAI ? 'CPU is' : "You're"} going for ${esc(ch.abil.name)}</div><div class="sl">${esc(lines.join(' · '))}</div></div>`;
+  }
+  return '';
+}
+function outcomeIf(vals) {
+  const d = G.dice, o = G.players[d.owner];
+  if (d.purpose === 'defensive') return previewDefense(o, vals).slice(0, 3).join(', ');
+  const pa = previewAttack(o, vals);
+  if (!pa) return `${o.isAI ? 'CPU' : 'you'}: no match`;
+  const dmg = pa.lines.filter(l => /dmg/.test(l)).slice(0, 2).join(' + ');
+  return `${o.isAI ? 'CPU: ' : ''}${pa.choice.abil.name}${dmg ? ' (' + dmg + ')' : ''}`;
 }
 function btn(label, act, extra = '', cls = '') { return `<button class="b ${cls}" data-act="${act}" ${extra}>${label}</button>`; }
 function promptView() {
@@ -103,7 +145,8 @@ function promptView() {
     }
     case 'ability': {
       text = r.title;
-      b = picks(r.options.map((o, i) => ({ label: abilLabelShort(o), value: i, cls: o.ultimate ? 'ult' : 'pri' })).concat([{ label: 'No attack', value: -1 }]));
+      const A = me();
+      b = picks(r.options.map((o, i) => ({ label: `${o.abil.name} → ${previewEffects(effectsOf(o, G.dice.values), A, other(A), symsOf(A, G.dice.values)).join(', ')}`, value: i, cls: o.ultimate ? 'ult' : 'pri' })).concat([{ label: 'No attack', value: -1 }]));
       break;
     }
     case 'window': {
@@ -111,9 +154,19 @@ function promptView() {
       b = r.specials.map(s => btn(esc(s.label), 'special', `data-id="${s.id}"`, 'pri')).join('') + btn('Pass', 'pass');
       break;
     }
-    case 'die': text = r.title + ' — tap a highlighted die.'; if (r.allowSkip) b = btn('Stop', 'skip'); break;
-    case 'value': { const p = G.players[G.dice.owner]; text = r.title; b = picks([1, 2, 3, 4, 5, 6].map(v => ({ label: `${v} ${SYM[symOf(p, v)].g}`, value: v }))); break; }
-    case 'delta': text = r.title; b = picks(r.opts.map(d => ({ label: d > 0 ? 'Raise +1' : 'Lower −1', value: d }))); break;
+    case 'die': text = r.title + ' — tap a highlighted die. ' + (G.dice ? 'Now: ' + outcomeIf(G.dice.values) : ''); if (r.allowSkip) b = btn('Stop', 'skip'); break;
+    case 'value': {
+      const p = G.players[G.dice.owner], cur = G.dice.values;
+      text = `${r.title} Now: ${outcomeIf(cur)}`;
+      b = picks([1, 2, 3, 4, 5, 6].map(v => { const n = cur.slice(); n[r.i] = v; return { label: `${v} ${SYM[symOf(p, v)].g} → ${outcomeIf(n)}`, value: v, cls: v === cur[r.i] ? 'dim' : '' }; }));
+      break;
+    }
+    case 'delta': {
+      const cur = G.dice.values;
+      text = `${r.title} Now: ${outcomeIf(cur)}`;
+      b = picks(r.opts.map(dl => { const n = cur.slice(); n[r.i] += dl; return { label: `${dl > 0 ? 'Raise to' : 'Lower to'} ${n[r.i]} → ${outcomeIf(n)}`, value: dl }; }));
+      break;
+    }
     case 'player': text = r.title; b = picks(r.options.map(i => ({ label: i === 0 ? 'You' : 'CPU', value: i }))); break;
     case 'status': { const t = G.players[r.player]; text = r.title; b = picks(statusKeys(t).map(k => ({ label: STATUS[k].name, value: k }))); break; }
     case 'number': { text = r.title; const arr = []; for (let n = r.min; n <= r.max; n++) arr.push({ label: String(n), value: n }); b = picks(arr); break; }
