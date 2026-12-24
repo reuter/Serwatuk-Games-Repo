@@ -36,7 +36,7 @@ header{background:var(--red);color:#fff;padding:10px 16px;display:flex;align-ite
 header h1{margin:0;font-size:26px;line-height:1.05;flex:1;color:var(--gold);text-shadow:0 2px 0 var(--redd)}
 header .btn{min-height:40px;padding:0 12px;background:rgba(255,255,255,.18);color:#fff;font-size:14px}
 header #themeBtn{min-width:40px;padding:0;font-size:18px}
-main{max-width:760px;margin:0 auto;padding:12px 12px 240px}
+main{max-width:760px;margin:0 auto;padding:12px 12px calc(32px + env(safe-area-inset-bottom))}
 </style>
 <header>
   <h1>Roll For It!</h1>
@@ -110,26 +110,15 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 240px}
   <div id="cards"></div>
 
 <style>
-#log{margin-top:22px;font-size:14px;color:var(--mute)}
-#log h3{font-size:16px;margin:0 0 6px;color:var(--ink)}
-#log h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#logBtn{min-height:44px;padding:0 14px;font-size:14px}
-#log.off ol{display:none}
-#log ol{margin:0;padding-left:20px;display:grid;gap:3px}
-</style>
-  <div id="log"><h3><span>What's happened</span><button class="btn" id="logBtn" aria-expanded="true">Hide</button></h3><ol id="logList" reversed></ol></div>
-</section>
-</main>
-
-<style>
-#tray{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:4px solid var(--cur,var(--red));box-shadow:0 -6px 20px rgba(0,0,0,.12);padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:5}
+#tray{margin-top:22px;background:var(--panel);border:2px solid var(--line);border-top:5px solid var(--cur,var(--red));border-radius:18px;box-shadow:0 4px 14px rgba(0,0,0,.08);padding:12px}
 #tray[hidden]{display:none}
-#tray .wrap{max-width:760px;margin:0 auto;display:grid;gap:10px}
+#tray .wrap{display:grid;gap:12px}
 #who{display:flex;align-items:center;gap:8px;font-family:Fredoka;font-size:20px;line-height:1.1}
 #who .sw{width:22px;height:22px;padding:0;flex:none}
 #msg{color:var(--mute);font-size:14px;font-weight:600;min-height:20px}
-#rolled{display:flex;gap:10px;flex-wrap:wrap;min-height:52px;align-items:center}
-#rolled button{width:52px;padding:0;border:0;background:none;border-radius:12px;transition:transform .15s,opacity .15s}
+#rolled{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:192px;margin:0 auto}
+#rolled:empty{display:none}
+#rolled button{width:56px;padding:0;border:0;background:none;border-radius:12px;transition:transform .15s,opacity .15s}
 #rolled button .d{background:var(--cur);--pip:var(--curpip)}
 #rolled button.sel{transform:translateY(-6px) scale(1.08)}
 #rolled button.sel .d{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--gold)}
@@ -152,6 +141,19 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 240px}
     <div id="acts"></div>
   </div>
 </div>
+
+<style>
+#log{margin-top:22px;font-size:14px;color:var(--mute)}
+#log h3{font-size:16px;margin:0 0 6px;color:var(--ink)}
+#log h3{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#logBtn{min-height:44px;padding:0 14px;font-size:14px}
+#log.off ol{display:none}
+#log ol{margin:0;padding-left:20px;display:grid;gap:3px}
+</style>
+  <div id="log"><h3><span>What's happened</span><button class="btn" id="logBtn" aria-expanded="true">Hide</button></h3><ol id="logList" reversed></ol></div>
+</section>
+</main>
+
 
 <style>
 .ov{position:fixed;inset:0;background:rgba(30,10,10,.6);display:grid;place-items:center;padding:20px;z-index:10}
