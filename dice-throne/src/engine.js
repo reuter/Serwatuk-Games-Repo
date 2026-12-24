@@ -582,8 +582,9 @@ async function resolveAbility(A, D, choice) {
   };
   G.players.forEach(x => x.prevent = 0);
   G.attackDice = { owner: A.idx, values: G.dice.values.slice(), changed: Object.assign({}, G.dice.changed) };
-  log(`${nm(A)} ${vb(A, 'use', 'uses')} ${choice.abil.name}!`, 'big');
-  HOOKS.toast(`${choice.abil.name}!`);
+  const bang = /!$/.test(choice.abil.name) ? choice.abil.name : choice.abil.name + '!';
+  log(`${nm(A)} ${vb(A, 'use', 'uses')} ${bang}`, 'big');
+  HOOKS.toast(bang);
   await sleep(500);
   const vals = G.dice.values.slice();
   await runEffects(effectsOf(choice, vals), { actor: A, opp: D, ctx, syms: symsOf(A, vals), role: 'offense' });

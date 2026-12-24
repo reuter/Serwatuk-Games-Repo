@@ -42,8 +42,10 @@ function applyTheme(t) { document.documentElement.dataset.theme = t; const m = d
 function toggleTheme() { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); render(); }
 
 function toast(msg, tone) {
-  $toast.innerHTML = '<span>' + esc(msg) + '</span>'; $toast.className = 'show ' + (tone || '');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $toast.className = '', 1500);
+  const shape = msg.length <= 14 ? 'burst' : 'cap';
+  $toast.innerHTML = '<span>' + esc(msg) + '</span>'; $toast.className = 'show ' + shape + ' ' + (tone || '');
+  const ms = (1300 + msg.length * 35) * Math.max(0.8, HOOKS.speed || 1);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $toast.className = '', ms);
 }
 
 /* ---------- helpers ---------- */
