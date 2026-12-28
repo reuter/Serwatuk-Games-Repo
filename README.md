@@ -10,6 +10,7 @@ All of Andy's browser games in one repo, served from **games.serwatuk.ca** behin
 | `/roll-for-it/` | Roll For It! | Hotseat dice game for 2 to 8 players. One file: `roll-for-it/index.html`. |
 | `/farkle/` | Farkle | Solo, 10 rounds, arcade-style top 10 with initials (saved per device). One file: `farkle/index.html`. |
 | `/dice-throne/` | Dice Throne | 1v1 vs CPU, Gunslinger and Pyromancer. Edit `dice-throne/src/` (engine, UI, hero JSON), then run `python3 dice-throne/src/build.py`. `node dice-throne/src/selftest.js` plays 100 CPU games to catch rule errors. |
+| `/bang/` | Bang! | Solo vs 3 to 6 CPU players, Easy to Hard. Edit `bang/src/` (cards, engine, bots, art, UI), then run `node bang/build.mjs`. Tests: `node --test bang/test/rules.test.mjs` and `node bang/test/sim.mjs 5000`. Online multiplayer comes next. |
 | external | Got Five! | Lives in its own repo (`reuter/gotfive`) and Worker at gotfive.serwatuk.ca. Only linked from here. |
 
 ## Deploy (Cloudflare Workers, static assets)
@@ -32,7 +33,7 @@ All of Andy's browser games in one repo, served from **games.serwatuk.ca** behin
 Each game, and the landing page, has its own service worker scoped to its folder and its own manifest, so each installs as a separate app.
 
 - Open a game once while online and signed in. After that it plays with no connection.
-- Ace-catraz, Roll For It!, Farkle, Dice Throne and the landing page check the network first when online, so updates arrive right away and an expired Access session leads to the sign-in page. Offline, they serve the cached copy.
+- Ace-catraz, Roll For It!, Farkle, Dice Throne, Bang! and the landing page check the network first when online, so updates arrive right away and an expired Access session leads to the sign-in page. Offline, they serve the cached copy.
 - Wild Solo serves its cached copy first and updates in the background. If its Access session has expired it keeps playing the version it has; opening the landing page (or any other game) online signs you back in, and Wild Solo updates on its next launch.
 - Redirects (Cloudflare's `/index.html` → `/`, and Access's sign-in page) are never cached in place of a game.
 - Moving to this domain is a new site to the browser: reinstall the apps from here, and saved games from the old addresses don't carry over.

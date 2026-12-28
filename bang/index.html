@@ -119,6 +119,7 @@ svg{display:block}
 .lap .card .t{text-align:left;padding-left:5px}.lap .card>svg{align-self:flex-start;margin-left:2px}.lap .card:last-child>svg,.lap .card.sel>svg{align-self:center;margin-left:0}
 .card.no{background:var(--bg)}.card.no>svg{opacity:.45}.card.no .t{opacity:.6}
 .card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--sun),0 0 0 5px var(--ink);z-index:2}
+.many .card.sel{z-index:auto;box-shadow:0 0 0 3px var(--sun)}
 .pick .card.sel{transform:none}
 .mini{width:62px;height:88px;border-radius:6px}.mini .t{font-size:10.5px;height:18px;line-height:18px}.mini>svg{width:40px;height:40px;margin-top:4px}.mini .v{font-size:13.5px}.mini .suit{width:12px;height:12px}
 
@@ -1208,7 +1209,7 @@ function start() {
   const L = ['easy', 'medium', 'hard'];
   const seats = Array.from({ length: prefs.players }, (_, i) => (i === ME ? { name: 'You', role: prefs.role === 'any' ? undefined : prefs.role } : { name: '', bot: prefs.level === 'mixed' ? L[Math.floor(Math.random() * 3)] : prefs.level }));
   S = newGame(seats, { extras: prefs.extras, pickTwo: prefs.pickTwo, autoPass: true });
-  begin();
+  save(); begin();
 }
 
 /* ---------- game screen ---------- */
@@ -1282,6 +1283,7 @@ function hand(v, live) {
   if (!p.hand.length) { el.innerHTML = `<span class="empty">${p.alive ? 'No cards in hand' : ''}</span>`; return; }
   const usable = live ? usableCards() : null;
   el.classList.toggle('lap', p.hand.length > 5);
+  el.classList.toggle('many', mode === 'sid' || q?.type === 'discard');
   const x = el.scrollLeft, room = el.clientWidth - 24, gap = Math.max(36 - 76, Math.min(7, (room - 76) / (p.hand.length - 1 || 1) - 76));
   el.innerHTML = p.hand.map((c, i) => cardHTML(c, { cls: (sel === c || multi.has(c) ? 'sel' : '') + (usable && !usable.has(c) ? ' no' : ''), attr: `style="${i ? `margin-left:${gap}px` : ''}" aria-pressed="${sel === c || multi.has(c)}"` })).join('');
   el.scrollLeft = x;

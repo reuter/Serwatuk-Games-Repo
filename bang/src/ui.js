@@ -76,7 +76,7 @@ function start() {
   const L = ['easy', 'medium', 'hard'];
   const seats = Array.from({ length: prefs.players }, (_, i) => (i === ME ? { name: 'You', role: prefs.role === 'any' ? undefined : prefs.role } : { name: '', bot: prefs.level === 'mixed' ? L[Math.floor(Math.random() * 3)] : prefs.level }));
   S = newGame(seats, { extras: prefs.extras, pickTwo: prefs.pickTwo, autoPass: true });
-  begin();
+  save(); begin();
 }
 
 /* ---------- game screen ---------- */
@@ -150,6 +150,7 @@ function hand(v, live) {
   if (!p.hand.length) { el.innerHTML = `<span class="empty">${p.alive ? 'No cards in hand' : ''}</span>`; return; }
   const usable = live ? usableCards() : null;
   el.classList.toggle('lap', p.hand.length > 5);
+  el.classList.toggle('many', mode === 'sid' || q?.type === 'discard');
   const x = el.scrollLeft, room = el.clientWidth - 24, gap = Math.max(36 - 76, Math.min(7, (room - 76) / (p.hand.length - 1 || 1) - 76));
   el.innerHTML = p.hand.map((c, i) => cardHTML(c, { cls: (sel === c || multi.has(c) ? 'sel' : '') + (usable && !usable.has(c) ? ' no' : ''), attr: `style="${i ? `margin-left:${gap}px` : ''}" aria-pressed="${sel === c || multi.has(c)}"` })).join('');
   el.scrollLeft = x;

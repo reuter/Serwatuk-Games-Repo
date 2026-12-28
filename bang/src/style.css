@@ -107,6 +107,7 @@ svg{display:block}
 .lap .card .t{text-align:left;padding-left:5px}.lap .card>svg{align-self:flex-start;margin-left:2px}.lap .card:last-child>svg,.lap .card.sel>svg{align-self:center;margin-left:0}
 .card.no{background:var(--bg)}.card.no>svg{opacity:.45}.card.no .t{opacity:.6}
 .card.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--sun),0 0 0 5px var(--ink);z-index:2}
+.many .card.sel{z-index:auto;box-shadow:0 0 0 3px var(--sun)}
 .pick .card.sel{transform:none}
 .mini{width:62px;height:88px;border-radius:6px}.mini .t{font-size:10.5px;height:18px;line-height:18px}.mini>svg{width:40px;height:40px;margin-top:4px}.mini .v{font-size:13.5px}.mini .suit{width:12px;height:12px}
 
