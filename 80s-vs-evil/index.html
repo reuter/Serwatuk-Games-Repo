@@ -1,0 +1,4884 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The 80s vs Evil</title>
+<meta name="description" content="Solo 1980s roll-and-write adventure: explore locations, rescue allies, build traps, and defeat Wolfman.">
+<meta name="theme-color" content="#f6f1e7">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>try{var t=localStorage.getItem('80s-theme')||localStorage.getItem('sg-theme');if(t==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#0e0d18'}}catch(e){}</script>
+<style>:root {
+  --bg: #f6f1e7;
+  --bg-accent: #ece4d4;
+  --panel: #ffffff;
+  --panel-2: #f9f6ef;
+  --ink: #16141f;
+  --ink-stroke: #16141f;
+  --mute: #58526b;
+  --line: #16141f;
+  --line-soft: #d6cec0;
+  --magenta: #db176e;
+  --magenta-soft: #fce7f1;
+  --teal: #0b8a7e;
+  --teal-soft: #dcf7f3;
+  --lime: #7ec814;
+  --lime-dark: #3f6f06;
+  --lime-soft: #edfbd3;
+  --amber: #c96a00;
+  --amber-soft: #fef3d9;
+  --purple: #7333e6;
+  --purple-soft: #f0e8ff;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --shadow: 3px 3px 0 #16141f;
+  --shadow-sm: 2px 2px 0 #16141f;
+  --radius: 14px;
+  --font-display: Impact, "Arial Black", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0e0d18;
+  --bg-accent: #181629;
+  --panel: #1a182b;
+  --panel-2: #24213a;
+  --ink: #f5f2ff;
+  --ink-stroke: #0e0d18;
+  --mute: #aba4c8;
+  --line: #49436b;
+  --line-soft: #312c4d;
+  --magenta: #ff3b93;
+  --magenta-soft: #3a142d;
+  --teal: #2dd4bf;
+  --teal-soft: #103538;
+  --lime: #a3e635;
+  --lime-dark: #bef264;
+  --lime-soft: #223410;
+  --amber: #fbbf24;
+  --amber-soft: #382a10;
+  --purple: #b48eff;
+  --purple-soft: #2a1d47;
+  --danger: #f87171;
+  --danger-soft: #3c1518;
+  --shadow: 3px 3px 0 #07060d;
+  --shadow-sm: 2px 2px 0 #07060d;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.45 var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: clip;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--magenta);
+  outline-offset: 2px;
+}
+
+.app {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 10px 12px 36px;
+}
+
+/* --- Shared Buttons & Badges --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 11px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: transform .1s ease, background .12s ease;
+}
+.btn:active:not(:disabled) { transform: translate(1px, 1px); box-shadow: none; }
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+.btn-primary { background: var(--magenta); color: #fff; border-color: var(--line); }
+.btn-teal { background: var(--teal); color: #fff; }
+.btn-lime { background: var(--lime); color: #16141f; }
+.btn-amber { background: var(--amber); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-ghost { background: var(--panel-2); box-shadow: none; border-color: var(--line-soft); }
+.btn-sm { min-height: 36px; padding: 5px 10px; font-size: 13px; border-radius: 9px; }
+.btn-ico {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 11px;
+  flex: none;
+}
+
+.ico { width: 18px; height: 18px; flex: none; vertical-align: middle; }
+.ico-lg { width: 24px; height: 24px; }
+.portrait { width: 52px; height: 52px; border-radius: 10px; border: 2px solid var(--line); flex: none; }
+.portrait-sm { width: 34px; height: 34px; border-radius: 7px; border: 1.5px solid var(--line); }
+.brand-logo { width: min(300px, 90%); height: auto; display: block; margin: 0 auto; }
+
+.card {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 14px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--panel-2);
+}
+.pill-magenta { background: var(--magenta-soft); color: var(--magenta); border-color: var(--magenta); }
+.pill-teal { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+.pill-lime { background: var(--lime-soft); color: var(--lime-dark); border-color: var(--lime); }
+.pill-amber { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+.pill-purple { background: var(--purple-soft); color: var(--purple); border-color: var(--purple); }
+
+/* --- Top Header Bar --- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.topbar-title {
+  flex: 1;
+  min-width: 0;
+}
+.topbar-title h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: .02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mute);
+  margin-top: 2px;
+  flex-wrap: wrap;
+}
+.time-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.time-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--lime-dark);
+}
+.time-dot.spent { opacity: .28; text-decoration: line-through; }
+
+/* --- Resource HUD --- */
+.hud {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.res-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  font-weight: 800;
+  font-size: 15px;
+}
+.res-btn .res-lbl { font-size: 11px; font-weight: 700; color: var(--mute); display: block; line-height: 1; }
+.res-btn .res-val { font-family: var(--font-mono); font-size: 16px; line-height: 1.1; display: block; }
+.res-btn.health { color: var(--danger); }
+.res-btn.stamina { color: var(--amber); }
+.res-btn.focus { color: var(--teal); }
+.res-btn.song { color: var(--purple); }
+.res-btn.active { outline: 3px solid var(--magenta); background: var(--magenta-soft); }
+.res-btn.low { background: var(--danger-soft); animation: pulse-soft 1.4s infinite; }
+
+/* --- Title / Start Screen --- */
+.title-screen { display: grid; gap: 14px; }
+.hero-banner {
+  text-align: center;
+  background: linear-gradient(135deg, var(--panel) 0%, var(--bg-accent) 100%);
+  position: relative;
+  overflow: hidden;
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 5px, rgba(0,0,0,.025) 5px, rgba(0,0,0,.025) 6px);
+  pointer-events: none;
+}
+.hero-banner p { margin: 8px auto 0; max-width: 48ch; color: var(--mute); font-size: 14px; }
+.matchup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .matchup { grid-template-columns: 1fr; }
+}
+.match-card {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+}
+.match-card h3 { margin: 0 0 2px; font-family: var(--font-display); font-size: 17px; letter-spacing: .02em; text-transform: uppercase; }
+.match-card p { margin: 0; font-size: 13px; color: var(--mute); }
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.title-actions .btn { flex: 1 1 150px; }
+
+/* --- Location Picker & Story Roll --- */
+.loc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.loc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+.loc-card.done { opacity: .6; box-shadow: none; background: var(--panel-2); }
+.loc-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 2px solid var(--line-soft);
+  padding-bottom: 6px;
+}
+.loc-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 19px;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+.ally-preview {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 7px 8px;
+  border-radius: 10px;
+  background: var(--teal-soft);
+  border: 1.5px solid var(--teal);
+  font-size: 12.5px;
+}
+.story-card {
+  border: 2px solid var(--magenta);
+  background: var(--magenta-soft);
+  border-radius: 12px;
+  padding: 12px;
+}
+.story-card h3 { margin: 0 0 4px; font-family: var(--font-display); font-size: 18px; color: var(--magenta); text-transform: uppercase; }
+.story-card p { margin: 3px 0; font-size: 13.5px; }
+
+/* --- Contextual Prompt / Action Banner --- */
+.prompt-bar {
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+.prompt-bar.danger { border-color: var(--danger); background: var(--danger-soft); }
+.prompt-bar.reward { border-color: var(--lime-dark); background: var(--lime-soft); }
+.prompt-bar.story { border-color: var(--magenta); background: var(--magenta-soft); }
+.prompt-bar.boss { border-color: var(--purple); background: var(--purple-soft); }
+.prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.prompt-title { font-weight: 800; font-size: 14.5px; }
+.prompt-sub { font-size: 13px; color: var(--mute); margin-top: 3px; }
+.prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* --- Boss Banner (Final Showdown) --- */
+.boss-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.boss-meters { flex: 1; min-width: 190px; display: grid; gap: 5px; }
+.boss-hp-row, .boss-silver-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.hp-pip {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid var(--line);
+  background: var(--danger);
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  color: #fff;
+  line-height: 1;
+}
+.hp-pip.hit { background: var(--panel-2); color: var(--mute); opacity: .45; }
+.silver-chip {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid var(--line);
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--panel-2);
+  color: var(--mute);
+}
+.silver-chip.lit {
+  background: var(--lime);
+  color: #16141f;
+  border-color: #16141f;
+}
+
+/* --- Location Board Grid --- */
+.board-wrap {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 10px;
+  margin-bottom: 10px;
+}
+.board-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.board-bar-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.showdown-nav {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.showdown-nav .btn { flex: 1; min-height: 36px; font-size: 12.5px; }
+@media (min-width: 780px) {
+  .showdown-nav { display: none; }
+}
+
+.grid-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
+}
+.grid {
+  display: grid;
+  gap: 3px;
+  margin: 0 auto;
+  width: max-content;
+}
+.cell {
+  width: var(--cell, 54px);
+  height: var(--cell, 54px);
+  border-radius: 8px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  padding: 0;
+}
+.cell-void {
+  background: transparent;
+  border: none;
+  pointer-events: none;
+}
+.cell-empty {
+  background: var(--panel-2);
+  border: 2px solid var(--line-soft);
+  color: var(--ink);
+}
+.cell-legal {
+  background: var(--lime-soft);
+  border: 2.5px dashed var(--lime-dark);
+  cursor: pointer;
+}
+.cell-legal:hover { transform: scale(1.04); border-style: solid; }
+.cell-legal .ghost-num {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--lime-dark);
+  opacity: .85;
+}
+.cell-marked {
+  border: 2px solid var(--line);
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 900;
+  cursor: default;
+}
+.cell-marked.by-good { color: var(--teal); background: var(--teal-soft); }
+.cell-marked.by-evil { color: var(--magenta); background: var(--magenta-soft); }
+.cell-marked.by-reward { color: var(--lime-dark); background: var(--lime-soft); }
+.cell-marked.seq-chain {
+  box-shadow: inset 0 0 0 2.5px var(--lime);
+}
+.cell-marked.seq-chain::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--lime-dark);
+}
+.cell-door {
+  background: var(--ink);
+  color: #fff;
+  border: 2px solid var(--line);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+:root[data-theme="dark"] .cell-door { background: #312c4d; color: var(--lime); }
+.cell-icon {
+  border: 2px solid var(--line);
+  background: var(--panel);
+}
+.cell-icon.res-health { color: var(--danger); background: var(--danger-soft); }
+.cell-icon.res-stamina { color: var(--amber); background: var(--amber-soft); }
+.cell-icon.res-focus { color: var(--teal); background: var(--teal-soft); }
+.cell-icon.res-song { color: var(--purple); background: var(--purple-soft); }
+.cell-icon.res-plot { color: var(--magenta); background: var(--magenta-soft); }
+.cell-icon.collected { opacity: .45; }
+.cell-icon.collected::after {
+  content: "✓";
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 99px;
+  background: var(--lime);
+  color: #16141f;
+  border: 1.5px solid #16141f;
+  font-size: 11px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+.cell-enemy {
+  border: 2px solid var(--line);
+  background: #1d1a2b;
+  color: #fff;
+}
+.cell-enemy.defeated { opacity: .42; }
+.cell-enemy.defeated::after {
+  content: "✕";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--lime);
+  text-shadow: 0 1px 3px #000;
+}
+.enemy-hp {
+  display: flex;
+  gap: 2px;
+  margin-top: 2px;
+}
+.enemy-pip {
+  width: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--magenta);
+  border: 1px solid #fff;
+}
+.enemy-pip.dmg { background: var(--lime); }
+.cell-ally {
+  border: 2px solid var(--teal);
+  background: var(--teal-soft);
+  padding: 2px;
+}
+.cell-ally.rescued { border-color: var(--lime-dark); box-shadow: 0 0 0 2px var(--lime); }
+.cell-ally .ally-tag {
+  position: absolute;
+  bottom: -5px;
+  background: var(--lime);
+  color: #16141f;
+  border: 1.5px solid #16141f;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 0 4px;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.cell-boss-merged {
+  grid-column: span 2;
+  grid-row: span 2;
+  width: calc(var(--cell, 44px) * 2 + 3px);
+  height: calc(var(--cell, 44px) * 2 + 3px);
+  border-radius: 10px;
+  border: 2.5px solid var(--line);
+  background: var(--lime);
+  color: #16141f;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+.cell-boss-merged .ico { width: 42px; height: 42px; }
+.seam-right { margin-right: 4px; }
+
+.board-legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--mute);
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* --- Dice Tray --- */
+.tray {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.dice-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.dice-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--panel-2);
+}
+.dice-group-lbl {
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+.dice-group.good .dice-group-lbl { color: var(--teal); }
+.dice-group.evil .dice-group-lbl { color: var(--magenta); }
+
+.die-btn {
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border-radius: 11px;
+  border: 2.5px solid transparent;
+  background: transparent;
+  position: relative;
+  display: grid;
+  place-items: center;
+  transition: transform .1s ease;
+}
+.die-btn:hover:not(:disabled) { transform: translateY(-2px); }
+.die-btn.selected {
+  border-color: var(--lime-dark);
+  background: var(--lime-soft);
+  transform: translateY(-3px);
+  box-shadow: 0 4px 0 var(--line);
+}
+.die-btn.reroll-pick {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+.die-btn.used { opacity: .32; }
+.die-btn.song-pick {
+  opacity: 1;
+  border-color: var(--purple);
+  background: var(--purple-soft);
+}
+.die-btn.locked-order { opacity: .45; }
+.die-svg { width: 40px; height: 40px; display: block; }
+.die-good .die-face { fill: #ffffff; stroke: var(--teal); stroke-width: 2.8; }
+.die-good .pip { fill: #0b5d56; }
+:root[data-theme="dark"] .die-good .die-face { fill: #123337; stroke: var(--teal); }
+:root[data-theme="dark"] .die-good .pip { fill: #e6fffb; }
+.die-evil .die-face { fill: #1d1626; stroke: var(--magenta); stroke-width: 2.8; }
+.die-evil .pip { fill: #ff4d9e; }
+.die-reward .die-face { fill: #edfbd3; stroke: #3f6f06; stroke-width: 2.8; }
+.die-reward .pip { fill: #16141f; }
+.die-num-tag {
+  position: absolute;
+  bottom: 0;
+  right: 1px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 3px;
+  line-height: 1.2;
+}
+
+.tray-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1.5px solid var(--line-soft);
+}
+
+/* --- Bottom Tabs Panel (Traps / Allies & Hero / Stories / Enemies / Log) --- */
+.tabs-nav {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin-bottom: 8px;
+  padding-bottom: 2px;
+}
+.tab-btn {
+  flex: 1 0 auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--line-soft);
+  background: var(--panel-2);
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.tab-btn.active {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--line);
+}
+.tab-badge {
+  background: var(--magenta);
+  color: #fff;
+  font-size: 11px;
+  padding: 0 5px;
+  border-radius: 99px;
+  min-width: 18px;
+  text-align: center;
+}
+.tab-badge.lime { background: var(--lime); color: #16141f; }
+
+.traps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+.trap-card {
+  border: 2px solid var(--line);
+  border-radius: 11px;
+  padding: 10px;
+  background: var(--panel-2);
+  display: grid;
+  gap: 6px;
+}
+.trap-card.built { background: var(--teal-soft); border-color: var(--teal); }
+.trap-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.trap-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  text-transform: uppercase;
+}
+.trap-slots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.trap-slot {
+  width: 38px;
+  height: 38px;
+  border-radius: 99px;
+  border: 2px dashed var(--line);
+  background: var(--panel);
+  font-family: var(--font-mono);
+  font-weight: 900;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+}
+.trap-slot.circled {
+  border-style: solid;
+  background: var(--teal);
+  color: #fff;
+  border-color: var(--line);
+}
+.trap-slot.clickable {
+  border-style: solid;
+  border-color: var(--lime-dark);
+  background: var(--lime);
+  color: #16141f;
+  animation: pulse-soft 1.2s infinite;
+}
+.trap-uses { display: flex; gap: 4px; align-items: center; }
+.use-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border: 2px solid var(--line);
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 900;
+}
+.use-box.spent { background: var(--mute); color: #fff; }
+
+/* --- Hero Tracks & Allies --- */
+.track-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.track-row:last-child { border-bottom: none; }
+.track-lbl { width: 76px; font-weight: 800; font-size: 12.5px; display: flex; align-items: center; gap: 4px; }
+.track-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 6px;
+  border-radius: 7px;
+  border: 1.5px solid var(--line);
+  background: var(--panel);
+  font-size: 12px;
+}
+.track-group.locked { opacity: .4; border-style: dashed; background: var(--panel-2); }
+.track-pip { font-weight: 900; }
+.track-pip.used { opacity: .25; text-decoration: line-through; }
+
+.ally-list, .story-list, .enemy-list {
+  display: grid;
+  gap: 8px;
+}
+.ally-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px;
+  border-radius: 11px;
+  border: 2px solid var(--line-soft);
+  background: var(--panel-2);
+}
+.ally-item.active { border-color: var(--teal); background: var(--teal-soft); }
+.ally-item.crossed { opacity: .55; text-decoration: line-through; }
+
+.stat-table {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+  text-align: center;
+}
+.stat-cell {
+  padding: 4px;
+  border-radius: 7px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--panel);
+}
+.stat-cell small { display: block; font-size: 10px; color: var(--mute); font-weight: 800; }
+.stat-cell strong { font-family: var(--font-mono); font-size: 14px; }
+
+.log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  max-height: 240px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.log-list li {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  border-left: 3px solid var(--line-soft);
+}
+.log-list li.danger { border-left-color: var(--danger); }
+.log-list li.good, .log-list li.victory { border-left-color: var(--lime-dark); }
+.log-list li.story { border-left-color: var(--magenta); }
+.log-list li.trap { border-left-color: var(--teal); }
+.log-list li.ally { border-left-color: var(--purple); }
+
+/* --- Scoring & High Scores --- */
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 10px 0;
+  font-size: 14px;
+}
+.score-table th, .score-table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+}
+.score-table td.num, .score-table th.num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-weight: 800;
+}
+.score-total {
+  font-size: 18px;
+  font-weight: 900;
+  background: var(--lime-soft);
+  color: var(--ink);
+}
+.initials-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.initials-input {
+  width: 96px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--panel-2);
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 900;
+  text-transform: uppercase;
+  text-align: center;
+  letter-spacing: .16em;
+}
+
+/* --- Native Dialog Modal --- */
+dialog.modal {
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(86vh, 720px);
+  padding: 0;
+  border: 2.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .4);
+  overflow: hidden;
+}
+dialog.modal::backdrop {
+  background: rgba(12, 10, 22, .62);
+  backdrop-filter: blur(2px);
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--line-soft);
+  background: var(--panel-2);
+}
+.modal-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  text-transform: uppercase;
+}
+.modal-body {
+  padding: 14px;
+  overflow-y: auto;
+  max-height: calc(min(86vh, 720px) - 66px);
+}
+.modal-body h3 {
+  margin: 12px 0 4px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  text-transform: uppercase;
+  color: var(--magenta);
+}
+.modal-body h3:first-child { margin-top: 0; }
+.modal-body ul { margin: 4px 0 10px; padding-left: 18px; }
+.modal-body li { margin-bottom: 4px; }
+.glossary-dl { margin: 0; display: grid; gap: 6px; }
+.glossary-dl dt { font-weight: 800; color: var(--teal); font-size: 13.5px; }
+.glossary-dl dd { margin: 0 0 6px; font-size: 13px; color: var(--mute); }
+
+.toast {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  padding: 9px 15px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13.5px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.3);
+  z-index: 50;
+  max-width: calc(100vw - 24px);
+  text-align: center;
+}
+
+@keyframes pulse-soft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .app { padding: 8px 8px 28px; }
+  .hud { gap: 4px; }
+  .res-btn { padding: 4px; gap: 4px; }
+  .res-btn .res-lbl { font-size: 10px; }
+  .die-btn { width: 46px; height: 46px; }
+  .die-svg { width: 36px; height: 36px; }
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<dialog id="dlg" class="modal"></dialog>
+<script>'use strict';
+const M = {};
+{
+// Modular content definitions for The 80s vs Evil.
+// Heroes, Allies, Enemies, Locations, Traps, Stories, Bosses, and Showdowns are
+// decoupled by ID so future adventures can be added and mixed-and-matched cleanly.
+
+const ENEMIES = {
+  shadow_agent: {
+    id: 'shadow_agent',
+    name: 'Shadow Agent',
+    trg: 5,
+    dmg: 1,
+    def: 5,
+    life: 2,
+    rewardChoice: [3, 4],
+    desc: 'Triggers on Evil 5+. Deals 1 damage. Defeat with two 5+ adjacent marks for a free 3 or 4.',
+  },
+  furkill: {
+    id: 'furkill',
+    name: 'Furkill',
+    trg: 5,
+    dmg: 1,
+    def: 4,
+    life: 1,
+    rewardChoice: [1, 2],
+    desc: 'Triggers on Evil 5+. Deals 1 damage. Defeat with one 4+ adjacent mark for a free 1 or 2.',
+  },
+};
+
+const ALLIES = {
+  jock: {
+    id: 'jock',
+    name: 'The Jock',
+    quote: '"Here, let me draw up a game plan. Guys? Hey! Where\'d everybody go?"',
+    abilityName: 'Game Plan',
+    abilityText: 'When you spend Focus, you may increase a Good Die by 1.',
+  },
+  reporter: {
+    id: 'reporter',
+    name: 'The Reporter',
+    quote: '"I\'m coming at you live from the town of Hellenburg, and it\'s raining cats, dogs and... demons?"',
+    abilityName: 'Breaking Scoop',
+    abilityText: 'At the start of the Final Showdown, you may gain one unclaimed Story reward.',
+  },
+  popular_girl: {
+    id: 'popular_girl',
+    name: 'The Popular Girl',
+    quote: '"Of course I believe in magic. I mean, I put this outfit together in like 15 mins, so yeah, duh."',
+    abilityName: 'Mixtape Magic',
+    abilityText: 'You may spend a Song as if it were Health (ignore 1 damage) or Focus.',
+  },
+};
+
+const HEROES = {
+  weird_guy: {
+    id: 'weird_guy',
+    name: 'The Weird Guy',
+    tagline: '"I\'m tellin\' you — it\'s Elvis. He\'s behind this whole thing!"',
+    abilityId: 'connect_the_dots',
+    abilityName: 'Connect the Dots',
+    abilityText: 'When you complete a Trap, gain a free 2 and 3 to mark immediately.',
+    // First entry is starting resources; remaining entries are unlockable upgrade groups.
+    tracks: {
+      health: [6, 2, 2, 2, 2],
+      stamina: [2, 2, 2, 2, 2, 2],
+      focus: [2, 2, 2, 2, 2, 2],
+      song: [1, 1, 1, 1, 1],
+    },
+  },
+};
+
+const TRAPS = {
+  crossbow: {
+    id: 'crossbow',
+    name: 'Crossbow',
+    cost: [1, 1, 2],
+    uses: 2,
+    text: 'Increase a die by 2 when marking it adjacent to an enemy (max 6).',
+  },
+  smoke_bomb: {
+    id: 'smoke_bomb',
+    name: 'Smoke Bomb',
+    cost: [2, 2, 3],
+    uses: 3,
+    text: 'Ignore 1 damage.',
+  },
+  bear_trap: {
+    id: 'bear_trap',
+    name: 'Bear Trap',
+    cost: [3, 3, 4],
+    uses: 3,
+    text: 'When you roll doubles on Good Dice, you may immediately mark a 5.',
+  },
+  final_countdown: {
+    id: 'final_countdown',
+    name: 'Final Countdown',
+    cost: [4, 4, 5, 6],
+    uses: 1,
+    text: 'Take an extra turn. Do not cross out Time and do not trigger evil effects.',
+  },
+};
+
+const STORIES = {
+  grounded: {
+    id: 'grounded',
+    name: "You're Grounded!",
+    rolls: [1, 2],
+    penaltyText: 'Your parents have had it. You may not collect Songs.',
+    clearText: 'Collect a Stamina icon.',
+    rewardName: 'Allowance earned',
+    rewardText: 'Circle any two Trap numbers.',
+    rewardType: 'trap_circles',
+    rewardCount: 2,
+  },
+  once_bitten: {
+    id: 'once_bitten',
+    name: 'Once Bitten',
+    rolls: [3, 4],
+    penaltyText: 'At the start of the Final Showdown, cross out a rescued Ally, if any.',
+    clearText: 'Collect 2 Focus icons.',
+    clearTarget: 2,
+    rewardName: 'Cure the curse',
+    rewardText: 'Gain a free 2, 4, and 6 to mark immediately.',
+    rewardType: 'free_dice',
+    rewardDice: [2, 4, 6],
+  },
+  clean_your_room: {
+    id: 'clean_your_room',
+    name: 'Clean Your Room!',
+    rolls: [5, 6],
+    penaltyText: 'You must mark your rolled dice in order of value (lowest to highest).',
+    clearText: 'Defeat an enemy.',
+    rewardName: 'Found my Walkman!',
+    rewardText: 'Gain 1 Song.',
+    rewardType: 'gain_song',
+    rewardCount: 1,
+  },
+};
+
+const BOSSES = {
+  wolfman: {
+    id: 'wolfman',
+    name: 'Wolfman',
+    tagline: 'Everyone has nards, even...',
+    trg: 5,
+    dmg: 1,
+    def: 5,
+    life: 8,
+    deadly: true,
+    silverShavingsBase: 6,
+    abilities: [
+      {
+        name: 'Deadly',
+        text: 'This enemy attacks for each Evil Die of 5+.',
+      },
+      {
+        name: 'Silver Shavings',
+        text: 'Defeat this enemy by marking 6 unique numbers adjacent to it. Each collected Plot Icon reduces this requirement by 1.',
+      },
+    ],
+  },
+};
+
+// Grid legend:
+// ' ' = wall / outside grid
+// '.' = empty markable space
+// 'D' = Door
+// 'A' = Ally portrait
+// 'H' = Health upgrade (+)
+// 'S' = Stamina upgrade (lightning)
+// 'F' = Focus upgrade (star)
+// 'M' = Song upgrade (music note)
+// 'P' = Plot icon
+// '1' = Enemy type A (location.enemies[0])
+// '2' = Enemy type B (location.enemies[1])
+// 'B' = Boss space (2x2 footprint in Final Showdown)
+
+const LOCATIONS = {
+  quickstop: {
+    id: 'quickstop',
+    name: 'Quickstop',
+    subtitle: 'Late-night convenience store',
+    time: 3,
+    allyId: 'jock',
+    enemies: ['shadow_agent'],
+    grid: [
+      '.D. ',
+      'H.. ',
+      '...1',
+      'S...',
+      '..1.',
+      'A..M',
+    ],
+  },
+  kxtv: {
+    id: 'kxtv',
+    name: 'KXTV',
+    subtitle: 'Channel 8 broadcast studio',
+    time: 3,
+    allyId: 'reporter',
+    enemies: ['shadow_agent'],
+    grid: [
+      '.D.S ',
+      '1... ',
+      'H.1. ',
+      '....1',
+      ' M...',
+      '  .A ',
+    ],
+  },
+  records_reels: {
+    id: 'records_reels',
+    name: 'Records + Reels',
+    subtitle: 'Vinyl & VHS rental shop',
+    time: 3,
+    allyId: 'popular_girl',
+    enemies: ['furkill'],
+    grid: [
+      'D..S ',
+      'S...H',
+      '..F..',
+      '1.1.M',
+      ' ... ',
+      ' 1.A ',
+    ],
+  },
+};
+
+const SHOWDOWNS = {
+  secret_lab: {
+    id: 'secret_lab',
+    name: 'Secret Lab',
+    subtitle: 'The Dessert Factory was a great cover until employees started disappearing!',
+    time: 7,
+    cardSplitCol: 8,
+    enemies: ['furkill', 'shadow_agent'],
+    grid: [
+      '.S.P.F. .2......',
+      '....... ....BB..',
+      '1.1...M P...BB..',
+      '..  .....H......',
+      'D.  2..P.....F..',
+    ],
+  },
+};
+
+const ADVENTURES = {
+  weird_guy_wolfman: {
+    id: 'weird_guy_wolfman',
+    name: 'The Weird Guy vs Wolfman',
+    description: 'Explore Quickstop, KXTV, and Records + Reels before confronting Wolfman in the Secret Lab.',
+    heroId: 'weird_guy',
+    locationIds: ['quickstop', 'kxtv', 'records_reels'],
+    trapIds: ['crossbow', 'smoke_bomb', 'bear_trap', 'final_countdown'],
+    storyIds: ['grounded', 'once_bitten', 'clean_your_room'],
+    bossId: 'wolfman',
+    showdownId: 'secret_lab',
+  },
+};
+
+Object.assign(M, { ENEMIES, ALLIES, HEROES, TRAPS, STORIES, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES });
+}
+{
+const { ENEMIES, ALLIES, HEROES, TRAPS, STORIES, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES } = M;
+// Headless rules engine for The 80s vs Evil.
+// Pure JSON state with deterministic PRNG and snapshot-based mid-turn undo.
+
+
+const DIRS = [
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+];
+
+// --- Deterministic PRNG (Mulberry32) ---
+function nextRand(state) {
+  let t = (state.rng = (state.rng + 0x6d2b79f5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function rollD6(state) {
+  return Math.floor(nextRand(state) * 6) + 1;
+}
+
+function cloneState(state) {
+  return JSON.parse(JSON.stringify(state));
+}
+
+function serializeState(state) {
+  return JSON.stringify(state);
+}
+
+function deserializeState(json) {
+  const s = typeof json === 'string' ? JSON.parse(json) : json;
+  if (!s || s.version !== 1 || !s.hero || !s.locations) {
+    throw new Error('Invalid saved game state');
+  }
+  return s;
+}
+
+function pushLog(state, text, kind = 'info') {
+  state.log.push({ turn: state.turnNumber, text, kind });
+  if (state.log.length > 80) state.log.shift();
+}
+
+function saveUndoSnapshot(state) {
+  const snap = cloneState({ ...state, undoStack: [] });
+  state.undoStack.push(snap);
+  if (state.undoStack.length > 40) state.undoStack.shift();
+}
+
+function clearUndo(state) {
+  state.undoStack = [];
+}
+
+function canUndo(state) {
+  return Array.isArray(state.undoStack) && state.undoStack.length > 0 && state.phase !== 'game_over';
+}
+
+function undo(state) {
+  if (!canUndo(state)) return { ok: false, error: 'Nothing to undo' };
+  const prev = state.undoStack.pop();
+  const stack = state.undoStack;
+  Object.keys(state).forEach((k) => delete state[k]);
+  Object.assign(state, prev, { undoStack: stack });
+  return { ok: true };
+}
+
+// --- Grid Parsing ---
+function parseLocationGrid(def, isShowdown, bossDef) {
+  const rows = def.grid.length;
+  const cols = Math.max(...def.grid.map((r) => r.length));
+  const cells = [];
+  const enemies = [];
+  const bossCells = [];
+  let door = null;
+  let allyCell = null;
+
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = 0; c < cols; c++) {
+      const ch = def.grid[r][c] || ' ';
+      if (ch === ' ') {
+        row.push(null);
+      } else if (ch === '.') {
+        row.push({ r, c, type: 'empty', value: null, markedBy: null });
+      } else if (ch === 'D') {
+        door = { r, c };
+        row.push({ r, c, type: 'door' });
+      } else if (ch === 'A') {
+        allyCell = { r, c };
+        row.push({ r, c, type: 'ally', allyId: def.allyId });
+      } else if (ch === 'H' || ch === 'S' || ch === 'F' || ch === 'M') {
+        const map = { H: 'health', S: 'stamina', F: 'focus', M: 'song' };
+        row.push({ r, c, type: 'upgrade', resource: map[ch], collected: false });
+      } else if (ch === 'P') {
+        row.push({ r, c, type: 'plot', collected: false });
+      } else if (ch === '1' || ch === '2') {
+        const enemyTypeId = def.enemies[ch === '1' ? 0 : 1];
+        const eDef = ENEMIES[enemyTypeId];
+        const enemyIdx = enemies.length;
+        enemies.push({
+          idx: enemyIdx,
+          typeId: enemyTypeId,
+          r,
+          c,
+          damage: 0,
+          life: eDef.life,
+          defeated: false,
+        });
+        row.push({ r, c, type: 'enemy', enemyIdx, enemyTypeId });
+      } else if (ch === 'B') {
+        bossCells.push({ r, c });
+        row.push({ r, c, type: 'boss', bossId: bossDef ? bossDef.id : null });
+      } else {
+        row.push({ r, c, type: 'empty', value: null, markedBy: null });
+      }
+    }
+    cells.push(row);
+  }
+
+  return {
+    id: def.id,
+    name: def.name,
+    subtitle: def.subtitle || '',
+    isShowdown: !!isShowdown,
+    cardSplitCol: def.cardSplitCol || null,
+    allyId: def.allyId || null,
+    enemyTypes: [...def.enemies],
+    timeMax: def.time,
+    timeLeft: def.time,
+    visited: false,
+    completed: false,
+    allyRescued: false,
+    rows,
+    cols,
+    door,
+    allyCell,
+    bossCells,
+    enemies,
+    cells,
+  };
+}
+
+function buildResourceTrack(groups) {
+  return {
+    groups: groups.map((size, idx) => ({
+      unlocked: idx === 0,
+      size,
+      used: 0,
+    })),
+    bonus: 0,
+    bonusUsed: 0,
+  };
+}
+
+function getResourceAvailable(track) {
+  let avail = track.bonus - track.bonusUsed;
+  for (const g of track.groups) {
+    if (g.unlocked) avail += g.size - g.used;
+  }
+  return avail;
+}
+
+function getResourceTotal(track) {
+  let total = track.bonus;
+  for (const g of track.groups) {
+    if (g.unlocked) total += g.size;
+  }
+  return total;
+}
+
+function spendOneResource(track) {
+  for (const g of track.groups) {
+    if (g.unlocked && g.used < g.size) {
+      g.used++;
+      return true;
+    }
+  }
+  if (track.bonusUsed < track.bonus) {
+    track.bonusUsed++;
+    return true;
+  }
+  return false;
+}
+
+function unlockNextGroup(track) {
+  for (let i = 1; i < track.groups.length; i++) {
+    if (!track.groups[i].unlocked) {
+      track.groups[i].unlocked = true;
+      return true;
+    }
+  }
+  return false;
+}
+
+// --- Game Creation ---
+function createGame(options = {}) {
+  const adv = ADVENTURES[options.adventureId || 'weird_guy_wolfman'] || ADVENTURES.weird_guy_wolfman;
+  const heroDef = HEROES[options.heroId || adv.heroId];
+  const bossDef = BOSSES[options.bossId || adv.bossId];
+  const showdownDef = SHOWDOWNS[options.showdownId || adv.showdownId];
+  const locationIds = options.locationIds || adv.locationIds;
+  const trapIds = options.trapIds || adv.trapIds;
+  const storyIds = options.storyIds || adv.storyIds;
+
+  const seed = options.seed !== undefined
+    ? (options.seed >>> 0)
+    : ((Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0);
+
+  const locations = {};
+  for (const id of locationIds) {
+    locations[id] = parseLocationGrid(LOCATIONS[id], false, null);
+  }
+  const showdown = parseLocationGrid(showdownDef, true, bossDef);
+  locations[showdown.id] = showdown;
+
+  const traps = {};
+  for (const id of trapIds) {
+    const t = TRAPS[id];
+    traps[id] = {
+      id: t.id,
+      name: t.name,
+      cost: [...t.cost],
+      circled: t.cost.map(() => false),
+      built: false,
+      usesMax: t.uses,
+      usesLeft: t.uses,
+    };
+  }
+
+  const stories = {};
+  for (const id of storyIds) {
+    const st = STORIES[id];
+    stories[id] = {
+      id: st.id,
+      name: st.name,
+      rolls: [...st.rolls],
+      activated: false,
+      cleared: false,
+      rewardEarned: false,
+      progress: 0,
+    };
+  }
+
+  const state = {
+    version: 1,
+    rng: seed || 1,
+    seed: seed || 1,
+    adventureId: adv.id,
+    heroId: heroDef.id,
+    bossId: bossDef.id,
+    showdownId: showdown.id,
+    locationOrder: [...locationIds],
+    trapOrder: [...trapIds],
+    storyOrder: [...storyIds],
+    hero: {
+      id: heroDef.id,
+      name: heroDef.name,
+      abilityId: heroDef.abilityId,
+      tracks: {
+        health: buildResourceTrack(heroDef.tracks.health),
+        stamina: buildResourceTrack(heroDef.tracks.stamina),
+        focus: buildResourceTrack(heroDef.tracks.focus),
+        song: buildResourceTrack(heroDef.tracks.song),
+      },
+    },
+    boss: {
+      id: bossDef.id,
+      name: bossDef.name,
+      trg: bossDef.trg,
+      dmg: bossDef.dmg,
+      def: bossDef.def,
+      life: bossDef.life,
+      deadly: !!bossDef.deadly,
+      silverShavingsBase: bossDef.silverShavingsBase || null,
+      damage: 0,
+      defeated: false,
+      defeatMethod: null,
+    },
+    locations,
+    traps,
+    stories,
+    // Allies rescued: { [allyId]: { rescued: true, active: boolean, crossedOut: boolean } }
+    allies: {},
+    currentLocationId: null,
+    locationsCompleted: 0,
+    phase: 'choose_location', // choose_location | roll_story | showdown_setup | roll | resolve_damage | mark | game_over
+    turnNumber: 0,
+    extraTurn: false,
+    finalCountdownQueued: false,
+    allyRescuedThisTurn: null,
+    lastStoryRoll: null,
+    dice: [], // [{ id, kind: 'good'|'evil', value, used, discarded, fromSong }]
+    pendingDamage: null, // { total, remaining, sources: [{ label, amount }], mitigated: [] }
+    pending: [], // FIFO queue of immediate rewards / offers / choices
+    plotIconsCollected: 0,
+    stats: {
+      enemiesDefeated: 0,
+      songsCollected: 0,
+      upgradeGroupsUnlocked: 0, // health, stamina, focus groups unlocked (2 pts each)
+      turnsPlayed: 0,
+      trapsBuilt: 0,
+      damageTaken: 0,
+    },
+    outcome: null, // null | 'victory' | 'defeat'
+    endReason: null,
+    log: [],
+    undoStack: [],
+  };
+
+  pushLog(state, `New adventure: ${heroDef.name} vs ${bossDef.name}. Pick your first location!`, 'system');
+  return state;
+}
+
+// --- Helper queries ---
+function getCurrentLocation(state) {
+  return state.currentLocationId ? state.locations[state.currentLocationId] : null;
+}
+
+function isAllyActive(state, allyId) {
+  const a = state.allies[allyId];
+  return !!(a && a.rescued && a.active && !a.crossedOut);
+}
+
+function isStoryActive(state, storyId) {
+  const s = state.stories[storyId];
+  return !!(s && s.activated && !s.cleared);
+}
+
+function getCell(loc, r, c) {
+  if (!loc || r < 0 || r >= loc.rows || c < 0 || c >= loc.cols) return null;
+  return loc.cells[r][c];
+}
+
+function getNeighbors(loc, r, c) {
+  const out = [];
+  for (const [dr, dc] of DIRS) {
+    const cell = getCell(loc, r + dr, c + dc);
+    if (cell) out.push(cell);
+  }
+  return out;
+}
+
+function isAdjacentToBoss(loc, r, c) {
+  if (!loc || !loc.bossCells.length) return false;
+  for (const bc of loc.bossCells) {
+    if (Math.abs(bc.r - r) + Math.abs(bc.c - c) === 1) return true;
+  }
+  return false;
+}
+
+function isAdjacentToUndefeatedEnemy(state, loc, r, c) {
+  for (const nb of getNeighbors(loc, r, c)) {
+    if (nb.type === 'enemy') {
+      const e = loc.enemies[nb.enemyIdx];
+      if (e && !e.defeated) return true;
+    }
+    if (nb.type === 'boss' && !state.boss.defeated) return true;
+  }
+  return false;
+}
+
+function getLegalSpaces(state, { useCrossbow = false } = {}) {
+  const loc = getCurrentLocation(state);
+  if (!loc) return [];
+  const res = [];
+  for (let r = 0; r < loc.rows; r++) {
+    for (let c = 0; c < loc.cols; c++) {
+      const cell = loc.cells[r][c];
+      if (!cell || cell.type !== 'empty' || cell.value !== null) continue;
+      const nbs = getNeighbors(loc, r, c);
+      const connected = nbs.some(
+        (n) => n.type === 'door' || (n.type === 'empty' && n.value !== null)
+      );
+      if (!connected) continue;
+      if (useCrossbow && !isAdjacentToUndefeatedEnemy(state, loc, r, c)) continue;
+      res.push({ r, c });
+    }
+  }
+  return res;
+}
+
+function getLegalTrapSlots(state, value) {
+  const slots = [];
+  for (const tid of state.trapOrder) {
+    const trap = state.traps[tid];
+    if (trap.built) continue;
+    for (let i = 0; i < trap.cost.length; i++) {
+      if (!trap.circled[i] && trap.cost[i] === value) {
+        slots.push({ trapId: tid, slotIndex: i });
+      }
+    }
+  }
+  return slots;
+}
+
+function getAllUncircledTrapSlots(state) {
+  const slots = [];
+  for (const tid of state.trapOrder) {
+    const trap = state.traps[tid];
+    if (trap.built) continue;
+    for (let i = 0; i < trap.cost.length; i++) {
+      if (!trap.circled[i]) {
+        slots.push({ trapId: tid, slotIndex: i, needed: trap.cost[i] });
+      }
+    }
+  }
+  return slots;
+}
+
+function getSequentialPathInfo(loc) {
+  if (!loc || !loc.door) return { reached: new Set(), allyRescued: false };
+  const reached = new Set();
+  const queue = [];
+
+  for (const nb of getNeighbors(loc, loc.door.r, loc.door.c)) {
+    if (nb.type === 'empty' && nb.value !== null) {
+      const k = `${nb.r},${nb.c}`;
+      if (!reached.has(k)) {
+        reached.add(k);
+        queue.push(nb);
+      }
+    }
+  }
+
+  let allyRescued = false;
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const nb of getNeighbors(loc, cur.r, cur.c)) {
+      if (nb.type === 'ally') {
+        allyRescued = true;
+      } else if (nb.type === 'empty' && nb.value !== null) {
+        // Sequential path: equal, +1, or -1 (no 1 <-> 6 wrap)
+        if (Math.abs(nb.value - cur.value) <= 1) {
+          const k = `${nb.r},${nb.c}`;
+          if (!reached.has(k)) {
+            reached.add(k);
+            queue.push(nb);
+          }
+        }
+      }
+    }
+  }
+
+  return { reached, allyRescued };
+}
+
+function getWolfmanProgress(state) {
+  const loc = state.locations[state.showdownId];
+  const uniqueSet = new Set();
+  if (loc) {
+    for (let r = 0; r < loc.rows; r++) {
+      for (let c = 0; c < loc.cols; c++) {
+        const cell = loc.cells[r][c];
+        if (cell && cell.type === 'empty' && cell.value !== null && isAdjacentToBoss(loc, r, c)) {
+          uniqueSet.add(cell.value);
+        }
+      }
+    }
+  }
+  const uniqueNumbers = [...uniqueSet].sort((a, b) => a - b);
+  const base = state.boss.silverShavingsBase || 6;
+  const requiredUnique = Math.max(1, base - state.plotIconsCollected);
+  return {
+    damage: state.boss.damage,
+    life: state.boss.life,
+    uniqueNumbers,
+    requiredUnique,
+    plotIcons: state.plotIconsCollected,
+  };
+}
+
+function getSelectableRolledDice(state) {
+  if (state.phase !== 'mark' || state.pending.length > 0) return [];
+  const unused = state.dice
+    .map((d, idx) => ({ d, idx }))
+    .filter(({ d }) => !d.used && !d.discarded);
+  if (!unused.length) return [];
+  if (isStoryActive(state, 'clean_your_room')) {
+    const minVal = Math.min(...unused.map(({ d }) => d.value));
+    return unused.filter(({ d }) => d.value === minVal).map(({ idx }) => idx);
+  }
+  return unused.map(({ idx }) => idx);
+}
+
+function canDieBePlaced(state, die) {
+  if (!die || die.used || die.discarded) return false;
+  if (getLegalSpaces(state).length > 0) return true;
+  if (die.kind === 'good' && getLegalTrapSlots(state, die.value).length > 0) return true;
+  return false;
+}
+
+// --- Phase Transitions ---
+function chooseLocation(state, locationId) {
+  if (state.phase !== 'choose_location') {
+    return { ok: false, error: 'Not choosing a location' };
+  }
+  const loc = state.locations[locationId];
+  if (!loc || loc.isShowdown || loc.completed || loc.visited) {
+    return { ok: false, error: 'Invalid location choice' };
+  }
+  clearUndo(state);
+  loc.visited = true;
+  state.currentLocationId = locationId;
+  state.phase = 'roll';
+  state.extraTurn = false;
+  state.finalCountdownQueued = false;
+  state.allyRescuedThisTurn = null;
+  pushLog(state, `Entered ${loc.name} (${loc.timeLeft} Time).`, 'location');
+  return { ok: true };
+}
+
+function rollStory(state) {
+  if (state.phase !== 'roll_story') {
+    return { ok: false, error: 'Not rolling a story' };
+  }
+  const available = state.storyOrder.filter((id) => !state.stories[id].activated);
+  if (!available.length) {
+    state.phase = 'choose_location';
+    return { ok: true, storyId: null };
+  }
+  clearUndo(state);
+  let roll = 1;
+  let chosen = null;
+  // Reroll until an unactivated story is rolled (Rules p.4)
+  for (let tries = 0; tries < 50; tries++) {
+    roll = rollD6(state);
+    const match = state.storyOrder.find(
+      (id) => !state.stories[id].activated && state.stories[id].rolls.includes(roll)
+    );
+    if (match) {
+      chosen = match;
+      break;
+    }
+  }
+  if (!chosen) {
+    chosen = available[0];
+    roll = state.stories[chosen].rolls[0];
+  }
+  state.stories[chosen].activated = true;
+  state.lastStoryRoll = { roll, storyId: chosen };
+  state.phase = 'choose_location';
+  pushLog(state, `Story roll (${roll}): "${state.stories[chosen].name}" activated!`, 'story');
+  return { ok: true, roll, storyId: chosen };
+}
+
+function enterFinalShowdown(state) {
+  clearUndo(state);
+  const loc = state.locations[state.showdownId];
+  loc.visited = true;
+  state.currentLocationId = loc.id;
+  state.extraTurn = false;
+  state.finalCountdownQueued = false;
+  state.allyRescuedThisTurn = null;
+  pushLog(state, `Entered Final Showdown: ${loc.name} (${loc.timeLeft} Time)!`, 'boss');
+
+  // Check Start-of-Final-Showdown triggers:
+  // 1. Once Bitten (if active and any rescued ally exists)
+  const rescuedIds = Object.keys(state.allies).filter(
+    (id) => state.allies[id].rescued && !state.allies[id].crossedOut
+  );
+  if (isStoryActive(state, 'once_bitten') && rescuedIds.length > 0) {
+    state.pending.push({
+      type: 'once_bitten_sacrifice',
+      allyIds: rescuedIds,
+    });
+    state.phase = 'showdown_setup';
+    return;
+  }
+
+  // 2. The Reporter (if rescued and not crossed out)
+  maybeQueueReporter(state);
+}
+
+function maybeQueueReporter(state) {
+  const unclaimed = state.storyOrder.filter((id) => !state.stories[id].rewardEarned);
+  if (isAllyActive(state, 'reporter') && unclaimed.length > 0) {
+    state.pending.push({
+      type: 'reporter_choice',
+      storyIds: unclaimed,
+    });
+    state.phase = 'showdown_setup';
+    return;
+  }
+  if (state.pending.length === 0) {
+    state.phase = 'roll';
+  }
+}
+
+function resolveOnceBitten(state, allyId) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'once_bitten_sacrifice') {
+    return { ok: false, error: 'Once Bitten sacrifice not pending' };
+  }
+  if (!top.allyIds.includes(allyId)) {
+    return { ok: false, error: 'Invalid ally selection' };
+  }
+  saveUndoSnapshot(state);
+  state.allies[allyId].crossedOut = true;
+  state.allies[allyId].active = false;
+  state.stories.once_bitten.cleared = true; // Penalty has resolved
+  state.pending.shift();
+  pushLog(
+    state,
+    `Once Bitten! ${ALLIES[allyId].name}'s ability is lost (still counts for 10 pts).`,
+    'danger'
+  );
+  maybeQueueReporter(state);
+  return { ok: true };
+}
+
+function resolveReporterChoice(state, storyId) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'reporter_choice') {
+    return { ok: false, error: 'Reporter choice not pending' };
+  }
+  saveUndoSnapshot(state);
+  state.pending.shift();
+  if (storyId === null) {
+    pushLog(state, 'The Reporter: skipped claiming a Story reward.', 'ally');
+  } else {
+    if (!top.storyIds.includes(storyId)) {
+      return { ok: false, error: 'Invalid story reward choice' };
+    }
+    grantStoryReward(state, storyId, 'The Reporter');
+  }
+  if (state.pending.length === 0) {
+    state.phase = 'roll';
+  }
+  return { ok: true };
+}
+
+// --- Step 1 & 2: Roll Dice & Activate Enemies ---
+function checkBearTrapDoubles(state, sourceLabel) {
+  const bt = state.traps.bear_trap;
+  if (!bt || !bt.built || bt.usesLeft <= 0) return;
+  // Already have an unanswered offer? Don't duplicate
+  if (state.pending.some((p) => p.type === 'bear_trap_offer')) return;
+  const unusedGood = state.dice.filter((d) => d.kind === 'good' && !d.used && !d.discarded);
+  const seen = new Set();
+  let hasDoubles = false;
+  for (const d of unusedGood) {
+    if (seen.has(d.value)) {
+      hasDoubles = true;
+      break;
+    }
+    seen.add(d.value);
+  }
+  if (hasDoubles) {
+    state.pending.push({
+      type: 'bear_trap_offer',
+      value: 5,
+      source: sourceLabel,
+    });
+  }
+}
+
+function rollDice(state) {
+  if (state.phase !== 'roll') {
+    return { ok: false, error: 'Cannot roll dice in current phase' };
+  }
+  const loc = getCurrentLocation(state);
+  if (!loc) return { ok: false, error: 'No active location' };
+
+  clearUndo(state);
+  state.turnNumber++;
+  state.stats.turnsPlayed++;
+  state.allyRescuedThisTurn = null;
+  state.pendingDamage = null;
+
+  const g1 = rollD6(state);
+  const g2 = rollD6(state);
+  const g3 = rollD6(state);
+  const e1 = rollD6(state);
+  const e2 = rollD6(state);
+
+  state.dice = [
+    { id: 0, kind: 'good', value: g1, used: false, discarded: false, fromSong: false },
+    { id: 1, kind: 'good', value: g2, used: false, discarded: false, fromSong: false },
+    { id: 2, kind: 'good', value: g3, used: false, discarded: false, fromSong: false },
+    { id: 3, kind: 'evil', value: e1, used: false, discarded: false, fromSong: false },
+    { id: 4, kind: 'evil', value: e2, used: false, discarded: false, fromSong: false },
+  ];
+
+  pushLog(
+    state,
+    `${state.extraTurn ? '[Extra Turn] ' : ''}Rolled Good [${g1}, ${g2}, ${g3}] & Evil [${e1}, ${e2}].`,
+    'roll'
+  );
+
+  // Check Bear Trap doubles offer (resolved once Step 2 finishes, at start of Step 3)
+  checkBearTrapDoubles(state, 'Good Dice doubles');
+
+  if (state.extraTurn) {
+    pushLog(state, 'Final Countdown: Evil effects skipped this turn!', 'trap');
+    state.phase = 'mark';
+    return { ok: true };
+  }
+
+  // Step 2: Activate Enemies & Bad Luck
+  const evilVals = [e1, e2];
+  const sources = [];
+  let totalDmg = 0;
+
+  // Group undefeated minions by type
+  const aliveByType = {};
+  for (const e of loc.enemies) {
+    if (!e.defeated) {
+      aliveByType[e.typeId] = (aliveByType[e.typeId] || 0) + 1;
+    }
+  }
+  for (const typeId of Object.keys(aliveByType)) {
+    const eDef = ENEMIES[typeId];
+    const trgCount = evilVals.filter((v) => v >= eDef.trg).length;
+    const activations = Math.min(trgCount, aliveByType[typeId]);
+    if (activations > 0) {
+      const dmg = activations * eDef.dmg;
+      totalDmg += dmg;
+      sources.push({
+        label: activations > 1 ? `${activations}x ${eDef.name}` : eDef.name,
+        amount: dmg,
+      });
+    }
+  }
+
+  // Boss activation in Final Showdown
+  if (loc.isShowdown && !state.boss.defeated) {
+    const trgCount = evilVals.filter((v) => v >= state.boss.trg).length;
+    const activations = state.boss.deadly ? trgCount : Math.min(1, trgCount);
+    if (activations > 0) {
+      const dmg = activations * state.boss.dmg;
+      totalDmg += dmg;
+      sources.push({
+        label:
+          activations > 1
+            ? `${state.boss.name} (Deadly x${activations})`
+            : state.boss.name,
+        amount: dmg,
+      });
+    }
+  }
+
+  // Bad Luck (Evil Dice doubles)
+  if (e1 === e2) {
+    totalDmg += 1;
+    sources.push({ label: `Bad Luck (Evil ${e1}-${e2})`, amount: 1 });
+  }
+
+  if (totalDmg > 0) {
+    state.pendingDamage = {
+      total: totalDmg,
+      remaining: totalDmg,
+      sources,
+      mitigated: [],
+    };
+    state.phase = 'resolve_damage';
+    pushLog(
+      state,
+      `Evil strikes for ${totalDmg} dmg (${sources.map((s) => `${s.label}: ${s.amount}`).join(', ')}).`,
+      'danger'
+    );
+  } else {
+    state.phase = 'mark';
+  }
+
+  return { ok: true };
+}
+
+function useSmokeBomb(state) {
+  if (state.phase !== 'resolve_damage' || !state.pendingDamage || state.pendingDamage.remaining <= 0) {
+    return { ok: false, error: 'No incoming damage to block' };
+  }
+  const sb = state.traps.smoke_bomb;
+  if (!sb || !sb.built || sb.usesLeft <= 0) {
+    return { ok: false, error: 'Smoke Bomb not available' };
+  }
+  saveUndoSnapshot(state);
+  sb.usesLeft--;
+  state.pendingDamage.remaining--;
+  state.pendingDamage.mitigated.push('Smoke Bomb (-1)');
+  pushLog(state, 'Used Smoke Bomb to ignore 1 damage.', 'trap');
+  return { ok: true };
+}
+
+function usePopularGirlHealth(state) {
+  if (state.phase !== 'resolve_damage' || !state.pendingDamage || state.pendingDamage.remaining <= 0) {
+    return { ok: false, error: 'No incoming damage to absorb' };
+  }
+  if (!isAllyActive(state, 'popular_girl')) {
+    return { ok: false, error: 'The Popular Girl is not active' };
+  }
+  if (getResourceAvailable(state.hero.tracks.song) <= 0) {
+    return { ok: false, error: 'No Songs available' };
+  }
+  saveUndoSnapshot(state);
+  spendOneResource(state.hero.tracks.song);
+  state.pendingDamage.remaining--;
+  state.pendingDamage.mitigated.push('Popular Girl: Song (-1)');
+  pushLog(state, 'The Popular Girl: spent 1 Song as Health to absorb 1 damage.', 'ally');
+  return { ok: true };
+}
+
+function confirmDamage(state) {
+  if (state.phase !== 'resolve_damage' || !state.pendingDamage) {
+    return { ok: false, error: 'No pending damage to confirm' };
+  }
+  saveUndoSnapshot(state);
+  const dmg = state.pendingDamage.remaining;
+  state.pendingDamage = null;
+
+  for (let i = 0; i < dmg; i++) {
+    spendOneResource(state.hero.tracks.health);
+    state.stats.damageTaken++;
+  }
+
+  if (dmg > 0) {
+    pushLog(
+      state,
+      `Took ${dmg} damage (${getResourceAvailable(state.hero.tracks.health)} Health left).`,
+      'danger'
+    );
+  } else {
+    pushLog(state, 'Avoided all incoming damage!', 'good');
+  }
+
+  if (getResourceAvailable(state.hero.tracks.health) <= 0) {
+    state.phase = 'game_over';
+    state.outcome = 'defeat';
+    state.endReason = 'health';
+    clearUndo(state);
+    pushLog(state, 'You ran out of Health! The night is lost.', 'danger');
+    return { ok: true, defeated: true };
+  }
+
+  state.phase = 'mark';
+  return { ok: true, defeated: false };
+}
+
+// --- Step 3: Hero Resources & Abilities ---
+function spendStamina(state, dieIndices) {
+  if (state.phase !== 'mark') return { ok: false, error: 'Stamina can only be used while marking dice' };
+  if (state.pending.length > 0) return { ok: false, error: 'Resolve pending reward first' };
+  if (getResourceAvailable(state.hero.tracks.stamina) <= 0) {
+    return { ok: false, error: 'No Stamina available' };
+  }
+  if (!Array.isArray(dieIndices) || dieIndices.length === 0) {
+    return { ok: false, error: 'Select at least one unused Good Die to reroll' };
+  }
+  const uniq = [...new Set(dieIndices)];
+  for (const idx of uniq) {
+    const d = state.dice[idx];
+    if (!d || d.kind !== 'good' || d.used || d.discarded) {
+      return { ok: false, error: 'Stamina can only reroll unused Good Dice' };
+    }
+  }
+  // Random roll -> clear undo stack so player cannot undo RNG
+  clearUndo(state);
+  spendOneResource(state.hero.tracks.stamina);
+  const results = [];
+  for (const idx of uniq) {
+    const oldVal = state.dice[idx].value;
+    const newVal = rollD6(state);
+    state.dice[idx].value = newVal;
+    results.push(`${oldVal}->${newVal}`);
+  }
+  pushLog(state, `Spent 1 Stamina to reroll Good Dice (${results.join(', ')}).`, 'resource');
+  checkBearTrapDoubles(state, 'Stamina reroll doubles');
+  return { ok: true };
+}
+
+function spendFocus(state, dieIndex, delta, { useSong = false } = {}) {
+  if (state.phase !== 'mark') return { ok: false, error: 'Focus can only be used while marking dice' };
+  if (state.pending.length > 0) return { ok: false, error: 'Resolve pending reward first' };
+  const d = state.dice[dieIndex];
+  if (!d || d.kind !== 'good' || d.used || d.discarded) {
+    return { ok: false, error: 'Focus can only modify an unused Good Die' };
+  }
+  const allowedDeltas = isAllyActive(state, 'jock') ? [-2, -1, 1] : [-2, -1];
+  if (!allowedDeltas.includes(delta)) {
+    return { ok: false, error: 'Invalid Focus adjustment' };
+  }
+  const nextVal = Math.max(1, Math.min(6, d.value + delta));
+  if (nextVal === d.value) {
+    return { ok: false, error: 'Die value would not change' };
+  }
+
+  if (useSong) {
+    if (!isAllyActive(state, 'popular_girl')) {
+      return { ok: false, error: 'The Popular Girl is not active' };
+    }
+    if (getResourceAvailable(state.hero.tracks.song) <= 0) {
+      return { ok: false, error: 'No Songs available' };
+    }
+    saveUndoSnapshot(state);
+    spendOneResource(state.hero.tracks.song);
+    d.value = nextVal;
+    pushLog(
+      state,
+      `The Popular Girl: spent 1 Song as Focus (${delta > 0 ? '+' : ''}${delta} -> ${nextVal}).`,
+      'ally'
+    );
+  } else {
+    if (getResourceAvailable(state.hero.tracks.focus) <= 0) {
+      return { ok: false, error: 'No Focus available' };
+    }
+    saveUndoSnapshot(state);
+    spendOneResource(state.hero.tracks.focus);
+    d.value = nextVal;
+    pushLog(
+      state,
+      `Spent 1 Focus${delta > 0 ? ' (The Jock)' : ''} on Good Die (${delta > 0 ? '+' : ''}${delta} -> ${nextVal}).`,
+      'resource'
+    );
+  }
+  return { ok: true };
+}
+
+function spendSong(state, dieIndex) {
+  if (state.phase !== 'mark') return { ok: false, error: 'Songs can only be used while marking dice' };
+  if (state.pending.length > 0) return { ok: false, error: 'Resolve pending reward first' };
+  if (getResourceAvailable(state.hero.tracks.song) <= 0) {
+    return { ok: false, error: 'No Songs available' };
+  }
+  const d = state.dice[dieIndex];
+  if (!d || d.kind !== 'good' || !d.used) {
+    return { ok: false, error: 'Pick a USED Good Die to roll again with a Song' };
+  }
+  clearUndo(state);
+  spendOneResource(state.hero.tracks.song);
+  const newVal = rollD6(state);
+  d.value = newVal;
+  d.used = false;
+  d.discarded = false;
+  d.fromSong = true;
+  pushLog(state, `Spent 1 Song to roll a used Good Die -> ${newVal}!`, 'resource');
+  checkBearTrapDoubles(state, 'Song Good Die doubles');
+  return { ok: true };
+}
+
+function activateFinalCountdown(state) {
+  if (state.phase !== 'mark') {
+    return { ok: false, error: 'Use Final Countdown during your turn' };
+  }
+  const fc = state.traps.final_countdown;
+  if (!fc || !fc.built || fc.usesLeft <= 0) {
+    return { ok: false, error: 'Final Countdown is not available' };
+  }
+  if (state.finalCountdownQueued) {
+    return { ok: false, error: 'Extra turn is already queued' };
+  }
+  saveUndoSnapshot(state);
+  fc.usesLeft--;
+  state.finalCountdownQueued = true;
+  pushLog(
+    state,
+    'Final Countdown armed! You will take an extra turn with no Evil effects and no Time cost.',
+    'trap'
+  );
+  return { ok: true };
+}
+
+// --- Core Marking & Trigger Resolution ---
+function grantStoryReward(state, storyId, sourceLabel) {
+  const st = state.stories[storyId];
+  const stDef = STORIES[storyId];
+  if (!st || st.rewardEarned) return;
+  st.rewardEarned = true;
+  pushLog(state, `${sourceLabel}: earned "${stDef.rewardName}" (+5 pts)!`, 'story');
+
+  if (stDef.rewardType === 'trap_circles') {
+    if (getAllUncircledTrapSlots(state).length > 0) {
+      state.pending.push({
+        type: 'free_trap_circle',
+        remaining: stDef.rewardCount,
+        source: stDef.rewardName,
+      });
+    }
+  } else if (stDef.rewardType === 'free_dice') {
+    for (const val of stDef.rewardDice) {
+      state.pending.push({
+        type: 'free_die',
+        value: val,
+        source: stDef.rewardName,
+      });
+    }
+  } else if (stDef.rewardType === 'gain_song') {
+    for (let i = 0; i < stDef.rewardCount; i++) {
+      if (!unlockNextGroup(state.hero.tracks.song)) {
+        state.hero.tracks.song.bonus++;
+      }
+      state.stats.songsCollected++;
+    }
+    pushLog(state, `Gained ${stDef.rewardCount} Song!`, 'good');
+  }
+}
+
+function collectIcon(state, cell) {
+  if (cell.collected) return;
+  if (cell.type === 'upgrade') {
+    if (cell.resource === 'song' && isStoryActive(state, 'grounded')) {
+      // You're Grounded! prevents collecting Songs
+      return;
+    }
+    cell.collected = true;
+    const track = state.hero.tracks[cell.resource];
+    const unlocked = unlockNextGroup(track);
+    if (cell.resource === 'song') {
+      if (unlocked) state.stats.songsCollected++;
+      pushLog(
+        state,
+        unlocked ? 'Collected a Song upgrade (+3 pts)!' : 'Collected Song icon (track full).',
+        'good'
+      );
+    } else {
+      if (unlocked) state.stats.upgradeGroupsUnlocked++;
+      pushLog(
+        state,
+        unlocked
+          ? `Collected ${cell.resource} upgrade (+2 pts)!`
+          : `Collected ${cell.resource} icon (track full).`,
+        'good'
+      );
+    }
+
+    // Check Story clear triggers
+    if (cell.resource === 'stamina' && isStoryActive(state, 'grounded')) {
+      state.stories.grounded.cleared = true;
+      grantStoryReward(state, 'grounded', "Cleared You're Grounded!");
+      // Re-check any Song icons in current location that already had matching pairs
+      recheckSongsInCurrentLocation(state);
+    }
+    if (cell.resource === 'focus' && isStoryActive(state, 'once_bitten')) {
+      state.stories.once_bitten.progress++;
+      const target = STORIES.once_bitten.clearTarget || 2;
+      if (state.stories.once_bitten.progress >= target) {
+        state.stories.once_bitten.cleared = true;
+        grantStoryReward(state, 'once_bitten', 'Cleared Once Bitten!');
+      } else {
+        pushLog(
+          state,
+          `Once Bitten progress: ${state.stories.once_bitten.progress}/${target} Focus collected.`,
+          'story'
+        );
+      }
+    }
+  } else if (cell.type === 'plot') {
+    cell.collected = true;
+    state.plotIconsCollected++;
+    const wp = getWolfmanProgress(state);
+    pushLog(
+      state,
+      `Collected Plot Icon! Silver Shavings now needs ${wp.requiredUnique} unique numbers.`,
+      'good'
+    );
+    checkBossVictory(state);
+  }
+}
+
+function hasMatchingAdjacentPair(loc, r, c) {
+  const counts = {};
+  for (const nb of getNeighbors(loc, r, c)) {
+    if (nb.type === 'empty' && nb.value !== null) {
+      counts[nb.value] = (counts[nb.value] || 0) + 1;
+      if (counts[nb.value] >= 2) return true;
+    }
+  }
+  return false;
+}
+
+function recheckSongsInCurrentLocation(state) {
+  const loc = getCurrentLocation(state);
+  if (!loc) return;
+  for (let r = 0; r < loc.rows; r++) {
+    for (let c = 0; c < loc.cols; c++) {
+      const cell = loc.cells[r][c];
+      if (cell && cell.type === 'upgrade' && cell.resource === 'song' && !cell.collected) {
+        if (hasMatchingAdjacentPair(loc, r, c)) {
+          collectIcon(state, cell);
+        }
+      }
+    }
+  }
+}
+
+function checkBossVictory(state) {
+  if (state.boss.defeated) return true;
+  const wp = getWolfmanProgress(state);
+  const loc = getCurrentLocation(state);
+  const finishVictory = (method, reason, msg) => {
+    // Normal turn in Final Showdown consumes its 1 Time icon; Final Countdown extra turn & showdown_setup do not.
+    if (loc && loc.isShowdown && state.phase === 'mark' && !state.extraTurn) {
+      loc.timeLeft = Math.max(0, loc.timeLeft - 1);
+    }
+    state.boss.defeated = true;
+    state.boss.defeatMethod = method;
+    state.phase = 'game_over';
+    state.outcome = 'victory';
+    state.endReason = reason;
+    clearUndo(state);
+    pushLog(state, msg, 'victory');
+  };
+  if (state.boss.damage >= state.boss.life) {
+    finishVictory(
+      'health',
+      'boss_health',
+      `${state.boss.name} defeated by damage! YOU SAVED THE NEIGHBORHOOD!`
+    );
+    return true;
+  }
+  if (state.boss.silverShavingsBase && wp.uniqueNumbers.length >= wp.requiredUnique) {
+    finishVictory(
+      'silver_shavings',
+      'silver_shavings',
+      `Silver Shavings (${wp.uniqueNumbers.join(', ')}) defeated ${state.boss.name}! YOU SAVED THE NEIGHBORHOOD!`
+    );
+    return true;
+  }
+  return false;
+}
+
+function applySpaceMark(state, r, c, value, markedBy) {
+  const loc = getCurrentLocation(state);
+  const cell = loc.cells[r][c];
+  cell.value = value;
+  cell.markedBy = markedBy;
+
+  // 1. Check adjacent Upgrades & Plot Icons
+  for (const nb of getNeighbors(loc, r, c)) {
+    if ((nb.type === 'upgrade' || nb.type === 'plot') && !nb.collected) {
+      if (hasMatchingAdjacentPair(loc, nb.r, nb.c)) {
+        collectIcon(state, nb);
+        if (state.phase === 'game_over') return;
+      }
+    }
+  }
+
+  // 2. Check adjacent Minion Enemies
+  for (const nb of getNeighbors(loc, r, c)) {
+    if (nb.type === 'enemy') {
+      const e = loc.enemies[nb.enemyIdx];
+      if (!e.defeated) {
+        const eDef = ENEMIES[e.typeId];
+        if (value >= eDef.def) {
+          e.damage++;
+          pushLog(state, `Hit ${eDef.name} (${e.damage}/${e.life}).`, 'combat');
+          if (e.damage >= e.life) {
+            e.defeated = true;
+            state.stats.enemiesDefeated++;
+            pushLog(state, `Defeated ${eDef.name}! (+5 pts)`, 'good');
+            state.pending.push({
+              type: 'reward_choice',
+              values: [...eDef.rewardChoice],
+              source: eDef.name,
+            });
+            if (isStoryActive(state, 'clean_your_room')) {
+              state.stories.clean_your_room.cleared = true;
+              grantStoryReward(state, 'clean_your_room', 'Cleared Clean Your Room!');
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // 3. Check Boss adjacency (damage + Silver Shavings)
+  if (loc.isShowdown && !state.boss.defeated && isAdjacentToBoss(loc, r, c)) {
+    if (value >= state.boss.def) {
+      state.boss.damage++;
+      pushLog(
+        state,
+        `Struck ${state.boss.name} for 1 damage (${state.boss.damage}/${state.boss.life})!`,
+        'combat'
+      );
+    }
+    if (checkBossVictory(state)) return;
+  }
+
+  // 4. Check Ally Rescue (sequential path from Door to Ally)
+  if (!loc.isShowdown && !loc.allyRescued && loc.allyId) {
+    const seq = getSequentialPathInfo(loc);
+    if (seq.allyRescued) {
+      loc.allyRescued = true;
+      state.allyRescuedThisTurn = loc.allyId;
+      state.allies[loc.allyId] = {
+        rescued: true,
+        active: false, // Activates on the FOLLOWING turn (Rules p.3)
+        crossedOut: false,
+      };
+      pushLog(
+        state,
+        `Rescued ${ALLIES[loc.allyId].name}! Finish marking your dice — their ability activates next turn.`,
+        'ally'
+      );
+    }
+  }
+}
+
+function applyTrapCircle(state, trapId, slotIndex) {
+  const trap = state.traps[trapId];
+  trap.circled[slotIndex] = true;
+  if (trap.circled.every(Boolean)) {
+    trap.built = true;
+    state.stats.trapsBuilt++;
+    pushLog(state, `Trap built: ${trap.name}! Usable immediately.`, 'trap');
+    // Hero ability: The Weird Guy — Connect the Dots
+    if (state.hero.abilityId === 'connect_the_dots') {
+      state.pending.push({ type: 'free_die', value: 2, source: 'Connect the Dots' });
+      state.pending.push({ type: 'free_die', value: 3, source: 'Connect the Dots' });
+      pushLog(state, 'Connect the Dots: gained a free 2 and 3!', 'good');
+    }
+  }
+}
+
+// --- Public Marking Actions ---
+function markDieInLocation(state, dieIndex, r, c, { useCrossbow = false } = {}) {
+  if (state.phase !== 'mark') return { ok: false, error: 'Not in marking phase' };
+  if (state.pending.length > 0) return { ok: false, error: 'Resolve pending reward first' };
+
+  const selectable = getSelectableRolledDice(state);
+  if (!selectable.includes(dieIndex)) {
+    return {
+      ok: false,
+      error: isStoryActive(state, 'clean_your_room')
+        ? 'Clean Your Room!: you must mark your lowest remaining rolled die first'
+        : 'Die cannot be selected',
+    };
+  }
+  const die = state.dice[dieIndex];
+
+  if (useCrossbow) {
+    const cb = state.traps.crossbow;
+    if (!cb || !cb.built || cb.usesLeft <= 0) {
+      return { ok: false, error: 'Crossbow is not available' };
+    }
+  }
+
+  const legal = getLegalSpaces(state, { useCrossbow });
+  if (!legal.some((p) => p.r === r && p.c === c)) {
+    return {
+      ok: false,
+      error: useCrossbow
+        ? 'Crossbow must be marked adjacent to an undefeated enemy'
+        : 'Space is not legally adjacent to the Door or a marked space',
+    };
+  }
+
+  saveUndoSnapshot(state);
+  let val = die.value;
+  if (useCrossbow) {
+    state.traps.crossbow.usesLeft--;
+    val = Math.min(6, val + 2);
+    pushLog(state, `Crossbow boosted ${die.value} -> ${val} adjacent to an enemy!`, 'trap');
+  }
+  die.used = true;
+  applySpaceMark(state, r, c, val, die.kind);
+  return { ok: true };
+}
+
+function markDieOnTrap(state, dieIndex, trapId, slotIndex) {
+  if (state.phase !== 'mark') return { ok: false, error: 'Not in marking phase' };
+  if (state.pending.length > 0) return { ok: false, error: 'Resolve pending reward first' };
+
+  const selectable = getSelectableRolledDice(state);
+  if (!selectable.includes(dieIndex)) {
+    return {
+      ok: false,
+      error: isStoryActive(state, 'clean_your_room')
+        ? 'Clean Your Room!: you must use your lowest remaining rolled die first'
+        : 'Die cannot be selected',
+    };
+  }
+  const die = state.dice[dieIndex];
+  if (die.kind !== 'good') {
+    return { ok: false, error: 'Evil Dice cannot be used to build Traps' };
+  }
+  const trap = state.traps[trapId];
+  if (!trap || trap.built || trap.circled[slotIndex] || trap.cost[slotIndex] !== die.value) {
+    return { ok: false, error: 'Invalid Trap slot for this die' };
+  }
+
+  saveUndoSnapshot(state);
+  die.used = true;
+  pushLog(state, `Circled ${die.value} on ${trap.name}.`, 'trap');
+  applyTrapCircle(state, trapId, slotIndex);
+  return { ok: true };
+}
+
+function discardDie(state, dieIndex) {
+  if (state.phase !== 'mark') return { ok: false, error: 'Not in marking phase' };
+  if (state.pending.length > 0) return { ok: false, error: 'Resolve pending reward first' };
+  const selectable = getSelectableRolledDice(state);
+  if (!selectable.includes(dieIndex)) {
+    return { ok: false, error: 'Die cannot be selected' };
+  }
+  const die = state.dice[dieIndex];
+  if (canDieBePlaced(state, die)) {
+    return { ok: false, error: 'Die has a legal placement and cannot be discarded' };
+  }
+  saveUndoSnapshot(state);
+  die.discarded = true;
+  pushLog(state, `Discarded unplaceable ${die.kind} die (${die.value}) without penalty.`, 'info');
+  return { ok: true };
+}
+
+// --- Pending Reward Resolution ---
+function acceptBearTrap(state) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'bear_trap_offer') {
+    return { ok: false, error: 'No Bear Trap offer active' };
+  }
+  const bt = state.traps.bear_trap;
+  if (!bt || !bt.built || bt.usesLeft <= 0) {
+    return { ok: false, error: 'Bear Trap has no uses left' };
+  }
+  saveUndoSnapshot(state);
+  bt.usesLeft--;
+  state.pending[0] = { type: 'free_die', value: top.value, source: 'Bear Trap' };
+  pushLog(state, 'Bear Trap sprung! Mark a free 5 immediately.', 'trap');
+  return { ok: true };
+}
+
+function resolvePendingChoice(state, chosenValue) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'reward_choice') {
+    return { ok: false, error: 'No reward choice pending' };
+  }
+  if (chosenValue === null) {
+    return skipPending(state);
+  }
+  if (!top.values.includes(chosenValue)) {
+    return { ok: false, error: 'Invalid reward value' };
+  }
+  saveUndoSnapshot(state);
+  state.pending[0] = { type: 'free_die', value: chosenValue, source: `${top.source} reward` };
+  return { ok: true };
+}
+
+function markPendingDieInLocation(state, r, c, { useCrossbow = false } = {}) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'free_die') {
+    return { ok: false, error: 'No free reward die pending' };
+  }
+  if (useCrossbow) {
+    const cb = state.traps.crossbow;
+    if (!cb || !cb.built || cb.usesLeft <= 0) {
+      return { ok: false, error: 'Crossbow is not available' };
+    }
+  }
+  const legal = getLegalSpaces(state, { useCrossbow });
+  if (!legal.some((p) => p.r === r && p.c === c)) {
+    return { ok: false, error: 'Space is not legally markable' };
+  }
+
+  saveUndoSnapshot(state);
+  let val = top.value;
+  if (useCrossbow) {
+    state.traps.crossbow.usesLeft--;
+    val = Math.min(6, val + 2);
+    pushLog(state, `Crossbow boosted ${top.source} ${top.value} -> ${val}!`, 'trap');
+  }
+  state.pending.shift();
+  applySpaceMark(state, r, c, val, 'reward');
+
+  if (state.phase === 'showdown_setup' && state.pending.length === 0) {
+    state.phase = 'roll';
+  }
+  return { ok: true };
+}
+
+function markPendingDieOnTrap(state, trapId, slotIndex) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'free_die') {
+    return { ok: false, error: 'No free reward die pending' };
+  }
+  const trap = state.traps[trapId];
+  if (!trap || trap.built || trap.circled[slotIndex] || trap.cost[slotIndex] !== top.value) {
+    return { ok: false, error: 'Invalid Trap slot for this reward die' };
+  }
+  saveUndoSnapshot(state);
+  state.pending.shift();
+  pushLog(state, `Used ${top.source} (${top.value}) on ${trap.name}.`, 'trap');
+  applyTrapCircle(state, trapId, slotIndex);
+
+  if (state.phase === 'showdown_setup' && state.pending.length === 0) {
+    state.phase = 'roll';
+  }
+  return { ok: true };
+}
+
+function useFreeTrapCircle(state, trapId, slotIndex) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'free_trap_circle') {
+    return { ok: false, error: 'No free Trap circle pending' };
+  }
+  const trap = state.traps[trapId];
+  if (!trap || trap.built || trap.circled[slotIndex]) {
+    return { ok: false, error: 'Trap slot already circled or built' };
+  }
+  saveUndoSnapshot(state);
+  const val = trap.cost[slotIndex];
+  top.remaining--;
+  if (top.remaining <= 0) {
+    state.pending.shift();
+  }
+  pushLog(state, `${top.source}: circled ${val} on ${trap.name}.`, 'trap');
+  applyTrapCircle(state, trapId, slotIndex);
+
+  // If no more uncircled trap slots exist at all, clear remaining
+  if (state.pending[0] && state.pending[0].type === 'free_trap_circle') {
+    if (getAllUncircledTrapSlots(state).length === 0) {
+      state.pending.shift();
+    }
+  }
+  if (state.phase === 'showdown_setup' && state.pending.length === 0) {
+    state.phase = 'roll';
+  }
+  return { ok: true };
+}
+
+function skipPending(state) {
+  const top = state.pending[0];
+  if (!top) return { ok: false, error: 'Nothing pending' };
+  if (top.type === 'once_bitten_sacrifice') {
+    return { ok: false, error: 'Once Bitten requires crossing out a rescued Ally' };
+  }
+  saveUndoSnapshot(state);
+  state.pending.shift();
+  if (top.type === 'bear_trap_offer') {
+    pushLog(state, 'Saved Bear Trap for later.', 'info');
+  } else {
+    pushLog(state, `Skipped ${top.source || top.type}.`, 'info');
+  }
+  if (state.phase === 'showdown_setup' && state.pending.length === 0) {
+    state.phase = 'roll';
+  }
+  return { ok: true };
+}
+
+// --- Step 4: Advance Time ---
+function canAdvanceTime(state) {
+  if (state.phase !== 'mark') return false;
+  if (state.pending.length > 0) return false;
+  return state.dice.every((d) => d.used || d.discarded);
+}
+
+function advanceTime(state) {
+  if (!canAdvanceTime(state)) {
+    return { ok: false, error: 'Finish marking all dice and resolving rewards first' };
+  }
+  clearUndo(state);
+  const loc = getCurrentLocation(state);
+
+  // Activate Ally rescued this turn for subsequent turns (Rules p.3)
+  if (state.allyRescuedThisTurn) {
+    const a = state.allies[state.allyRescuedThisTurn];
+    if (a && !a.crossedOut) a.active = true;
+    state.allyRescuedThisTurn = null;
+  }
+
+  // Cross out 1 Time unless this was a Final Countdown extra turn
+  if (!state.extraTurn) {
+    loc.timeLeft = Math.max(0, loc.timeLeft - 1);
+  }
+  state.extraTurn = false;
+
+  // Check starting location end (Ally rescued ends location immediately; unused Time kept for 3 pts each!)
+  if (!loc.isShowdown && loc.allyRescued) {
+    loc.completed = true;
+    state.locationsCompleted++;
+    state.finalCountdownQueued = false;
+    pushLog(
+      state,
+      `Completed ${loc.name} with ${loc.timeLeft} unused Time (+${loc.timeLeft * 3} pts)!`,
+      'location'
+    );
+    transitionAfterStartingLocation(state);
+    return { ok: true };
+  }
+
+  // If Final Countdown was armed, grant the Extra Turn right now!
+  if (state.finalCountdownQueued) {
+    state.finalCountdownQueued = false;
+    state.extraTurn = true;
+    state.phase = 'roll';
+    pushLog(state, 'Final Countdown! Roll for your Extra Turn (no Evil effects, no Time cost).', 'trap');
+    return { ok: true };
+  }
+
+  // Out of Time?
+  if (loc.timeLeft <= 0) {
+    if (loc.isShowdown) {
+      state.phase = 'game_over';
+      state.outcome = 'defeat';
+      state.endReason = 'time';
+      pushLog(state, `Ran out of Time in ${loc.name}! ${state.boss.name} escaped into the night.`, 'danger');
+      return { ok: true };
+    } else {
+      loc.completed = true;
+      state.locationsCompleted++;
+      pushLog(state, `Time ran out at ${loc.name}. Moving on!`, 'location');
+      transitionAfterStartingLocation(state);
+      return { ok: true };
+    }
+  }
+
+  // Continue in same Location
+  state.phase = 'roll';
+  return { ok: true };
+}
+
+function transitionAfterStartingLocation(state) {
+  state.currentLocationId = null;
+  if (state.locationsCompleted >= state.locationOrder.length) {
+    enterFinalShowdown(state);
+  } else {
+    // Story roll before Locations 2 and 3 (Rules p.2, p.4)
+    state.phase = 'roll_story';
+  }
+}
+
+// --- Final Scoring (Rules p.5) ---
+function calculateScore(state) {
+  const alliesRescued = Object.values(state.allies).filter((a) => a.rescued).length;
+  const enemiesDefeated = state.stats.enemiesDefeated;
+  const storyRewards = Object.values(state.stories).filter((s) => s.rewardEarned).length;
+  const songsCollected = state.stats.songsCollected;
+  const bossDefeated = state.boss.defeated ? 1 : 0;
+  const upgradeGroups = state.stats.upgradeGroupsUnlocked;
+
+  let unusedTime = 0;
+  for (const id of state.locationOrder) {
+    unusedTime += state.locations[id].timeLeft;
+  }
+  unusedTime += state.locations[state.showdownId].timeLeft;
+
+  const items = [
+    { label: 'Allies rescued', count: alliesRescued, each: 10, pts: alliesRescued * 10 },
+    { label: 'Enemies defeated', count: enemiesDefeated, each: 5, pts: enemiesDefeated * 5 },
+    { label: 'Story rewards earned', count: storyRewards, each: 5, pts: storyRewards * 5 },
+    { label: 'Songs collected', count: songsCollected, each: 3, pts: songsCollected * 3 },
+    { label: 'Boss defeated', count: bossDefeated, each: 20, pts: bossDefeated * 20 },
+    { label: 'Health / Stamina / Focus groups unlocked', count: upgradeGroups, each: 2, pts: upgradeGroups * 2 },
+    { label: 'Unused Time icons', count: unusedTime, each: 3, pts: unusedTime * 3 },
+  ];
+
+  const total = state.outcome === 'victory' ? items.reduce((s, it) => s + it.pts, 0) : 0;
+  return { total, items, victory: state.outcome === 'victory' };
+}
+
+Object.assign(M, { cloneState, serializeState, deserializeState, canUndo, undo, getResourceAvailable, getResourceTotal, createGame, getCurrentLocation, isAllyActive, isStoryActive, isAdjacentToUndefeatedEnemy, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, getWolfmanProgress, getSelectableRolledDice, canDieBePlaced, chooseLocation, rollStory, resolveOnceBitten, resolveReporterChoice, rollDice, useSmokeBomb, usePopularGirlHealth, confirmDamage, spendStamina, spendFocus, spendSong, activateFinalCountdown, markDieInLocation, markDieOnTrap, discardDie, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, canAdvanceTime, advanceTime, calculateScore });
+}
+{
+// Original 80s VHS / comic-zine inline SVG art & icons for The 80s vs Evil.
+
+function iconSvg(name, cls = 'ico') {
+  const s = (body, vb = '0 0 24 24') =>
+    `<svg class="${cls}" viewBox="${vb}" aria-hidden="true" focusable="false">${body}</svg>`;
+
+  switch (name) {
+    case 'door':
+      return s(
+        `<rect x="5" y="3" width="14" height="19" rx="1.5" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2"/>
+         <path d="M5 3h10v19H5z" fill="currentColor" opacity=".28"/>
+         <circle cx="15.5" cy="12.5" r="1.4" fill="currentColor"/>
+         <path d="M3 22h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+      );
+    case 'health':
+      return s(
+        `<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z" fill="currentColor" stroke="var(--ink-stroke,#16141f)" stroke-width="1.4" stroke-linejoin="round"/>`
+      );
+    case 'stamina':
+      return s(
+        `<path d="M13.5 2L4.5 13.5h6.5L9.5 22l9.5-12h-6.5L13.5 2z" fill="currentColor" stroke="var(--ink-stroke,#16141f)" stroke-width="1.3" stroke-linejoin="round"/>`
+      );
+    case 'focus':
+      return s(
+        `<path d="M12 2.4l2.9 6.1 6.7.9-4.9 4.7 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6-4.9-4.7 6.7-.9L12 2.4z" fill="currentColor" stroke="var(--ink-stroke,#16141f)" stroke-width="1.3" stroke-linejoin="round"/>`
+      );
+    case 'song':
+      return s(
+        `<path d="M9 17.5a2.5 2.5 0 1 1-2.5-2.5c.5 0 1 .15 1.4.4V6l11-2v10.5a2.5 2.5 0 1 1-2.5-2.5c.5 0 1 .15 1.4.4V7.8L10.4 9.1v8.4z" fill="currentColor"/>`
+      );
+    case 'plot':
+      return s(
+        `<circle cx="11" cy="14" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+         <circle cx="11" cy="14" r="2.6" fill="currentColor"/>
+         <path d="M11 7.5V3h6l-1.5 2.5L17 8h-6" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`
+      );
+    case 'time':
+      return s(
+        `<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/>
+         <path d="M12 8.5V13l3.2 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+         <path d="M9.5 2.5h5M12 2.5V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+      );
+    case 'shadow_agent':
+      return s(
+        `<path d="M3 10.5c3-1.2 15-1.2 18 0l-1.5 1.3c-4-.9-11-.9-15 0L3 10.5z" fill="currentColor"/>
+         <path d="M7 9.8L8.6 4.5h6.8L17 9.8z" fill="currentColor"/>
+         <rect x="6.8" y="12.2" width="4.4" height="2.6" rx="1" fill="currentColor"/>
+         <rect x="12.8" y="12.2" width="4.4" height="2.6" rx="1" fill="currentColor"/>
+         <path d="M11.2 13.2h1.6M7 18.2c1.5 2 8.5 2 10 0l-2-2.2H9l-2 2.2z" fill="currentColor" stroke="currentColor" stroke-width="1.2"/>`
+      );
+    case 'furkill':
+      return s(
+        `<path d="M12 3l2.4 2.8 3.6-1.3-.3 3.7 3.3 2-2.2 3.1 1.7 3.5-3.8.5-1.2 3.6L12 19.2 8.5 20.9l-1.2-3.6-3.8-.5 1.7-3.5-2.2-3.1 3.3-2-.3-3.7 3.6 1.3L12 3z" fill="currentColor"/>
+         <circle cx="9.2" cy="10.8" r="1.4" fill="#fff"/>
+         <circle cx="14.8" cy="10.8" r="1.4" fill="#fff"/>
+         <path d="M8.5 14.8l1.2 1.4 1.2-1.4 1.1 1.4 1.1-1.4 1.2 1.4 1.2-1.4" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'wolfman':
+      return s(
+        `<path d="M2 12C5.2 6.5 9.2 4.5 12 4.5s6.8 2 10 7.5c-3.2 5.5-7.2 7.5-10 7.5S5.2 17.5 2 12z" fill="currentColor"/>
+         <circle cx="12" cy="12" r="4.5" fill="#fff"/>
+         <ellipse cx="12" cy="12" rx="1.6" ry="3.8" fill="currentColor"/>
+         <circle cx="13.4" cy="10.4" r="1" fill="#fff"/>`
+      );
+    case 'bad_luck':
+      return s(
+        `<path d="M5 19v-5.5c0-3 2.5-5.5 5.5-5.5h2c2.5 0 4.5 2 4.5 4.5V19h-2.2v-4.2h-7.6V19H5z" fill="currentColor"/>
+         <path d="M14.5 9.5L15.5 5l2.2 2.2L20 5l-.2 4.8a3.2 3.2 0 0 1-5.3-.3z" fill="currentColor"/>
+         <path d="M5.5 12.5C3.5 11.5 3 8.5 5 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+         <circle cx="16.4" cy="8.7" r=".8" fill="#fff"/>
+         <circle cx="18.6" cy="8.7" r=".8" fill="#fff"/>`
+      );
+    case 'crossbow':
+      return s(
+        `<path d="M4 13c3-6 13-6 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+         <path d="M4 13l8 3 8-3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+         <path d="M12 4v17M9.5 6.5L12 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'smoke_bomb':
+      return s(
+        `<circle cx="11" cy="14.5" r="6.5" fill="currentColor"/>
+         <path d="M13.5 8.5l2-2.5M15.5 6c1.5-1.5 3.5-1 4 .5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+         <circle cx="19.5" cy="7.5" r="1.5" fill="currentColor"/>
+         <path d="M8 13.5a3 3 0 0 1 3-3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`
+      );
+    case 'bear_trap':
+      return s(
+        `<path d="M3 16c0-5 4-9 9-9s9 4 9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+         <path d="M5 16l2-4 2 4 3-5 3 5 2-4 2 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+         <path d="M2 18h20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`
+      );
+    case 'final_countdown':
+      return s(
+        `<rect x="3" y="7" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+         <circle cx="8" cy="13" r="2.7" fill="currentColor"/>
+         <circle cx="16" cy="13" r="2.7" fill="currentColor"/>
+         <path d="M8 7V4.5h8V7M11 11h2v4h-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>`
+      );
+    case 'undo':
+      return s(
+        `<path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+         <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>`
+      );
+    default:
+      return s(`<circle cx="12" cy="12" r="8" fill="currentColor"/>`);
+  }
+}
+
+function dieSvg(value, kind = 'good', cls = 'die-svg') {
+  const pipsMap = {
+    1: [[18, 18]],
+    2: [[11, 11], [25, 25]],
+    3: [[11, 11], [18, 18], [25, 25]],
+    4: [[11, 11], [25, 11], [11, 25], [25, 25]],
+    5: [[11, 11], [25, 11], [18, 18], [11, 25], [25, 25]],
+    6: [[11, 10], [25, 10], [11, 18], [25, 18], [11, 26], [25, 26]],
+  };
+  const pips = (pipsMap[value] || [])
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.1" class="pip"/>`)
+    .join('');
+  return `<svg class="${cls} die-${kind}" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+    <rect x="2" y="2" width="32" height="32" rx="7" class="die-face"/>
+    ${pips}
+  </svg>`;
+}
+
+// Original comic-zine SVG portraits (zero copied art from published PDFs)
+function portraitSvg(id, cls = 'portrait') {
+  const wrap = (bg, body) =>
+    `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <rect width="64" height="64" rx="10" fill="${bg}"/>
+      ${body}
+    </svg>`;
+
+  switch (id) {
+    case 'weird_guy':
+      return wrap(
+        '#0ea5e9',
+        `<path d="M0 44h64v20H0z" fill="#0369a1" opacity=".35"/>
+         <path d="M14 64c2-11 8-16 18-16s16 5 18 16z" fill="#f97316" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M26 48l6 10 6-10" fill="#fef08a" stroke="#16141f" stroke-width="2"/>
+         <path d="M18 28c-2-10 4-19 14-19s16 8 14 19l3-3-1-10-6-7-10-2-10 3-6 7-1 9z" fill="#3f2e26" stroke="#16141f" stroke-width="2.4" stroke-linejoin="round"/>
+         <ellipse cx="32" cy="31" rx="12" ry="13.5" fill="#fde6c9" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M21 36c2 6 6 9 11 9s9-3 11-9c-3 2-7 3-11 3s-8-1-11-3z" fill="#523a2e" stroke="#16141f" stroke-width="2"/>
+         <rect x="21" y="25" width="9.5" height="6.5" rx="2" fill="#e0f2fe" stroke="#16141f" stroke-width="2.2"/>
+         <rect x="33.5" y="25" width="9.5" height="6.5" rx="2" fill="#e0f2fe" stroke="#16141f" stroke-width="2.2"/>
+         <path d="M30.5 28h3" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="25.8" cy="28.3" r="1.5" fill="#16141f"/>
+         <circle cx="38.2" cy="28.3" r="1.5" fill="#16141f"/>
+         <path d="M17 24c0-9 6-16 15-16s15 7 15 16" fill="none" stroke="#e11d74" stroke-width="3.2"/>
+         <rect x="13" y="23" width="5" height="10" rx="2.5" fill="#16141f"/>
+         <rect x="46" y="23" width="5" height="10" rx="2.5" fill="#16141f"/>
+         <path d="M28 38.5h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'jock':
+      return wrap(
+        '#38bdf8',
+        `<path d="M10 64c2-13 9-18 22-18s20 5 22 18z" fill="#dc2626" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M10 64l5-14 6 2-3 12zM54 64l-5-14-6 2 3 12z" fill="#f8fafc" stroke="#16141f" stroke-width="2"/>
+         <text x="38" y="59" font-family="Impact,sans-serif" font-size="11" fill="#fef08a" stroke="#16141f" stroke-width=".6">H</text>
+         <rect x="27" y="40" width="10" height="8" fill="#fbd7b5" stroke="#16141f" stroke-width="2"/>
+         <rect x="20" y="16" width="24" height="26" rx="9" fill="#fbd7b5" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M19 23c1-10 7-13 13-13 8 0 13 4 13 13-4-4-8-5-13-4-4 .8-8 2-13 4z" fill="#7c4a27" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="27" cy="28" r="1.8" fill="#16141f"/>
+         <circle cx="37" cy="28" r="1.8" fill="#16141f"/>
+         <path d="M27 35c2.5 2.5 7.5 2.5 10 0" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'reporter':
+      return wrap(
+        '#2dd4bf',
+        `<path d="M11 64c2-12 9-17 21-17s19 5 21 17z" fill="#f59e0b" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M28 48l4 14 4-14z" fill="#e11d74" stroke="#16141f" stroke-width="1.8"/>
+         <rect x="40" y="51" width="10" height="7" rx="1.5" fill="#fff" stroke="#16141f" stroke-width="1.8"/>
+         <ellipse cx="32" cy="29" rx="12" ry="13.5" fill="#fbd7b5" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M18 23c2-9 9-14 17-12 7 1 10 6 10 12-5-3-11-4-17-3-4 .6-7 1.8-10 3z" fill="#fde047" stroke="#16141f" stroke-width="2.2"/>
+         <path d="M21 25h10v6H21zM33 25h10v6H33z" fill="#1e1b4b" stroke="#16141f" stroke-width="2"/>
+         <path d="M22 26l4 2M34 26l4 2" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+         <path d="M27 36.5c3 2 7 2 10 0" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>
+         <rect x="6" y="18" width="12" height="9" rx="2" fill="#334155" stroke="#16141f" stroke-width="2"/>
+         <circle cx="10" cy="22.5" r="2.2" fill="#ef4444"/>`
+      );
+    case 'popular_girl':
+      return wrap(
+        '#f472b6',
+        `<path d="M11 38c-2-16 6-28 21-28s23 12 21 28c-4 6-8 8-12 8H23c-4 0-8-2-12-8z" fill="#fde047" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M12 64c2-12 9-17 20-17s18 5 20 17z" fill="#fb923c" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M24 48h16l-2 16H26z" fill="#06b6d4" stroke="#16141f" stroke-width="2"/>
+         <ellipse cx="32" cy="30" rx="11.5" ry="12.5" fill="#fde2c8" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M20 24c4-5 11-7 18-5 3 1 5 2 6 5-5-2-11-3-16-1-3 1-5 1-8 1z" fill="#facc15" stroke="#16141f" stroke-width="2"/>
+         <circle cx="27.5" cy="29" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="29" r="1.7" fill="#16141f"/>
+         <path d="M28 35.5c2.2 2.2 5.8 2.2 8 0" fill="none" stroke="#e11d74" stroke-width="2.4" stroke-linecap="round"/>
+         <path d="M17 34l2 4-2 4-2-4zM47 34l2 4-2 4-2-4z" fill="#2dd4bf" stroke="#16141f" stroke-width="1.5"/>`
+      );
+    case 'wolfman':
+      return wrap(
+        '#3b0764',
+        `<path d="M10 64c2-14 10-20 22-20s20 6 22 20z" fill="#4c1d95" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M14 26L11 8l13 10 8-4 8 4 13-10-3 18 4 8-5 10-17 7-17-7-5-10z" fill="#5b3a29" stroke="#16141f" stroke-width="2.4" stroke-linejoin="round"/>
+         <path d="M21 29l7 3-7 2zM43 29l-7 3 7 2z" fill="#facc15" stroke="#16141f" stroke-width="1.4"/>
+         <path d="M28 36l4 3 4-3z" fill="#16141f"/>
+         <path d="M22 42h20l-3 6H25z" fill="#991b1b" stroke="#16141f" stroke-width="2"/>
+         <path d="M25 42l2 4 2-4M35 42l2 4 2-4" fill="#fff" stroke="#16141f" stroke-width="1.2"/>
+         <path d="M18 19h28" stroke="#e11d74" stroke-width="3.2" stroke-linecap="round"/>`
+      );
+    default:
+      return wrap('#94a3b8', `<circle cx="32" cy="32" r="14" fill="#fff"/>`);
+  }
+}
+
+function logoSvg() {
+  return `<svg class="brand-logo" viewBox="0 0 320 92" role="img" aria-label="The 80s vs Evil">
+    <defs>
+      <linearGradient id="g80" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#bef264"/>
+        <stop offset="100%" stop-color="#84cc16"/>
+      </linearGradient>
+      <linearGradient id="gevil" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff4d9e"/>
+        <stop offset="100%" stop-color="#e11d74"/>
+      </linearGradient>
+    </defs>
+    <g transform="rotate(-4 160 46)">
+      <rect x="10" y="10" width="300" height="72" rx="12" fill="#16141f"/>
+      <rect x="14" y="14" width="292" height="64" rx="9" fill="#1e1b2e" stroke="#2dd4bf" stroke-width="2.5"/>
+      <text x="26" y="34" font-family="Impact,'Arial Black',sans-serif" font-size="14" fill="#2dd4bf" letter-spacing="2">THE</text>
+      <text x="58" y="64" font-family="Impact,'Arial Black',sans-serif" font-size="50" fill="url(#g80)" stroke="#16141f" stroke-width="3">80s</text>
+      <rect x="138" y="32" width="38" height="24" rx="6" fill="#2dd4bf" stroke="#16141f" stroke-width="2.5"/>
+      <text x="157" y="49" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="16" fill="#16141f">VS</text>
+      <text x="184" y="64" font-family="Impact,'Arial Black',sans-serif" font-size="50" fill="url(#gevil)" stroke="#16141f" stroke-width="3">EVIL</text>
+    </g>
+  </svg>`;
+}
+
+Object.assign(M, { iconSvg, dieSvg, portraitSvg, logoSvg });
+}
+{
+const { ENEMIES, ALLIES, HEROES, TRAPS, STORIES, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES, createGame, serializeState, deserializeState, canUndo, undo, chooseLocation, rollStory, rollDice, useSmokeBomb, usePopularGirlHealth, confirmDamage, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, getWolfmanProgress, getSelectableRolledDice, getCurrentLocation, getResourceAvailable, isAllyActive, isStoryActive, canDieBePlaced, spendStamina, spendFocus, spendSong, markDieInLocation, markDieOnTrap, discardDie, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, activateFinalCountdown, resolveOnceBitten, resolveReporterChoice, canAdvanceTime, advanceTime, calculateScore, iconSvg, dieSvg, portraitSvg, logoSvg } = M;
+// Mobile-first 80s VHS / comic-zine UI for The 80s vs Evil.
+
+
+
+
+const SAVE_KEY = '80s-save';
+const SCORES_KEY = '80s-scores';
+const THEME_KEY = '80s-theme';
+
+let state = null;
+let screen = 'title'; // 'title' | 'play'
+let activeTab = 'traps'; // 'traps' | 'hero' | 'stories' | 'enemies' | 'log'
+let selectedDieIdx = null;
+let crossbowArmed = false;
+let staminaMode = false;
+let staminaPicks = new Set();
+let songMode = false;
+let useSongAsFocus = false;
+let inspectingEndBoard = false;
+let scoreSavedThisRun = false;
+let modalTab = 'turn';
+let toastTimer = null;
+let lastBoardScrollLeft = 0;
+
+// --- Safe Storage Helpers ---
+function storageGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function storageSet(key, val) {
+  try {
+    localStorage.setItem(key, val);
+  } catch {
+    // ignore quota / private mode
+  }
+}
+
+function storageRemove(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // ignore
+  }
+}
+
+function loadSavedGame() {
+  const raw = storageGet(SAVE_KEY);
+  if (!raw) return null;
+  try {
+    const s = deserializeState(raw);
+    return s.phase !== 'game_over' ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+function persistState() {
+  if (!state) return;
+  if (state.phase === 'game_over') {
+    storageRemove(SAVE_KEY);
+  } else {
+    storageSet(SAVE_KEY, serializeState(state));
+  }
+}
+
+function loadScores() {
+  const raw = storageGet(SCORES_KEY);
+  if (!raw) return [];
+  try {
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHighScore(initials, score) {
+  const clean = (initials || 'PLY').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'PLY';
+  const list = loadScores();
+  list.push({
+    initials: clean,
+    score,
+    hero: state.hero.name,
+    boss: state.boss.name,
+    method: state.boss.defeatMethod === 'silver_shavings' ? 'Silver Shavings' : 'Boss KO',
+    date: new Date().toISOString().slice(0, 10),
+  });
+  list.sort((a, b) => b.score - a.score);
+  storageSet(SCORES_KEY, JSON.stringify(list.slice(0, 10)));
+}
+
+// --- Theme ---
+function getTheme() {
+  const saved = storageGet(THEME_KEY);
+  if (saved === 'dark' || saved === 'light') return saved;
+  const site = storageGet('sg-theme');
+  return site === 'dark' ? 'dark' : 'light';
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === 'dark' ? '#0e0d18' : '#f6f1e7';
+  storageSet(THEME_KEY, theme);
+}
+
+function toggleTheme() {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  render();
+}
+
+function showToast(msg) {
+  let el = document.getElementById('toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.hidden = true;
+  }, 2400);
+}
+
+function clearTransientUi() {
+  selectedDieIdx = null;
+  crossbowArmed = false;
+  staminaMode = false;
+  staminaPicks.clear();
+  songMode = false;
+  useSongAsFocus = false;
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// --- Rendering Helpers ---
+function renderTopBar(inGame) {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  const loc = inGame && state ? getCurrentLocation(state) : null;
+
+  let subHtml = 'Solo Roll-and-Write Adventure';
+  if (inGame && state) {
+    if (loc) {
+      const clocks = Array.from({ length: loc.timeMax }, (_, i) => {
+        const spent = i >= loc.timeLeft;
+        return `<span class="time-dot ${spent ? 'spent' : ''}" title="${spent ? 'Spent Time' : 'Remaining Time'}">${iconSvg('time')}</span>`;
+      }).join('');
+      subHtml = `<span>${esc(loc.name)}</span> <span class="time-row" aria-label="${loc.timeLeft} of ${loc.timeMax} Time left">${clocks}</span>`;
+    } else if (state.phase === 'roll_story') {
+      subHtml = `Location ${state.locationsCompleted + 1} of 3 — Roll Story`;
+    } else if (state.phase === 'choose_location') {
+      subHtml = `Choose Location ${state.locationsCompleted + 1} of 3`;
+    } else if (state.phase === 'game_over') {
+      subHtml = state.outcome === 'victory' ? 'Victory!' : 'Defeat';
+    }
+  }
+
+  return `<header class="topbar">
+    ${
+      inGame
+        ? `<button class="btn btn-ico btn-ghost" data-act="go-title" aria-label="Main menu" title="Main menu">☰</button>`
+        : `<a class="btn btn-ico btn-ghost" href="../" aria-label="Back to Serwatuk Games" title="All Games">←</a>`
+    }
+    <div class="topbar-title">
+      <h1>The 80s vs Evil</h1>
+      <div class="topbar-sub">${subHtml}</div>
+    </div>
+    ${
+      inGame && state && state.phase !== 'game_over'
+        ? `<button class="btn btn-ico" data-act="undo" ${canUndo(state) ? '' : 'disabled'} aria-label="Undo last move" title="Undo">${iconSvg('undo')}</button>`
+        : ''
+    }
+    <button class="btn btn-ico" data-act="open-rules" aria-label="Rules and glossary" title="Rules">?</button>
+    <button class="btn btn-ico" data-act="toggle-theme" aria-label="${theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}" title="Theme">${theme === 'dark' ? '☀️' : '🌙'}</button>
+  </header>`;
+}
+
+function renderTitleScreen() {
+  const saved = loadSavedGame();
+  const adv = ADVENTURES.weird_guy_wolfman;
+  const hero = HEROES[adv.heroId];
+  const boss = BOSSES[adv.bossId];
+  const scores = loadScores();
+  const best = scores.length ? scores[0].score : null;
+
+  return `<div class="title-screen">
+    ${renderTopBar(false)}
+    <section class="card hero-banner">
+      ${logoSvg()}
+      <p>Explore three 1980s neighborhood hangouts, rescue allies with sequential paths, build traps, and defeat the Boss in the Final Showdown.</p>
+      <div class="title-actions" style="margin-top:14px">
+        ${
+          saved
+            ? `<button class="btn btn-lime" data-act="resume-game">Resume Run${saved.currentLocationId ? ` (${esc(saved.locations[saved.currentLocationId].name)})` : ''}</button>`
+            : ''
+        }
+        <button class="btn btn-primary" data-act="new-game">${saved ? 'Start New Run' : 'Play Adventure'}</button>
+        <button class="btn" data-act="open-scores">High Scores${best !== null ? ` (${best})` : ''}</button>
+        <button class="btn" data-act="open-rules">How to Play</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <strong style="font-family:var(--font-display);font-size:17px;text-transform:uppercase">Adventure Pack: ${esc(adv.name)}</strong>
+        <span class="pill pill-teal">Solo · Offline · 15–25 min</span>
+      </div>
+      <div class="matchup">
+        <div class="match-card">
+          ${portraitSvg(hero.id)}
+          <div>
+            <span class="pill pill-teal" style="margin-bottom:4px">Hero</span>
+            <h3>${esc(hero.name)}</h3>
+            <p><strong>${esc(hero.abilityName)}:</strong> ${esc(hero.abilityText)}</p>
+          </div>
+        </div>
+        <div class="match-card">
+          ${portraitSvg(boss.id)}
+          <div>
+            <span class="pill pill-magenta" style="margin-bottom:4px">Final Boss</span>
+            <h3>${esc(boss.name)}</h3>
+            <p><strong>Deadly</strong> (attacks per Evil 5+) &amp; <strong>Silver Shavings</strong> (defeat via 8 dmg or 6 unique adjacent numbers, minus Plot Icons).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>`;
+}
+
+function renderHud() {
+  const hp = getResourceAvailable(state.hero.tracks.health);
+  const st = getResourceAvailable(state.hero.tracks.stamina);
+  const fo = getResourceAvailable(state.hero.tracks.focus);
+  const so = getResourceAvailable(state.hero.tracks.song);
+  const canUseTools = state.phase === 'mark' && state.pending.length === 0;
+  const hasUsedGood = state.dice.some((d) => d.kind === 'good' && d.used);
+  const hasUnusedGood = state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded);
+
+  return `<div class="hud" role="region" aria-label="Hero resources">
+    <button class="res-btn health ${hp <= 2 ? 'low' : ''}" data-act="tab" data-tab="hero" aria-label="Health: ${hp} remaining">
+      ${iconSvg('health')}
+      <span><span class="res-lbl">HP</span><span class="res-val">${hp}</span></span>
+    </button>
+    <button class="res-btn stamina ${staminaMode ? 'active' : ''}" data-act="toggle-stamina" ${canUseTools && st > 0 && hasUnusedGood ? '' : 'disabled'} aria-label="Stamina: ${st} remaining. Reroll unused Good Dice">
+      ${iconSvg('stamina')}
+      <span><span class="res-lbl">STAM</span><span class="res-val">${st}</span></span>
+    </button>
+    <button class="res-btn focus" data-act="focus-hint" ${canUseTools && (fo > 0 || (isAllyActive(state, 'popular_girl') && so > 0)) && hasUnusedGood ? '' : 'disabled'} aria-label="Focus: ${fo} remaining. Modify a Good Die">
+      ${iconSvg('focus')}
+      <span><span class="res-lbl">FOCUS</span><span class="res-val">${fo}</span></span>
+    </button>
+    <button class="res-btn song ${songMode ? 'active' : ''}" data-act="toggle-song" ${canUseTools && so > 0 && hasUsedGood ? '' : 'disabled'} aria-label="Songs: ${so} remaining. Reroll a used Good Die">
+      ${iconSvg('song')}
+      <span><span class="res-lbl">SONG</span><span class="res-val">${so}</span></span>
+    </button>
+  </div>`;
+}
+
+function renderStoryRollScreen() {
+  const activeStories = state.storyOrder.filter((id) => state.stories[id].activated);
+  return `<section class="card">
+    <div style="text-align:center;padding:8px 0">
+      <span class="pill pill-magenta">Between Locations</span>
+      <h2 style="font-family:var(--font-display);font-size:24px;margin:8px 0 4px;text-transform:uppercase">Roll for a Story</h2>
+      <p style="margin:0 0 14px;color:var(--mute)">Before entering Location ${state.locationsCompleted + 1}, roll 1 die to reveal which Story twist activates. You'll see it before choosing your next Location.</p>
+      <button class="btn btn-primary" data-act="roll-story" style="min-width:210px">Roll Story Die</button>
+    </div>
+    ${
+      activeStories.length
+        ? `<div style="margin-top:14px">
+            <strong style="font-size:13px;color:var(--mute);text-transform:uppercase">Already Rolled</strong>
+            <div class="story-list" style="margin-top:6px">
+              ${activeStories.map((id) => renderStorySummaryRow(id)).join('')}
+            </div>
+          </div>`
+        : ''
+    }
+  </section>`;
+}
+
+function renderStorySummaryRow(id) {
+  const st = state.stories[id];
+  const def = STORIES[id];
+  const status = st.rewardEarned
+    ? '<span class="pill pill-lime">Reward Earned (+5)</span>'
+    : st.cleared
+      ? '<span class="pill">Resolved</span>'
+      : st.activated
+        ? '<span class="pill pill-magenta">Active Penalty</span>'
+        : `<span class="pill">Roll ${def.rolls.join('–')}</span>`;
+  return `<div class="trap-card" style="${st.activated && !st.cleared ? 'border-color:var(--magenta);background:var(--magenta-soft)' : ''}">
+    <div class="trap-head">
+      <strong style="font-family:var(--font-display);font-size:15px;text-transform:uppercase">${esc(def.name)}</strong>
+      ${status}
+    </div>
+    <div style="font-size:13px">${esc(def.penaltyText)}</div>
+    <div style="font-size:12.5px;color:var(--mute)"><strong>Clear:</strong> ${esc(def.clearText)}${id === 'once_bitten' && st.activated && !st.cleared ? ` (${st.progress}/2)` : ''}</div>
+    <div style="font-size:12.5px"><strong>Reward (${esc(def.rewardName)}):</strong> ${esc(def.rewardText)}</div>
+  </div>`;
+}
+
+function renderChooseLocationScreen() {
+  const lastStory =
+    state.lastStoryRoll && state.locationsCompleted > 0
+      ? STORIES[state.lastStoryRoll.storyId]
+      : null;
+
+  return `<section class="card">
+    ${
+      lastStory
+        ? `<div class="story-card" style="margin-bottom:12px">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+              ${dieSvg(state.lastStoryRoll.roll, 'evil', 'ico-lg')}
+              <h3>Story Activated: ${esc(lastStory.name)}</h3>
+            </div>
+            <p>${esc(lastStory.penaltyText)}</p>
+            <p><strong>Clear:</strong> ${esc(lastStory.clearText)} · <strong>Reward:</strong> ${esc(lastStory.rewardText)}</p>
+          </div>`
+        : ''
+    }
+    <h2 style="font-family:var(--font-display);font-size:21px;margin:0 0 4px;text-transform:uppercase">
+      Choose Location ${state.locationsCompleted + 1} of 3
+    </h2>
+    <p style="margin:0;color:var(--mute);font-size:13.5px">Each location has 3 Time. Connect a sequential path from the Door to the Ally to rescue them early and bank unused Time (+3 pts each).</p>
+    <div class="loc-grid">
+      ${state.locationOrder
+        .map((id) => {
+          const loc = state.locations[id];
+          const ally = ALLIES[loc.allyId];
+          const enemy = ENEMIES[loc.enemyTypes[0]];
+          return `<div class="loc-card ${loc.completed ? 'done' : ''}">
+            <div class="loc-card-head">
+              <div>
+                <h3>${esc(loc.name)}</h3>
+                <div style="font-size:12px;color:var(--mute)">${esc(loc.subtitle)}</div>
+              </div>
+              <span class="pill ${loc.completed ? 'pill-lime' : ''}">${loc.completed ? (loc.allyRescued ? 'Rescued' : 'Done') : `${loc.timeMax} Time`}</span>
+            </div>
+            <div style="font-size:12.5px;display:flex;align-items:center;gap:6px">
+              ${iconSvg(enemy.id)} <span><strong>${loc.enemies.length}× ${esc(enemy.name)}</strong> (TRG ${enemy.trg}+, DEF ${enemy.def}, LIFE ${enemy.life})</span>
+            </div>
+            <div class="ally-preview">
+              ${portraitSvg(ally.id, 'portrait-sm')}
+              <div>
+                <strong>${esc(ally.name)}</strong>
+                <div>${esc(ally.abilityText)}</div>
+              </div>
+            </div>
+            ${
+              loc.completed
+                ? `<button class="btn btn-ghost btn-sm" disabled>Completed (${loc.timeLeft} unused Time)</button>`
+                : `<button class="btn btn-teal" data-act="pick-location" data-loc="${loc.id}">Enter ${esc(loc.name)}</button>`
+            }
+          </div>`;
+        })
+        .join('')}
+    </div>
+  </section>`;
+}
+
+function renderBossStrip() {
+  const wp = getWolfmanProgress(state);
+  const hpPips = Array.from({ length: wp.life }, (_, i) => {
+    const hit = i < wp.damage;
+    return `<span class="hp-pip ${hit ? 'hit' : ''}" title="${hit ? 'Damaged' : 'Boss Health'}">${hit ? '✕' : '+'}</span>`;
+  }).join('');
+  const silverChips = [1, 2, 3, 4, 5, 6]
+    .map((n) => `<span class="silver-chip ${wp.uniqueNumbers.includes(n) ? 'lit' : ''}">${n}</span>`)
+    .join('');
+
+  return `<section class="boss-strip" aria-label="Boss status: Wolfman">
+    ${portraitSvg('wolfman')}
+    <div class="boss-meters">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+        <strong style="font-family:var(--font-display);font-size:16px;text-transform:uppercase">Wolfman · TRG 5+ (Deadly) · DEF 5</strong>
+        <span class="pill pill-magenta">Plot Icons: ${wp.plotIcons}</span>
+      </div>
+      <div class="boss-hp-row">
+        <span>HP (${wp.life - wp.damage}/${wp.life}):</span>
+        ${hpPips}
+      </div>
+      <div class="boss-silver-row">
+        <span>Silver Shavings (${wp.uniqueNumbers.length}/${wp.requiredUnique} unique):</span>
+        ${silverChips}
+      </div>
+    </div>
+  </section>`;
+}
+
+function renderPromptBar() {
+  const top = state.pending[0];
+
+  // 1. Start-of-Showdown / Pending triggers
+  if (top) {
+    if (top.type === 'once_bitten_sacrifice') {
+      return `<div class="prompt-bar danger" role="region" aria-label="Once Bitten penalty">
+        <div class="prompt-head">
+          <span class="prompt-title">Once Bitten! Cross out one rescued Ally</span>
+          <span class="pill pill-magenta">Final Showdown Penalty</span>
+        </div>
+        <div class="prompt-sub">You'll keep their 10 victory points, but lose their ability for the Final Showdown.</div>
+        <div class="prompt-actions">
+          ${top.allyIds
+            .map(
+              (aid) =>
+                `<button class="btn btn-danger btn-sm" data-act="resolve-once-bitten" data-ally="${aid}">Cross out ${esc(ALLIES[aid].name)}</button>`
+            )
+            .join('')}
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'reporter_choice') {
+      return `<div class="prompt-bar reward" role="region" aria-label="The Reporter ability">
+        <div class="prompt-head">
+          <span class="prompt-title">The Reporter: Claim one unclaimed Story reward!</span>
+          <span class="pill pill-lime">+5 pts</span>
+        </div>
+        <div class="prompt-sub">Pick any Story reward not yet earned to claim it right now.</div>
+        <div class="prompt-actions">
+          ${top.storyIds
+            .map((sid) => {
+              const st = STORIES[sid];
+              return `<button class="btn btn-teal btn-sm" data-act="resolve-reporter" data-story="${sid}">${esc(st.rewardName)}: ${esc(st.rewardText)}</button>`;
+            })
+            .join('')}
+          <button class="btn btn-ghost btn-sm" data-act="resolve-reporter" data-story="">Skip</button>
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'bear_trap_offer') {
+      return `<div class="prompt-bar reward" role="region" aria-label="Bear Trap triggered">
+        <div class="prompt-head">
+          <span class="prompt-title">Bear Trap Ready! (${esc(top.source)})</span>
+          <span class="pill pill-teal">${state.traps.bear_trap.usesLeft} uses left</span>
+        </div>
+        <div class="prompt-sub">Spend 1 Bear Trap checkbox to immediately mark a free 5?</div>
+        <div class="prompt-actions">
+          <button class="btn btn-lime btn-sm" data-act="accept-bear-trap">Spring Bear Trap (Mark a 5)</button>
+          <button class="btn btn-ghost btn-sm" data-act="skip-pending">Save for Later</button>
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'reward_choice') {
+      return `<div class="prompt-bar reward" role="region" aria-label="Enemy reward">
+        <div class="prompt-head">
+          <span class="prompt-title">${esc(top.source)} Defeated! Choose your free reward die:</span>
+          <span class="pill pill-lime">+5 pts</span>
+        </div>
+        <div class="prompt-actions">
+          ${top.values
+            .map(
+              (v) =>
+                `<button class="btn btn-lime" data-act="pick-reward-val" data-val="${v}">${dieSvg(v, 'reward', 'ico-lg')} Mark a ${v}</button>`
+            )
+            .join('')}
+          <button class="btn btn-ghost btn-sm" data-act="skip-pending">Skip Reward</button>
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'free_trap_circle') {
+      return `<div class="prompt-bar reward" role="region" aria-label="Free Trap circles">
+        <div class="prompt-head">
+          <span class="prompt-title">${esc(top.source)}: Circle ${top.remaining} Trap number${top.remaining > 1 ? 's' : ''} below</span>
+          <span class="pill pill-lime">Tap any glowing circle</span>
+        </div>
+        <div class="prompt-actions">
+          <button class="btn btn-teal btn-sm" data-act="tab" data-tab="traps">View Traps</button>
+          <button class="btn btn-ghost btn-sm" data-act="skip-pending">Skip</button>
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'free_die') {
+      const cb = state.traps.crossbow;
+      const canCb = cb && cb.built && cb.usesLeft > 0;
+      const trapMatches = getLegalTrapSlots(state, top.value).length;
+      const eff = crossbowArmed ? Math.min(6, top.value + 2) : top.value;
+      return `<div class="prompt-bar reward" role="region" aria-label="Mark free reward die">
+        <div class="prompt-head">
+          <span class="prompt-title" style="display:flex;align-items:center;gap:8px">
+            ${dieSvg(top.value, 'reward', 'ico-lg')}
+            <span>${esc(top.source)}: Tap a highlighted space${trapMatches ? ' or matching Trap slot' : ''} to mark ${crossbowArmed ? `${top.value} → ${eff}` : top.value}</span>
+          </span>
+        </div>
+        <div class="prompt-actions">
+          ${
+            canCb
+              ? `<button class="btn btn-sm ${crossbowArmed ? 'btn-amber' : ''}" data-act="toggle-crossbow">${iconSvg('crossbow')} Crossbow +2 vs Enemy (${cb.usesLeft})</button>`
+              : ''
+          }
+          ${
+            trapMatches
+              ? `<button class="btn btn-sm btn-teal" data-act="tab" data-tab="traps">Matching Trap Slots (${trapMatches})</button>`
+              : ''
+          }
+          <button class="btn btn-ghost btn-sm" data-act="skip-pending">Skip</button>
+        </div>
+      </div>`;
+    }
+  }
+
+  // 2. Roll phase
+  if (state.phase === 'roll') {
+    return `<div class="prompt-bar ${state.extraTurn ? 'reward' : ''}" role="region" aria-label="Roll dice">
+      <div class="prompt-head">
+        <div>
+          <div class="prompt-title">${state.extraTurn ? 'Final Countdown Extra Turn!' : 'Step 1: Roll Dice'}</div>
+          <div class="prompt-sub">${
+            state.extraTurn
+              ? 'No Evil effects will trigger and no Time will be crossed out this turn.'
+              : 'Roll 3 Good Dice and 2 Evil Dice.'
+          }</div>
+        </div>
+        <button class="btn btn-primary" data-act="roll-dice">Roll Dice</button>
+      </div>
+    </div>`;
+  }
+
+  // 3. Resolve damage phase
+  if (state.phase === 'resolve_damage' && state.pendingDamage) {
+    const pd = state.pendingDamage;
+    const sb = state.traps.smoke_bomb;
+    const canSmoke = sb && sb.built && sb.usesLeft > 0 && pd.remaining > 0;
+    const canPopGirl =
+      isAllyActive(state, 'popular_girl') &&
+      getResourceAvailable(state.hero.tracks.song) > 0 &&
+      pd.remaining > 0;
+
+    return `<div class="prompt-bar danger" role="region" aria-label="Step 2: Resolve Evil Damage">
+      <div class="prompt-head">
+        <span class="prompt-title">Step 2: Evil Strikes! (${pd.remaining} Damage Incoming)</span>
+        <span class="pill pill-magenta">${pd.sources.map((s) => `${s.label} (-${s.amount})`).join(' · ')}</span>
+      </div>
+      ${
+        pd.mitigated.length
+          ? `<div class="prompt-sub">Blocked: ${esc(pd.mitigated.join(', '))}</div>`
+          : `<div class="prompt-sub">Resolve all enemy attacks and Bad Luck before marking dice.</div>`
+      }
+      <div class="prompt-actions">
+        ${
+          canSmoke
+            ? `<button class="btn btn-teal btn-sm" data-act="use-smoke-bomb">${iconSvg('smoke_bomb')} Smoke Bomb (-1 dmg · ${sb.usesLeft} left)</button>`
+            : ''
+        }
+        ${
+          canPopGirl
+            ? `<button class="btn btn-sm" style="background:var(--purple);color:#fff" data-act="use-pop-health">${iconSvg('song')} Popular Girl: Spend Song (-1 dmg)</button>`
+            : ''
+        }
+        <button class="btn ${pd.remaining > 0 ? 'btn-danger' : 'btn-lime'}" data-act="confirm-damage">
+          ${pd.remaining > 0 ? `Take ${pd.remaining} Damage` : 'Continue (0 Damage)'}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  // 4. Mark dice phase
+  if (state.phase === 'mark') {
+    if (canAdvanceTime(state)) {
+      const loc = getCurrentLocation(state);
+      const fc = state.traps.final_countdown;
+      const canFc =
+        fc &&
+        fc.built &&
+        fc.usesLeft > 0 &&
+        !state.finalCountdownQueued &&
+        !(loc && !loc.isShowdown && loc.allyRescued);
+      const hasSong = getResourceAvailable(state.hero.tracks.song) > 0 && state.dice.some((d) => d.kind === 'good' && d.used);
+
+      return `<div class="prompt-bar reward" role="region" aria-label="Step 4: Advance Time">
+        <div class="prompt-head">
+          <div>
+            <div class="prompt-title">${
+              loc && !loc.isShowdown && loc.allyRescued
+                ? `${esc(ALLIES[loc.allyId].name)} Rescued! Ready to finish Location`
+                : 'Step 4: All Dice Marked — Advance Time'
+            }</div>
+            <div class="prompt-sub">${
+              state.finalCountdownQueued
+                ? 'Final Countdown armed: advancing starts your Extra Turn!'
+                : hasSong
+                  ? 'You can still spend a Song (🎵) to roll a used Good Die, or advance Time.'
+                  : state.extraTurn
+                    ? 'Extra Turn complete — no Time will be crossed out.'
+                    : 'Cross out 1 Time icon and continue.'
+            }</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${
+              canFc
+                ? `<button class="btn btn-amber btn-sm" data-act="activate-fc">${iconSvg('final_countdown')} Final Countdown</button>`
+                : ''
+            }
+            <button class="btn btn-lime" data-act="advance-time">${
+              loc && !loc.isShowdown && loc.allyRescued ? 'Finish Location →' : 'Advance Time →'
+            }</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    const cleanActive = isStoryActive(state, 'clean_your_room');
+    const groundedActive = isStoryActive(state, 'grounded');
+    const loc = getCurrentLocation(state);
+    let hint = 'Step 3: Tap a die below, then tap a highlighted grid space (or a matching Trap circle for Good Dice).';
+    if (staminaMode) {
+      hint = 'Stamina Reroll: Tap 1–3 unused Good Dice below, then hit Reroll Selected.';
+    } else if (songMode) {
+      hint = 'Song Bonus Die: Tap any USED (faded) Good Die below to roll it fresh!';
+    } else if (selectedDieIdx !== null) {
+      const d = state.dice[selectedDieIdx];
+      const eff = crossbowArmed ? Math.min(6, d.value + 2) : d.value;
+      hint = `Selected ${d.kind === 'good' ? 'Good' : 'Evil'} ${d.value}${crossbowArmed ? ` → ${eff} (Crossbow)` : ''}: tap a highlighted space${d.kind === 'good' && !crossbowArmed ? ' or matching Trap slot' : ''}.`;
+    }
+    return `<div class="prompt-bar ${cleanActive ? 'story' : ''}">
+      <div class="prompt-head">
+        <span class="prompt-title">${esc(hint)}</span>
+        ${loc && loc.allyRescued && !loc.isShowdown ? `<span class="pill pill-lime">Ally Rescued! Finish remaining dice</span>` : ''}
+      </div>
+      ${
+        cleanActive || groundedActive
+          ? `<div class="prompt-sub">${cleanActive ? '🧹 Clean Your Room!: Mark lowest rolled die first. ' : ''}${groundedActive ? '🚫 Grounded: Cannot collect Songs until you collect ⚡.' : ''}</div>`
+          : ''
+      }
+    </div>`;
+  }
+
+  return '';
+}
+
+function getActivePlacementInfo() {
+  const top = state.pending[0];
+  if (top && top.type === 'free_die') {
+    const val = crossbowArmed ? Math.min(6, top.value + 2) : top.value;
+    return {
+      mode: 'pending_die',
+      rawValue: top.value,
+      effValue: val,
+      canUseTrap: !crossbowArmed,
+      legalSpaces: getLegalSpaces(state, { useCrossbow: crossbowArmed }),
+    };
+  }
+  if (state.phase === 'mark' && !top && selectedDieIdx !== null && !staminaMode && !songMode) {
+    const die = state.dice[selectedDieIdx];
+    if (die && !die.used && !die.discarded) {
+      const val = crossbowArmed ? Math.min(6, die.value + 2) : die.value;
+      return {
+        mode: 'rolled_die',
+        dieIdx: selectedDieIdx,
+        die,
+        rawValue: die.value,
+        effValue: val,
+        canUseTrap: die.kind === 'good' && !crossbowArmed,
+        legalSpaces: getLegalSpaces(state, { useCrossbow: crossbowArmed }),
+      };
+    }
+  }
+  return null;
+}
+
+function renderBoard() {
+  const loc = getCurrentLocation(state);
+  if (!loc) return '';
+  const placement = getActivePlacementInfo();
+  const legalSet = new Set((placement ? placement.legalSpaces : []).map((p) => `${p.r},${p.c}`));
+  const seqInfo = !loc.isShowdown ? getSequentialPathInfo(loc) : { reached: new Set() };
+  const cellPx = loc.isShowdown ? 44 : loc.cols >= 5 ? 54 : 58;
+  const renderedBoss = new Set();
+
+  // Track which cells are the top-left of the 2x2 Boss block
+  let bossTopLeft = null;
+  if (loc.bossCells.length) {
+    const minR = Math.min(...loc.bossCells.map((b) => b.r));
+    const minC = Math.min(...loc.bossCells.map((b) => b.c));
+    bossTopLeft = `${minR},${minC}`;
+    for (const b of loc.bossCells) renderedBoss.add(`${b.r},${b.c}`);
+  }
+
+  let cellsHtml = '';
+  for (let r = 0; r < loc.rows; r++) {
+    for (let c = 0; c < loc.cols; c++) {
+      const key = `${r},${c}`;
+      const cell = loc.cells[r][c];
+      const seamCls = loc.cardSplitCol && c === loc.cardSplitCol - 1 ? 'seam-right' : '';
+
+      if (renderedBoss.has(key)) {
+        if (key === bossTopLeft) {
+          cellsHtml += `<div class="cell-boss-merged" style="grid-row:${r + 1} / span 2;grid-column:${c + 1} / span 2" title="Wolfman (Boss): 8 HP or Silver Shavings">
+            ${iconSvg('wolfman')}
+            <span>WOLFMAN</span>
+          </div>`;
+        }
+        continue;
+      }
+
+      const gridPos = `grid-row:${r + 1};grid-column:${c + 1}`;
+
+      if (!cell) {
+        cellsHtml += `<div class="cell cell-void ${seamCls}" style="${gridPos}"></div>`;
+        continue;
+      }
+
+      if (cell.type === 'door') {
+        cellsHtml += `<div class="cell cell-door ${seamCls}" style="${gridPos}" title="Door: begin marking orthogonally adjacent to here">
+          ${iconSvg('door')}
+          <span>DOOR</span>
+        </div>`;
+        continue;
+      }
+
+      if (cell.type === 'ally') {
+        const ally = ALLIES[cell.allyId];
+        cellsHtml += `<div class="cell cell-ally ${loc.allyRescued ? 'rescued' : ''} ${seamCls}" style="${gridPos}" title="Ally: ${esc(ally.name)} — connect sequential path from Door to rescue">
+          ${portraitSvg(ally.id, 'portrait-sm')}
+          ${loc.allyRescued ? '<span class="ally-tag">SAVED</span>' : ''}
+        </div>`;
+        continue;
+      }
+
+      if (cell.type === 'upgrade') {
+        const lbl = cell.resource.charAt(0).toUpperCase() + cell.resource.slice(1);
+        cellsHtml += `<div class="cell cell-icon res-${cell.resource} ${cell.collected ? 'collected' : ''} ${seamCls}" style="${gridPos}" title="${lbl} Upgrade: mark 2 matching adjacent numbers to collect">
+          ${iconSvg(cell.resource, 'ico-lg')}
+        </div>`;
+        continue;
+      }
+
+      if (cell.type === 'plot') {
+        cellsHtml += `<div class="cell cell-icon res-plot ${cell.collected ? 'collected' : ''} ${seamCls}" style="${gridPos}" title="Plot Icon: mark 2 matching adjacent numbers to reduce Wolfman's Silver Shavings requirement by 1">
+          ${iconSvg('plot', 'ico-lg')}
+        </div>`;
+        continue;
+      }
+
+      if (cell.type === 'enemy') {
+        const e = loc.enemies[cell.enemyIdx];
+        const eDef = ENEMIES[e.typeId];
+        const pips = Array.from(
+          { length: e.life },
+          (_, i) => `<span class="enemy-pip ${i < e.damage ? 'dmg' : ''}"></span>`
+        ).join('');
+        cellsHtml += `<div class="cell cell-enemy ${e.defeated ? 'defeated' : ''} ${seamCls}" style="${gridPos}" title="${esc(eDef.name)} — TRG ${eDef.trg}+, DEF ${eDef.def}, LIFE ${e.damage}/${e.life}">
+          ${iconSvg(e.typeId, 'ico-lg')}
+          <div class="enemy-hp" aria-label="${e.damage} of ${e.life} damage">${pips}</div>
+        </div>`;
+        continue;
+      }
+
+      // Empty or Marked space
+      if (cell.value !== null) {
+        const inSeq = seqInfo.reached.has(key);
+        cellsHtml += `<div class="cell cell-marked by-${cell.markedBy || 'good'} ${inSeq ? 'seq-chain' : ''} ${seamCls}" style="${gridPos}" aria-label="Row ${r + 1} Col ${c + 1}: marked ${cell.value}${inSeq ? ', on sequential path from Door' : ''}">
+          ${cell.value}
+        </div>`;
+      } else if (legalSet.has(key)) {
+        cellsHtml += `<button class="cell cell-legal ${seamCls}" style="${gridPos}" data-act="mark-cell" data-r="${r}" data-c="${c}" aria-label="Mark ${placement.effValue} at row ${r + 1} column ${c + 1}">
+          <span class="ghost-num">${placement.effValue}</span>
+        </button>`;
+      } else {
+        cellsHtml += `<div class="cell cell-empty ${seamCls}" style="${gridPos}"></div>`;
+      }
+    }
+  }
+
+  return `<section class="board-wrap" aria-label="${esc(loc.name)} map grid">
+    <div class="board-bar">
+      <div class="board-bar-title">
+        <span>${esc(loc.name)}</span>
+        ${loc.isShowdown ? '<span class="pill pill-magenta">Final Showdown</span>' : ''}
+      </div>
+      <span style="font-size:12px;color:var(--mute)">${
+        loc.isShowdown
+          ? 'Cards A + B joined — swipe or tap tabs on phone'
+          : `Ally: ${esc(ALLIES[loc.allyId].name)}`
+      }</span>
+    </div>
+    ${
+      loc.isShowdown
+        ? `<div class="showdown-nav">
+            <button class="btn btn-ghost btn-sm" data-act="scroll-board" data-side="left">◀ Card A: Entrance</button>
+            <button class="btn btn-ghost btn-sm" data-act="scroll-board" data-side="right">Card B: Secret Lab &amp; Boss ▶</button>
+          </div>`
+        : ''
+    }
+    <div class="grid-scroll" id="boardScroll">
+      <div class="grid" style="--cell:${cellPx}px;grid-template-columns:repeat(${loc.cols}, ${cellPx}px);grid-template-rows:repeat(${loc.rows}, ${cellPx}px)">
+        ${cellsHtml}
+      </div>
+    </div>
+    <div class="board-legend">
+      ${!loc.isShowdown ? '<span>● Green corner dot = valid sequential path from Door</span>' : '<span>Mark 5+ adjacent to Wolfman for damage, or unique numbers for Silver Shavings</span>'}
+      <span>Match 2 adjacent numbers around an icon to collect it</span>
+    </div>
+  </section>`;
+}
+
+function renderDiceTray() {
+  if (!state.dice.length || state.phase === 'roll' || state.phase === 'showdown_setup') {
+    return '';
+  }
+
+  const selectable = new Set(getSelectableRolledDice(state));
+  const goodDice = state.dice.filter((d) => d.kind === 'good');
+  const evilDice = state.dice.filter((d) => d.kind === 'evil');
+
+  const renderDieBtn = (d) => {
+    const isSel = selectedDieIdx === d.id;
+    const isRerollPick = staminaMode && staminaPicks.has(d.id);
+    const isSongPick = songMode && d.kind === 'good' && d.used;
+    const canClick =
+      state.phase === 'mark' &&
+      state.pending.length === 0 &&
+      (staminaMode
+        ? d.kind === 'good' && !d.used && !d.discarded
+        : songMode
+          ? d.kind === 'good' && d.used
+          : selectable.has(d.id));
+    const orderLocked =
+      state.phase === 'mark' &&
+      !staminaMode &&
+      !songMode &&
+      !d.used &&
+      !d.discarded &&
+      !selectable.has(d.id);
+
+    return `<button class="die-btn ${isSel ? 'selected' : ''} ${isRerollPick ? 'reroll-pick' : ''} ${isSongPick ? 'song-pick' : ''} ${d.used || d.discarded ? 'used' : ''} ${orderLocked ? 'locked-order' : ''}"
+      data-act="click-die" data-idx="${d.id}" ${canClick ? '' : 'disabled'}
+      aria-label="${d.kind === 'good' ? 'Good' : 'Evil'} die ${d.value}${d.used ? ', used' : d.discarded ? ', discarded' : isSel ? ', selected' : ''}">
+      ${dieSvg(d.value, d.kind)}
+      <span class="die-num-tag">${d.value}</span>
+    </button>`;
+  };
+
+  let toolsHtml = '';
+  if (state.phase === 'mark' && state.pending.length === 0) {
+    if (staminaMode) {
+      toolsHtml = `<div class="tray-tools">
+        <button class="btn btn-amber btn-sm" data-act="confirm-stamina" ${staminaPicks.size ? '' : 'disabled'}>Reroll ${staminaPicks.size} Good ${staminaPicks.size === 1 ? 'Die' : 'Dice'} (1 ⚡)</button>
+        <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
+      </div>`;
+    } else if (songMode) {
+      toolsHtml = `<div class="tray-tools">
+        <span style="font-size:13px;font-weight:700;align-self:center">Tap any faded Good Die above to roll it again (1 🎵)</span>
+        <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
+      </div>`;
+    } else if (selectedDieIdx !== null) {
+      const die = state.dice[selectedDieIdx];
+      const foAvail = getResourceAvailable(state.hero.tracks.focus);
+      const soAvail = getResourceAvailable(state.hero.tracks.song);
+      const popActive = isAllyActive(state, 'popular_girl');
+      const jockActive = isAllyActive(state, 'jock');
+      const canFocusPay = useSongAsFocus ? popActive && soAvail > 0 : foAvail > 0;
+      const cb = state.traps.crossbow;
+      const canCb = cb && cb.built && cb.usesLeft > 0;
+      const unplaceable = !canDieBePlaced(state, die);
+
+      const focusBtns =
+        die.kind === 'good' && (foAvail > 0 || (popActive && soAvail > 0))
+          ? `
+            ${popActive && soAvail > 0 ? `<button class="btn btn-sm ${useSongAsFocus ? 'btn-primary' : 'btn-ghost'}" data-act="toggle-song-focus">${iconSvg('song')} Pay w/ Song</button>` : ''}
+            <button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-1" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} -1</button>
+            <button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-2" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} -2</button>
+            ${jockActive ? `<button class="btn btn-sm btn-lime" data-act="focus-mod" data-delta="1" ${canFocusPay && die.value < 6 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} +1 (Jock)</button>` : ''}
+          `
+          : '';
+
+      const cbBtn = canCb
+        ? `<button class="btn btn-sm ${crossbowArmed ? 'btn-amber' : ''}" data-act="toggle-crossbow">${iconSvg('crossbow')} Crossbow +2 (${cb.usesLeft})</button>`
+        : '';
+
+      const discardBtn = unplaceable
+        ? `<button class="btn btn-sm btn-danger" data-act="discard-die">Discard Unplaceable Die</button>`
+        : '';
+
+      if (focusBtns || cbBtn || discardBtn) {
+        toolsHtml = `<div class="tray-tools">${focusBtns}${cbBtn}${discardBtn}</div>`;
+      }
+    }
+  }
+
+  return `<section class="tray" aria-label="Dice tray">
+    <div class="dice-row">
+      <div class="dice-group good">
+        <span class="dice-group-lbl">Good</span>
+        ${goodDice.map(renderDieBtn).join('')}
+      </div>
+      <div class="dice-group evil">
+        <span class="dice-group-lbl">Evil</span>
+        ${evilDice.map(renderDieBtn).join('')}
+      </div>
+    </div>
+    ${toolsHtml}
+  </section>`;
+}
+
+function renderTabsSection() {
+  const placement = getActivePlacementInfo();
+  const top = state.pending[0];
+  const freeTrapMode = top && top.type === 'free_trap_circle';
+  const trapMatchCount = freeTrapMode
+    ? getAllUncircledTrapSlots(state).length
+    : placement && placement.canUseTrap
+      ? getLegalTrapSlots(state, placement.rawValue).length
+      : 0;
+  const activeStoryCount = state.storyOrder.filter(
+    (id) => state.stories[id].activated && !state.stories[id].cleared
+  ).length;
+  const rescuedCount = Object.values(state.allies).filter((a) => a.rescued).length;
+
+  let bodyHtml = '';
+  if (activeTab === 'traps') {
+    bodyHtml = renderTrapsPanel(placement, freeTrapMode);
+  } else if (activeTab === 'hero') {
+    bodyHtml = renderHeroAlliesPanel();
+  } else if (activeTab === 'stories') {
+    bodyHtml = `<div class="story-list">${state.storyOrder.map((id) => renderStorySummaryRow(id)).join('')}</div>`;
+  } else if (activeTab === 'enemies') {
+    bodyHtml = renderEnemiesPanel();
+  } else if (activeTab === 'log') {
+    bodyHtml = `<ul class="log-list">${[...state.log]
+      .reverse()
+      .map((entry) => `<li class="${entry.kind}"><strong>T${entry.turn}:</strong> ${esc(entry.text)}</li>`)
+      .join('')}</ul>`;
+  }
+
+  return `<section class="card">
+    <nav class="tabs-nav" aria-label="Game reference and traps">
+      <button class="tab-btn ${activeTab === 'traps' ? 'active' : ''}" data-act="tab" data-tab="traps">
+        Traps ${trapMatchCount > 0 ? `<span class="tab-badge lime">${trapMatchCount}</span>` : ''}
+      </button>
+      <button class="tab-btn ${activeTab === 'hero' ? 'active' : ''}" data-act="tab" data-tab="hero">
+        Hero &amp; Allies ${rescuedCount > 0 ? `<span class="tab-badge">${rescuedCount}</span>` : ''}
+      </button>
+      <button class="tab-btn ${activeTab === 'stories' ? 'active' : ''}" data-act="tab" data-tab="stories">
+        Stories ${activeStoryCount > 0 ? `<span class="tab-badge">${activeStoryCount}</span>` : ''}
+      </button>
+      <button class="tab-btn ${activeTab === 'enemies' ? 'active' : ''}" data-act="tab" data-tab="enemies">
+        Enemies
+      </button>
+      <button class="tab-btn ${activeTab === 'log' ? 'active' : ''}" data-act="tab" data-tab="log">
+        Log
+      </button>
+    </nav>
+    ${bodyHtml}
+  </section>`;
+}
+
+function renderTrapsPanel(placement, freeTrapMode) {
+  return `<div class="traps-grid">
+    ${state.trapOrder
+      .map((tid) => {
+        const trap = state.traps[tid];
+        const def = TRAPS[tid];
+        const slotsHtml = trap.cost
+          .map((needed, idx) => {
+            const done = trap.circled[idx];
+            const clickable =
+              !trap.built &&
+              !done &&
+              (freeTrapMode || (placement && placement.canUseTrap && placement.rawValue === needed));
+            return `<button class="trap-slot ${done ? 'circled' : ''} ${clickable ? 'clickable' : ''}"
+              data-act="click-trap-slot" data-trap="${tid}" data-slot="${idx}"
+              ${clickable ? '' : 'disabled'}
+              aria-label="${esc(def.name)} slot ${idx + 1}, needs ${needed}${done ? ', circled' : clickable ? ', tap to circle' : ''}">
+              ${done ? '✓' : needed}
+            </button>`;
+          })
+          .join('');
+
+        const usesHtml = Array.from({ length: trap.usesMax }, (_, i) => {
+          const spent = i >= trap.usesLeft;
+          return `<span class="use-box ${spent ? 'spent' : ''}" title="${spent ? 'Used' : 'Available use'}">${spent ? '✕' : ''}</span>`;
+        }).join('');
+
+        const canTriggerFc =
+          tid === 'final_countdown' &&
+          trap.built &&
+          trap.usesLeft > 0 &&
+          state.phase === 'mark' &&
+          !state.finalCountdownQueued;
+
+        return `<div class="trap-card ${trap.built ? 'built' : ''}">
+          <div class="trap-head">
+            <span class="trap-name">${iconSvg(tid)} ${esc(def.name)}</span>
+            <span class="pill ${trap.built ? 'pill-teal' : ''}">${trap.built ? `Active (${trap.usesLeft}/${trap.usesMax})` : 'Build w/ Good Dice'}</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--mute)">${esc(def.text)}</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div class="trap-slots">${slotsHtml}</div>
+            <div class="trap-uses" aria-label="${trap.usesLeft} of ${trap.usesMax} uses left">${usesHtml}</div>
+          </div>
+          ${
+            canTriggerFc
+              ? `<button class="btn btn-amber btn-sm" data-act="activate-fc">Arm Final Countdown Extra Turn</button>`
+              : ''
+          }
+        </div>`;
+      })
+      .join('')}
+  </div>`;
+}
+
+function renderHeroAlliesPanel() {
+  const heroDef = HEROES[state.heroId];
+  const sym = { health: '+', stamina: '⚡', focus: '★', song: '🎵' };
+  const labels = { health: 'Health', stamina: 'Stamina', focus: 'Focus', song: 'Songs' };
+
+  const tracksHtml = ['health', 'stamina', 'focus', 'song']
+    .map((key) => {
+      const tr = state.hero.tracks[key];
+      const groupsHtml = tr.groups
+        .map((g, gi) => {
+          const pips = Array.from(
+            { length: g.size },
+            (_, i) => `<span class="track-pip ${i < g.used ? 'used' : ''}">${sym[key]}</span>`
+          ).join('');
+          return `<span class="track-group ${g.unlocked ? '' : 'locked'}" title="${g.unlocked ? 'Unlocked' : 'Locked upgrade group'}">${gi > 0 ? (g.unlocked ? '●' : '○') : ''}${pips}</span>`;
+        })
+        .join('');
+      const bonusHtml =
+        tr.bonus > 0
+          ? `<span class="track-group" title="Bonus from Story">${Array.from(
+              { length: tr.bonus },
+              (_, i) => `<span class="track-pip ${i < tr.bonusUsed ? 'used' : ''}">${sym[key]}</span>`
+            ).join('')}</span>`
+          : '';
+      return `<div class="track-row">
+        <span class="track-lbl">${iconSvg(key)} ${labels[key]}</span>
+        ${groupsHtml}${bonusHtml}
+      </div>`;
+    })
+    .join('');
+
+  const alliesHtml = state.locationOrder
+    .map((locId) => {
+      const loc = LOCATIONS[locId];
+      const ally = ALLIES[loc.allyId];
+      const st = state.allies[ally.id];
+      const badge = !st
+        ? `<span class="pill">At ${esc(loc.name)}</span>`
+        : st.crossedOut
+          ? '<span class="pill pill-magenta">Lost (10 pts kept)</span>'
+          : st.active
+            ? '<span class="pill pill-teal">Active Ally</span>'
+            : '<span class="pill pill-lime">Active Next Turn</span>';
+      return `<div class="ally-item ${st && st.active ? 'active' : ''} ${st && st.crossedOut ? 'crossed' : ''}">
+        ${portraitSvg(ally.id)}
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+            <strong>${esc(ally.name)}</strong>
+            ${badge}
+          </div>
+          <div style="font-size:13px;margin-top:2px">${esc(ally.abilityText)}</div>
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  return `<div style="display:grid;gap:12px">
+    <div class="match-card">
+      ${portraitSvg(heroDef.id)}
+      <div>
+        <h3>${esc(heroDef.name)}</h3>
+        <p style="margin-bottom:4px"><em>${esc(heroDef.tagline)}</em></p>
+        <p><strong>${esc(heroDef.abilityName)}:</strong> ${esc(heroDef.abilityText)}</p>
+      </div>
+    </div>
+    <div>${tracksHtml}</div>
+    <div>
+      <strong style="font-family:var(--font-display);font-size:15px;text-transform:uppercase;display:block;margin-bottom:6px">Neighborhood Allies</strong>
+      <div class="ally-list">${alliesHtml}</div>
+    </div>
+  </div>`;
+}
+
+function renderEnemiesPanel() {
+  const boss = BOSSES[state.bossId];
+  const enemyIds = Object.keys(ENEMIES);
+  return `<div class="enemy-list">
+    ${enemyIds
+      .map((id) => {
+        const e = ENEMIES[id];
+        return `<div class="trap-card">
+          <div class="trap-head">
+            <span class="trap-name">${iconSvg(id)} ${esc(e.name)}</span>
+            <span class="pill">Minion</span>
+          </div>
+          <div class="stat-table">
+            <div class="stat-cell"><small>TRG</small><strong>${e.trg}+</strong></div>
+            <div class="stat-cell"><small>DMG</small><strong>${e.dmg}</strong></div>
+            <div class="stat-cell"><small>DEF</small><strong>${e.def}</strong></div>
+            <div class="stat-cell"><small>LIFE</small><strong>${e.life}</strong></div>
+            <div class="stat-cell"><small>REWARD</small><strong>${e.rewardChoice.join('/')}</strong></div>
+          </div>
+        </div>`;
+      })
+      .join('')}
+    <div class="trap-card" style="border-color:var(--magenta)">
+      <div class="trap-head">
+        <span class="trap-name">${iconSvg('wolfman')} ${esc(boss.name)}</span>
+        <span class="pill pill-magenta">Final Boss</span>
+      </div>
+      <div class="stat-table">
+        <div class="stat-cell"><small>TRG</small><strong>${boss.trg}+</strong></div>
+        <div class="stat-cell"><small>DMG</small><strong>${boss.dmg}</strong></div>
+        <div class="stat-cell"><small>DEF</small><strong>${boss.def}</strong></div>
+        <div class="stat-cell"><small>LIFE</small><strong>${boss.life}</strong></div>
+        <div class="stat-cell"><small>REWARD</small><strong>WIN</strong></div>
+      </div>
+      ${boss.abilities
+        .map((ab) => `<div style="font-size:12.5px"><strong>${esc(ab.name)}:</strong> ${esc(ab.text)}</div>`)
+        .join('')}
+    </div>
+    <div class="trap-card">
+      <div class="trap-head">
+        <span class="trap-name">${iconSvg('bad_luck')} Bad Luck</span>
+        <span class="pill pill-amber">Evil Doubles = 1 DMG</span>
+      </div>
+      <div style="font-size:12.5px;color:var(--mute)">Whenever both Evil Dice roll the same number, take 1 damage during Step 2.</div>
+    </div>
+  </div>`;
+}
+
+function renderGameOverPanel() {
+  const sc = calculateScore(state);
+  const victory = state.outcome === 'victory';
+  const reasonText =
+    state.endReason === 'silver_shavings'
+      ? `You defeated ${state.boss.name} using Silver Shavings!`
+      : state.endReason === 'boss_health'
+        ? `You knocked ${state.boss.name} out by depleting all 8 Health!`
+        : state.endReason === 'health'
+          ? 'You ran out of Health before the night was over.'
+          : `Time ran out in the Final Showdown and ${state.boss.name} escaped.`;
+
+  return `<section class="card" style="border-color:${victory ? 'var(--lime-dark)' : 'var(--danger)'}">
+    <div style="text-align:center">
+      <span class="pill ${victory ? 'pill-lime' : 'pill-magenta'}">${victory ? 'NEIGHBORHOOD SAVED!' : 'DEFEAT'}</span>
+      <h2 style="font-family:var(--font-display);font-size:28px;margin:6px 0 4px;text-transform:uppercase">${victory ? 'YOU BEAT THE EVIL!' : 'EVIL PREVAILS...'}</h2>
+      <p style="margin:0;color:var(--mute)">${esc(reasonText)}</p>
+    </div>
+
+    <table class="score-table" aria-label="Final scoring breakdown">
+      <thead><tr><th>Category</th><th class="num">Count</th><th class="num">Points</th></tr></thead>
+      <tbody>
+        ${sc.items
+          .map(
+            (it) =>
+              `<tr><td>${esc(it.label)} (${it.each} pts)</td><td class="num">${it.count}</td><td class="num">${victory ? it.pts : '—'}</td></tr>`
+          )
+          .join('')}
+        <tr class="score-total"><td colspan="2">Total Final Score</td><td class="num">${victory ? sc.total : 0}</td></tr>
+      </tbody>
+    </table>
+
+    ${
+      victory && !scoreSavedThisRun
+        ? `<form class="initials-form" id="scoreForm">
+            <label for="initialsInput" style="font-weight:700;font-size:14px">Save to Top 10 (3 initials):</label>
+            <input id="initialsInput" class="initials-input" maxlength="3" pattern="[A-Za-z0-9]{1,3}" placeholder="ACE" autocomplete="off" required>
+            <button type="submit" class="btn btn-lime">Save Score</button>
+          </form>`
+        : victory
+          ? `<div class="pill pill-lime" style="margin-top:6px">Score saved to this device!</div>`
+          : ''
+    }
+
+    <div class="prompt-actions" style="margin-top:14px">
+      <button class="btn btn-primary" data-act="new-game">Play Again</button>
+      <button class="btn" data-act="toggle-end-board">${inspectingEndBoard ? 'Hide Final Board' : 'Inspect Final Board'}</button>
+      <button class="btn" data-act="open-scores">High Scores</button>
+      <button class="btn btn-ghost" data-act="go-title">Title Screen</button>
+    </div>
+  </section>`;
+}
+
+// --- Main Render ---
+function render() {
+  const root = document.getElementById('root');
+  const prevScroll = document.getElementById('boardScroll');
+  if (prevScroll) lastBoardScrollLeft = prevScroll.scrollLeft;
+
+  if (screen === 'title' || !state) {
+    root.innerHTML = `<div class="app">${renderTitleScreen()}</div>`;
+    return;
+  }
+
+  let mainHtml = '';
+  if (state.phase === 'roll_story') {
+    mainHtml = `${renderHud()}${renderStoryRollScreen()}${renderTabsSection()}`;
+  } else if (state.phase === 'choose_location') {
+    mainHtml = `${renderHud()}${renderChooseLocationScreen()}${renderTabsSection()}`;
+  } else if (state.phase === 'game_over') {
+    mainHtml = `${renderHud()}${renderGameOverPanel()}${inspectingEndBoard ? renderBoard() : ''}${renderTabsSection()}`;
+  } else {
+    const loc = getCurrentLocation(state);
+    mainHtml = `
+      ${renderHud()}
+      ${loc && loc.isShowdown ? renderBossStrip() : ''}
+      ${renderPromptBar()}
+      ${renderBoard()}
+      ${renderDiceTray()}
+      ${renderTabsSection()}
+    `;
+  }
+
+  root.innerHTML = `<div class="app">${renderTopBar(true)}${mainHtml}</div>`;
+
+  const nextScroll = document.getElementById('boardScroll');
+  if (nextScroll && lastBoardScrollLeft > 0) {
+    nextScroll.scrollLeft = lastBoardScrollLeft;
+  }
+
+  const form = document.getElementById('scoreForm');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('initialsInput');
+      const sc = calculateScore(state);
+      saveHighScore(inp.value, sc.total);
+      scoreSavedThisRun = true;
+      showToast('Score saved to Top 10!');
+      render();
+    });
+  }
+}
+
+// --- Dialog Modals ---
+function openModal(title, bodyHtml) {
+  const dlg = document.getElementById('dlg');
+  dlg.innerHTML = `
+    <div class="modal-head">
+      <h2>${esc(title)}</h2>
+      <button class="btn btn-ico btn-sm" data-act="close-modal" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">${bodyHtml}</div>
+  `;
+  if (!dlg.open) dlg.showModal();
+}
+
+function openRulesModal(tab = modalTab) {
+  modalTab = tab;
+  const nav = `<div class="tabs-nav" style="margin-bottom:12px">
+    <button class="tab-btn ${tab === 'turn' ? 'active' : ''}" data-act="rules-tab" data-rtab="turn">Turn Order</button>
+    <button class="tab-btn ${tab === 'board' ? 'active' : ''}" data-act="rules-tab" data-rtab="board">Board &amp; Combat</button>
+    <button class="tab-btn ${tab === 'scoring' ? 'active' : ''}" data-act="rules-tab" data-rtab="scoring">Scoring</button>
+    <button class="tab-btn ${tab === 'glossary' ? 'active' : ''}" data-act="rules-tab" data-rtab="glossary">Glossary</button>
+  </div>`;
+
+  let content = '';
+  if (tab === 'turn') {
+    content = `
+      <h3>Goal</h3>
+      <p>Explore 3 neighborhood locations (3 Time each), recruit Allies, build Traps, then survive the Final Showdown (7 Time) and defeat the Boss before losing all Health or running out of Time.</p>
+      <h3>Each Turn</h3>
+      <ul>
+        <li><strong>1. Roll Dice:</strong> Roll 3 Good Dice (teal) and 2 Evil Dice (magenta).</li>
+        <li><strong>2. Activate Enemies &amp; Bad Luck:</strong> Compare Evil Dice to undefeated enemies in your current Location (each enemy type triggers once per matching die up to the number undefeated; Wolfman's <em>Deadly</em> triggers once per 5+). Evil doubles trigger <strong>Bad Luck</strong> (1 damage).</li>
+        <li><strong>3. Mark Dice:</strong> Place all 5 dice in any order. Good Dice go in your Location or circle a matching Trap number; Evil Dice go in your Location only. Discard any die with no legal spot. Use Hero resources, Allies, and Traps before or after marking.</li>
+        <li><strong>4. Advance Time:</strong> Cross out 1 Time. If you rescued the Ally or hit 0 Time, finish the Location. Rescued Allies activate on the next turn.</li>
+      </ul>
+      <h3>Between Locations</h3>
+      <p>Before Locations 2 and 3, roll 1 die to activate a Story (duplicates reroll). You see the Story before picking your next Location. After Location 3, enter the Final Showdown.</p>
+    `;
+  } else if (tab === 'board') {
+    content = `
+      <h3>Marking Spaces</h3>
+      <ul>
+        <li>Every marked space must be <strong>orthogonally adjacent</strong> (up/down/left/right — no diagonals) to the Door or any previously marked space.</li>
+        <li>Numbers do <em>not</em> need to be sequential unless rescuing an Ally.</li>
+      </ul>
+      <h3>Rescuing Allies</h3>
+      <p>Connect the Door to the Ally portrait with a <strong>sequential path</strong> where each adjacent number is equal, +1, or −1 (no 1↔6 wrap). Finish marking all remaining dice that turn; any unused Time stays for +3 pts each.</p>
+      <h3>Upgrades &amp; Plot Icons</h3>
+      <p>Mark <strong>two matching numbers</strong> orthogonally adjacent to an icon (they don't need to touch each other) to collect it immediately and unlock the next group on your Hero track (or reduce Wolfman's Silver Shavings requirement by 1).</p>
+      <h3>Fighting Enemies &amp; Wolfman</h3>
+      <ul>
+        <li>Mark a number <strong>≥ DEF</strong> orthogonally adjacent to an enemy to deal 1 damage.</li>
+        <li>Defeat minions when damage ≥ LIFE to immediately gain a choice between their two reward dice (mark in Location or on a Trap).</li>
+        <li>Defeat <strong>Wolfman</strong> either by dealing 8 damage <em>or</em> via <strong>Silver Shavings</strong> (6 unique numbers adjacent to his 2×2 space, minus 1 per Plot Icon collected).</li>
+      </ul>
+      <h3>Hero Resources</h3>
+      <ul>
+        <li><strong>Stamina (⚡):</strong> Reroll any number of unused Good Dice.</li>
+        <li><strong>Focus (★):</strong> Decrease an unused Good Die by 1 or 2 (min 1; +1 also allowed with The Jock).</li>
+        <li><strong>Songs (🎵):</strong> Roll a <em>used</em> Good Die again and mark it as an extra die.</li>
+      </ul>
+    `;
+  } else if (tab === 'scoring') {
+    content = `
+      <h3>Final Scoring (Victory Only)</h3>
+      <ul>
+        <li><strong>Boss defeated:</strong> 20 pts</li>
+        <li><strong>Each Ally rescued with a sequential path:</strong> 10 pts (even if later lost to Once Bitten)</li>
+        <li><strong>Each non-boss enemy defeated:</strong> 5 pts</li>
+        <li><strong>Each Story reward earned:</strong> 5 pts</li>
+        <li><strong>Each Song collected:</strong> 3 pts</li>
+        <li><strong>Each unused Time icon:</strong> 3 pts</li>
+        <li><strong>Each Health, Stamina, or Focus group unlocked:</strong> 2 pts</li>
+      </ul>
+      <h3>Mid-Turn Undo</h3>
+      <p>You can undo placements, Trap spends, and Focus changes within the current turn. Undo resets whenever random dice are rolled or Time advances.</p>
+    `;
+  } else {
+    content = `<dl class="glossary-dl">
+      <dt>Adjacent</dt><dd>Directly above, below, left, or right. Diagonals never count.</dd>
+      <dt>Bad Luck</dt><dd>Rolling doubles on Evil Dice deals 1 damage during Step 2.</dd>
+      <dt>Clear</dt><dd>Fulfill a Story's clear condition to end its penalty and earn its reward (+5 pts).</dd>
+      <dt>Collect</dt><dd>Mark two matching numbers orthogonally adjacent to an Upgrade or Plot icon.</dd>
+      <dt>Dice Clamp</dt><dd>Modified dice cannot go below 1 or above 6.</dd>
+      <dt>Sequential Path</dt><dd>Orthogonal chain of marked numbers where each step is equal, +1, or −1 (1 and 6 do not connect).</dd>
+      <dt>Silver Shavings</dt><dd>Defeat Wolfman by marking 6 unique numbers adjacent to his 2×2 space (−1 per collected Plot Icon).</dd>
+      <dt>Trap</dt><dd>Circle all required numbers using Good Dice or eligible rewards; usable immediately once built.</dd>
+    </dl>`;
+  }
+
+  openModal('How to Play — The 80s vs Evil', nav + content);
+}
+
+function openScoresModal() {
+  const scores = loadScores();
+  const body = scores.length
+    ? `<table class="score-table">
+        <thead><tr><th>#</th><th>Initials</th><th>Victory</th><th class="num">Score</th></tr></thead>
+        <tbody>
+          ${scores
+            .map(
+              (s, i) =>
+                `<tr><td>${i + 1}</td><td><strong style="font-family:var(--font-mono)">${esc(s.initials)}</strong></td><td style="font-size:12.5px;color:var(--mute)">${esc(s.method)} · ${esc(s.date)}</td><td class="num">${s.score}</td></tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>`
+    : `<p style="color:var(--mute);text-align:center;padding:18px 0">No saved victories on this device yet. Beat Wolfman to claim #1!</p>`;
+  openModal('Top 10 High Scores', body);
+}
+
+// --- Action Dispatch ---
+function startNewGame() {
+  state = createGame();
+  screen = 'play';
+  activeTab = 'traps';
+  inspectingEndBoard = false;
+  scoreSavedThisRun = false;
+  lastBoardScrollLeft = 0;
+  clearTransientUi();
+  persistState();
+  render();
+}
+
+function handleAction(btn) {
+  const act = btn.dataset.act;
+  if (!act) return;
+
+  if (act === 'close-modal') {
+    document.getElementById('dlg').close();
+    return;
+  }
+  if (act === 'toggle-theme') {
+    toggleTheme();
+    return;
+  }
+  if (act === 'open-rules') {
+    openRulesModal(modalTab);
+    return;
+  }
+  if (act === 'rules-tab') {
+    openRulesModal(btn.dataset.rtab);
+    return;
+  }
+  if (act === 'open-scores') {
+    openScoresModal();
+    return;
+  }
+  if (act === 'new-game') {
+    startNewGame();
+    return;
+  }
+  if (act === 'resume-game') {
+    const saved = loadSavedGame();
+    if (saved) {
+      state = saved;
+      screen = 'play';
+      inspectingEndBoard = false;
+      clearTransientUi();
+      render();
+    }
+    return;
+  }
+  if (act === 'go-title') {
+    screen = 'title';
+    clearTransientUi();
+    render();
+    return;
+  }
+  if (act === 'toggle-end-board') {
+    inspectingEndBoard = !inspectingEndBoard;
+    render();
+    return;
+  }
+  if (act === 'tab') {
+    activeTab = btn.dataset.tab;
+    render();
+    return;
+  }
+  if (act === 'scroll-board') {
+    const sc = document.getElementById('boardScroll');
+    if (sc) {
+      const target = btn.dataset.side === 'right' ? sc.scrollWidth : 0;
+      sc.scrollTo({ left: target, behavior: 'smooth' });
+      lastBoardScrollLeft = target;
+    }
+    return;
+  }
+
+  if (!state) return;
+
+  if (act === 'undo') {
+    const r = undo(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'pick-location') {
+    const r = chooseLocation(state, btn.dataset.loc);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      lastBoardScrollLeft = 0;
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'roll-story') {
+    const r = rollStory(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'roll-dice') {
+    const r = rollDice(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'use-smoke-bomb') {
+    const r = useSmokeBomb(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'use-pop-health') {
+    const r = usePopularGirlHealth(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'confirm-damage') {
+    const r = confirmDamage(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-once-bitten') {
+    const r = resolveOnceBitten(state, btn.dataset.ally);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-reporter') {
+    const sid = btn.dataset.story || null;
+    const r = resolveReporterChoice(state, sid);
+    if (!r.ok) showToast(r.error);
+    else {
+      if (state.pending[0] && state.pending[0].type === 'free_trap_circle') activeTab = 'traps';
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'accept-bear-trap') {
+    const r = acceptBearTrap(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'pick-reward-val') {
+    const r = resolvePendingChoice(state, Number(btn.dataset.val));
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'skip-pending') {
+    const r = skipPending(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'toggle-stamina') {
+    staminaMode = !staminaMode;
+    staminaPicks.clear();
+    songMode = false;
+    selectedDieIdx = null;
+    crossbowArmed = false;
+    render();
+    return;
+  }
+
+  if (act === 'toggle-song') {
+    songMode = !songMode;
+    staminaMode = false;
+    staminaPicks.clear();
+    selectedDieIdx = null;
+    crossbowArmed = false;
+    render();
+    return;
+  }
+
+  if (act === 'focus-hint') {
+    showToast('Tap an unused Good Die first, then use the ★ buttons under the tray.');
+    return;
+  }
+
+  if (act === 'cancel-mode') {
+    clearTransientUi();
+    render();
+    return;
+  }
+
+  if (act === 'confirm-stamina') {
+    const r = spendStamina(state, [...staminaPicks]);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'click-die') {
+    const idx = Number(btn.dataset.idx);
+    if (staminaMode) {
+      if (staminaPicks.has(idx)) staminaPicks.delete(idx);
+      else staminaPicks.add(idx);
+      render();
+      return;
+    }
+    if (songMode) {
+      const r = spendSong(state, idx);
+      if (!r.ok) showToast(r.error);
+      else {
+        clearTransientUi();
+        persistState();
+        render();
+      }
+      return;
+    }
+    selectedDieIdx = selectedDieIdx === idx ? null : idx;
+    crossbowArmed = false;
+    useSongAsFocus = false;
+    render();
+    return;
+  }
+
+  if (act === 'toggle-song-focus') {
+    useSongAsFocus = !useSongAsFocus;
+    render();
+    return;
+  }
+
+  if (act === 'focus-mod') {
+    if (selectedDieIdx === null) return;
+    const delta = Number(btn.dataset.delta);
+    const r = spendFocus(state, selectedDieIdx, delta, { useSong: useSongAsFocus });
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'toggle-crossbow') {
+    crossbowArmed = !crossbowArmed;
+    render();
+    return;
+  }
+
+  if (act === 'discard-die') {
+    if (selectedDieIdx === null) return;
+    const r = discardDie(state, selectedDieIdx);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'mark-cell') {
+    const rIdx = Number(btn.dataset.r);
+    const cIdx = Number(btn.dataset.c);
+    const top = state.pending[0];
+    let res;
+    if (top && top.type === 'free_die') {
+      res = markPendingDieInLocation(state, rIdx, cIdx, { useCrossbow: crossbowArmed });
+    } else if (selectedDieIdx !== null) {
+      res = markDieInLocation(state, selectedDieIdx, rIdx, cIdx, { useCrossbow: crossbowArmed });
+    } else {
+      return;
+    }
+    if (!res.ok) showToast(res.error);
+    else {
+      clearTransientUi();
+      if (state.pending[0] && state.pending[0].type === 'free_trap_circle') activeTab = 'traps';
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'click-trap-slot') {
+    const tid = btn.dataset.trap;
+    const slot = Number(btn.dataset.slot);
+    const top = state.pending[0];
+    let res;
+    if (top && top.type === 'free_trap_circle') {
+      res = useFreeTrapCircle(state, tid, slot);
+    } else if (top && top.type === 'free_die') {
+      res = markPendingDieOnTrap(state, tid, slot);
+    } else if (selectedDieIdx !== null) {
+      res = markDieOnTrap(state, selectedDieIdx, tid, slot);
+    } else {
+      return;
+    }
+    if (!res.ok) showToast(res.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'activate-fc') {
+    const r = activateFinalCountdown(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      showToast('Final Countdown armed for an Extra Turn!');
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'advance-time') {
+    const r = advanceTime(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      if (state.currentLocationId === state.showdownId) lastBoardScrollLeft = 0;
+      persistState();
+      render();
+    }
+    return;
+  }
+}
+
+// --- Bootstrap ---
+function init() {
+  applyTheme(getTheme());
+
+  document.addEventListener('click', (e) => {
+    const dlg = document.getElementById('dlg');
+    if (e.target === dlg) {
+      dlg.close();
+      return;
+    }
+    const btn = e.target.closest('[data-act]');
+    if (btn && !btn.disabled) handleAction(btn);
+  });
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+  }
+
+  render();
+}
+
+init();
+
+}
+</script>
+</body>
+</html>
