@@ -139,6 +139,8 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   font-size: 12px;
   font-weight: 800;
   background: var(--panel-2);
+  white-space: nowrap;
+  flex: none;
 }
 .pill-magenta { background: var(--magenta-soft); color: var(--magenta); border-color: var(--magenta); }
 .pill-teal { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
@@ -264,6 +266,82 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   justify-content: center;
 }
 .title-actions .btn { flex: 1 1 150px; }
+
+.adv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+.adv-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line-soft);
+  background: var(--panel-2);
+  text-align: left;
+  transition: transform .1s ease, border-color .12s ease;
+}
+.adv-card:hover { transform: translateY(-1px); }
+.adv-card.selected {
+  border-color: var(--magenta);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+.adv-portraits {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adv-vs {
+  font-family: var(--font-display);
+  font-size: 13px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--teal);
+  color: #fff;
+}
+.mix-panel {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 2px dashed var(--line-soft);
+}
+.mix-row {
+  display: grid;
+  gap: 5px;
+}
+.mix-row-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--mute);
+  letter-spacing: .04em;
+}
+.mix-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mix-pill {
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 2px solid var(--line-soft);
+  background: var(--panel-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mix-pill.selected {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--ink);
+}
 
 /* --- Location Picker & Story Roll --- */
 .loc-grid {

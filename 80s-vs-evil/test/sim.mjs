@@ -1,5 +1,5 @@
-// Headless simulation runner for The 80s vs Evil.
-// Usage: node 80s-vs-evil/test/sim.mjs [games]
+// Headless simulation runner for The 80s vs Evil (tests all adventures + Mix & Match).
+// Usage: node 80s-vs-evil/test/sim.mjs [gamesPerAdventure]
 
 import {
   createGame,
@@ -8,6 +8,7 @@ import {
   rollDice,
   useSmokeBomb,
   usePopularGirlHealth,
+  useOilSlick,
   confirmDamage,
   getLegalSpaces,
   getLegalTrapSlots,
@@ -19,8 +20,14 @@ import {
   getResourceAvailable,
   isAllyActive,
   spendFocus,
-  spendStamina,
   spendSong,
+  useMonsterKid,
+  usePumpUpTheJam,
+  useSteelCage,
+  acceptFeedback,
+  resolveAbduct,
+  resolveImaginingThings,
+  resolveArcadeKid,
   markDieInLocation,
   markDieOnTrap,
   discardDie,
@@ -38,26 +45,26 @@ import {
   calculateScore,
   canDieBePlaced,
 } from '../src/engine.js';
+import { ENEMIES } from '../src/content.js';
 
 function dist(a, b) {
   return Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
 }
 
-function pickBestSpace(state, value, useCrossbow = false) {
+function pickBestSpace(state, value, opts = {}) {
   const loc = getCurrentLocation(state);
-  const spaces = getLegalSpaces(state, { useCrossbow });
+  const spaces = getLegalSpaces(state, opts);
   if (!spaces.length) return null;
 
   const seq = getSequentialPathInfo(loc);
   const wp = loc.isShowdown ? getWolfmanProgress(state) : null;
-  const effVal = useCrossbow ? Math.min(6, value + 2) : value;
+  const effVal = opts.useCrossbow ? Math.min(6, value + 2) : value;
 
   let best = spaces[0];
   let bestScore = -1e9;
 
   for (const sp of spaces) {
     let sc = 0;
-    // Check neighbors
     const nbs = [
       [sp.r - 1, sp.c],
       [sp.r + 1, sp.c],
@@ -67,7 +74,6 @@ function pickBestSpace(state, value, useCrossbow = false) {
       .map(([r, c]) => (r >= 0 && r < loc.rows && c >= 0 && c < loc.cols ? loc.cells[r][c] : null))
       .filter(Boolean);
 
-    // Prefer continuing sequential path toward Ally
     if (!loc.isShowdown && !loc.allyRescued && loc.allyCell) {
       const touchesSeq = nbs.some(
         (n) =>
@@ -85,21 +91,20 @@ function pickBestSpace(state, value, useCrossbow = false) {
       }
     }
 
-    // Prefer moving toward Boss and dealing damage / unique Silver Shavings in Final Showdown
     if (loc.isShowdown && loc.bossCells.length) {
       const bDist = Math.min(...loc.bossCells.map((b) => dist(sp, b)));
       sc += 30 - bDist * 3;
       if (bDist === 1) {
-        if (effVal >= state.boss.def) sc += 120;
-        if (!wp.uniqueNumbers.includes(effVal)) sc += 150;
+        if (effVal >= state.boss.def) sc += 160;
+        if (state.boss.silverShavingsBase && !wp.uniqueNumbers.includes(effVal)) sc += 150;
       }
     }
 
-    // Prefer hitting / defeating enemies
     for (const n of nbs) {
       if (n.type === 'enemy') {
         const e = loc.enemies[n.enemyIdx];
-        if (!e.defeated && effVal >= (e.typeId === 'furkill' ? 4 : 5)) {
+        const def = ENEMIES[e.typeId].def;
+        if (!e.defeated && effVal >= def) {
           sc += e.damage + 1 >= e.life ? 110 : 45;
         }
       }
@@ -125,13 +130,13 @@ function pickBestSpace(state, value, useCrossbow = false) {
   return best;
 }
 
-function playOneGame(seed) {
-  const s = createGame({ seed });
+function playOneGame(options) {
+  const s = createGame(options);
   let guard = 0;
 
   while (s.phase !== 'game_over') {
-    if (++guard > 2000) {
-      throw new Error(`Runaway loop on seed ${seed}, phase=${s.phase}, pending=${JSON.stringify(s.pending)}`);
+    if (++guard > 2500) {
+      throw new Error(`Runaway loop on ${JSON.stringify(options)}, phase=${s.phase}, pending=${JSON.stringify(s.pending)}`);
     }
 
     if (s.phase === 'choose_location') {
@@ -154,9 +159,18 @@ function playOneGame(seed) {
     }
 
     if (s.phase === 'resolve_damage') {
+      if (
+        s.traps.oil_slick &&
+        s.traps.oil_slick.built &&
+        s.traps.oil_slick.usesLeft > 0 &&
+        s.pendingDamage.remaining >= 2 &&
+        s.dice.some((d) => d.kind === 'evil' && d.value >= 4)
+      ) {
+        useOilSlick(s);
+      }
       while (s.pendingDamage.remaining > 0) {
         const hp = getResourceAvailable(s.hero.tracks.health);
-        if (s.traps.smoke_bomb.built && s.traps.smoke_bomb.usesLeft > 0 && (hp <= 4 || s.pendingDamage.remaining >= 2)) {
+        if (s.traps.smoke_bomb && s.traps.smoke_bomb.built && s.traps.smoke_bomb.usesLeft > 0 && (hp <= 4 || s.pendingDamage.remaining >= 2)) {
           useSmokeBomb(s);
         } else if (isAllyActive(s, 'popular_girl') && getResourceAvailable(s.hero.tracks.song) > 0 && hp <= 2) {
           usePopularGirlHealth(s);
@@ -169,12 +183,24 @@ function playOneGame(seed) {
       continue;
     }
 
-    // Handle any pending rewards/choices (both showdown_setup and mark)
     if (s.pending.length > 0) {
       const top = s.pending[0];
       if (top.type === 'once_bitten_sacrifice') {
         const pick = top.allyIds.find((id) => id !== 'reporter') || top.allyIds[0];
         const r = resolveOnceBitten(s, pick);
+        if (!r.ok) throw new Error(r.error);
+      } else if (top.type === 'abduct_ally') {
+        const r = resolveAbduct(s, top.allyIds[0]);
+        if (!r.ok) throw new Error(r.error);
+      } else if (top.type === 'imagining_things_discard') {
+        const lowIdx = s.dice.findIndex((d) => d.kind === 'good' && !d.used && !d.discarded && d.value <= 3);
+        const r = resolveImaginingThings(s, lowIdx);
+        if (!r.ok) throw new Error(r.error);
+      } else if (top.type === 'arcade_kid_choice') {
+        const r = resolveArcadeKid(s, getResourceAvailable(s.hero.tracks.health) <= 4 ? 'health' : 'focus');
+        if (!r.ok) throw new Error(r.error);
+      } else if (top.type === 'feedback_offer') {
+        const r = acceptFeedback(s);
         if (!r.ok) throw new Error(r.error);
       } else if (top.type === 'reporter_choice') {
         const pick = top.storyIds.includes('once_bitten') ? 'once_bitten' : top.storyIds[0];
@@ -188,6 +214,9 @@ function playOneGame(seed) {
           skipPending(s);
         }
       } else if (top.type === 'reward_choice') {
+        if (!top.doubled && s.traps.steel_cage && s.traps.steel_cage.built && s.traps.steel_cage.usesLeft > 0) {
+          useSteelCage(s);
+        }
         const r = resolvePendingChoice(s, top.values[top.values.length - 1]);
         if (!r.ok) throw new Error(r.error);
       } else if (top.type === 'free_trap_circle') {
@@ -199,46 +228,52 @@ function playOneGame(seed) {
           skipPending(s);
         }
       } else if (top.type === 'free_die') {
-        const sp = pickBestSpace(s, top.value);
+        const sp = pickBestSpace(s, top.value, { adjacentTo: top.adjacentTo || null });
         if (sp) {
           const r = markPendingDieInLocation(s, sp.r, sp.c);
           if (!r.ok) throw new Error(r.error);
-        } else {
+        } else if (!top.noTrap && getLegalTrapSlots(s, top.value).length > 0) {
           const tSlots = getLegalTrapSlots(s, top.value);
-          if (tSlots.length) {
-            markPendingDieOnTrap(s, tSlots[0].trapId, tSlots[0].slotIndex);
-          } else {
-            skipPending(s);
-          }
+          markPendingDieOnTrap(s, tSlots[0].trapId, tSlots[0].slotIndex);
+        } else {
+          skipPending(s);
         }
       }
       continue;
     }
 
     if (s.phase === 'mark') {
+      const loc = getCurrentLocation(s);
+
       if (canAdvanceTime(s)) {
-        const loc = getCurrentLocation(s);
-        // Use Final Countdown if out of time in Showdown!
         if (
           loc.isShowdown &&
           loc.timeLeft <= 1 &&
           !s.extraTurn &&
+          s.traps.final_countdown &&
           s.traps.final_countdown.built &&
           s.traps.final_countdown.usesLeft > 0 &&
           !s.finalCountdownQueued
         ) {
           activateFinalCountdown(s);
         }
-        // Spend Song in Final Showdown for extra mark if available and space exists
         if (
           loc.isShowdown &&
           getResourceAvailable(s.hero.tracks.song) > 0 &&
           getLegalSpaces(s).length > 0
         ) {
-          const usedGood = s.dice.findIndex((d) => d.kind === 'good' && d.used);
-          if (usedGood >= 0) {
-            spendSong(s, usedGood);
-            continue;
+          if (s.hero.abilityId === 'turn_it_up') {
+            const usedIdxs = s.dice.map((d, i) => (d.used ? i : -1)).filter((i) => i >= 0).slice(0, 2);
+            if (usedIdxs.length) {
+              spendSong(s, usedIdxs);
+              continue;
+            }
+          } else {
+            const usedGood = s.dice.findIndex((d) => d.kind === 'good' && d.used);
+            if (usedGood >= 0) {
+              spendSong(s, usedGood);
+              continue;
+            }
           }
         }
         const r = advanceTime(s);
@@ -246,12 +281,36 @@ function playOneGame(seed) {
         continue;
       }
 
+      // Use Pump Up The Jam in Final Showdown when multiple low Good Dice exist
+      if (
+        loc.isShowdown &&
+        s.traps.pump_up_the_jam &&
+        s.traps.pump_up_the_jam.built &&
+        s.traps.pump_up_the_jam.usesLeft > 0 &&
+        s.dice.filter((d) => d.kind === 'good' && !d.used && !d.discarded && d.value <= 4).length >= 2
+      ) {
+        usePumpUpTheJam(s);
+        continue;
+      }
+
+      // Use Monster Kid if an unused Good die is low (1-2) and an Evil die is 5-6 in Showdown
+      if (
+        loc.isShowdown &&
+        isAllyActive(s, 'monster_kid') &&
+        !s.monsterKidUsedThisTurn
+      ) {
+        const lowGood = s.dice.findIndex((d) => d.kind === 'good' && !d.used && !d.discarded && d.value <= 2);
+        const hiEvil = s.dice.findIndex((d) => d.kind === 'evil' && d.value >= 5);
+        if (lowGood >= 0 && hiEvil >= 0) {
+          useMonsterKid(s, lowGood, hiEvil);
+          continue;
+        }
+      }
+
       const selectable = getSelectableRolledDice(s);
       const dieIdx = selectable[0];
       const die = s.dice[dieIdx];
 
-      // Occasionally build Traps with Good Dice in early locations
-      const loc = getCurrentLocation(s);
       if (die.kind === 'good' && !loc.isShowdown) {
         const tSlots = getLegalTrapSlots(s, die.value);
         if (tSlots.length && (die.value <= 3 || loc.allyRescued)) {
@@ -261,10 +320,10 @@ function playOneGame(seed) {
         }
       }
 
-      // Use Crossbow in Showdown when adjacent to Wolfman/enemy and value is 3 or 4
       let useCrossbow = false;
       if (
         loc.isShowdown &&
+        s.traps.crossbow &&
         s.traps.crossbow.built &&
         s.traps.crossbow.usesLeft > 0 &&
         die.value >= 3 &&
@@ -274,7 +333,19 @@ function playOneGame(seed) {
         useCrossbow = true;
       }
 
-      // Occasionally spend Focus in Showdown if Jock is active and die is 4
+      let useSilverBullet = false;
+      if (
+        !useCrossbow &&
+        loc.isShowdown &&
+        s.traps.silver_bullet &&
+        s.traps.silver_bullet.built &&
+        s.traps.silver_bullet.usesLeft > 0 &&
+        die.value >= 5 &&
+        getLegalSpaces(s, { useSilverBullet: true }).length > 0
+      ) {
+        useSilverBullet = true;
+      }
+
       if (
         loc.isShowdown &&
         die.kind === 'good' &&
@@ -285,9 +356,9 @@ function playOneGame(seed) {
         spendFocus(s, dieIdx, 1);
       }
 
-      const sp = pickBestSpace(s, die.value, useCrossbow);
+      const sp = pickBestSpace(s, die.value, { useCrossbow, useSilverBullet });
       if (sp) {
-        const r = markDieInLocation(s, dieIdx, sp.r, sp.c, { useCrossbow });
+        const r = markDieInLocation(s, dieIdx, sp.r, sp.c, { useCrossbow, useSilverBullet });
         if (!r.ok) throw new Error(r.error);
       } else if (die.kind === 'good' && getLegalTrapSlots(s, die.value).length > 0) {
         const t = getLegalTrapSlots(s, die.value)[0];
@@ -306,39 +377,49 @@ function playOneGame(seed) {
     outcome: s.outcome,
     endReason: s.endReason,
     score: calculateScore(s).total,
-    turns: s.stats.turnsPlayed,
-    allies: Object.values(s.allies).filter((a) => a.rescued).length,
-    enemies: s.stats.enemiesDefeated,
-    traps: s.stats.trapsBuilt,
   };
 }
 
-const totalGames = Number(process.argv[2]) || 500;
-let wins = 0;
-let winHealth = 0;
-let winSilver = 0;
-let lossHealth = 0;
-let lossTime = 0;
-let scoreSum = 0;
-let bestScore = 0;
+function runSuite(label, count, makeOpts) {
+  let wins = 0;
+  let winHealth = 0;
+  let winSilver = 0;
+  let lossHealth = 0;
+  let lossTime = 0;
+  let scoreSum = 0;
+  let bestScore = 0;
 
-for (let i = 1; i <= totalGames; i++) {
-  const res = playOneGame(i * 9973);
-  if (res.outcome === 'victory') {
-    wins++;
-    scoreSum += res.score;
-    if (res.score > bestScore) bestScore = res.score;
-    if (res.endReason === 'boss_health') winHealth++;
-    if (res.endReason === 'silver_shavings') winSilver++;
-  } else {
-    if (res.endReason === 'health') lossHealth++;
-    if (res.endReason === 'time') lossTime++;
+  for (let i = 1; i <= count; i++) {
+    const res = playOneGame(makeOpts(i * 9973));
+    if (res.outcome === 'victory') {
+      wins++;
+      scoreSum += res.score;
+      if (res.score > bestScore) bestScore = res.score;
+      if (res.endReason === 'boss_health') winHealth++;
+      if (res.endReason === 'silver_shavings') winSilver++;
+    } else {
+      if (res.endReason === 'health') lossHealth++;
+      if (res.endReason === 'time') lossTime++;
+    }
   }
+
+  console.log(
+    `[${label}] ${count} games: ${wins} wins (${((wins / count) * 100).toFixed(1)}%) — ` +
+      `HP KO: ${winHealth}, Silver Shavings: ${winSilver} | ` +
+      `Losses: ${lossHealth} health, ${lossTime} time | ` +
+      `Avg win: ${wins ? (scoreSum / wins).toFixed(1) : 0}, Best: ${bestScore}`
+  );
 }
 
-console.log(
-  `Simulated ${totalGames} games: ${wins} wins (${((wins / totalGames) * 100).toFixed(1)}%) — ` +
-    `Boss HP wins: ${winHealth}, Silver Shavings wins: ${winSilver} | ` +
-    `Losses: ${lossHealth} health, ${lossTime} time | ` +
-    `Avg win score: ${wins ? (scoreSum / wins).toFixed(1) : 0}, Best: ${bestScore}`
-);
+const perAdv = Number(process.argv[2]) || 500;
+runSuite('Weird Guy vs Wolfman', perAdv, (seed) => ({ adventureId: 'weird_guy_wolfman', seed }));
+runSuite('Rocker vs Alien Invader', perAdv, (seed) => ({ adventureId: 'rocker_alien_invader', seed }));
+runSuite('Mix & Match (Rocker vs Wolfman)', Math.min(200, perAdv), (seed) => ({
+  customMix: true,
+  heroId: 'rocker',
+  locationIds: ['quickstop', 'biker_bar', 'records_reels_rocker'],
+  trapIds: ['silver_bullet', 'oil_slick', 'bear_trap', 'final_countdown'],
+  storyIds: ['grounded', 'imagining_things', 'clean_your_room'],
+  bossId: 'wolfman',
+  seed,
+}));

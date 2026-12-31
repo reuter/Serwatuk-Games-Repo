@@ -5,7 +5,9 @@ import {
   ALLIES,
   HEROES,
   TRAPS,
+  TRAP_SETS,
   STORIES,
+  STORY_SETS,
   BOSSES,
   LOCATIONS,
   SHOWDOWNS,
@@ -22,12 +24,14 @@ import {
   rollDice,
   useSmokeBomb,
   usePopularGirlHealth,
+  useOilSlick,
   confirmDamage,
   getLegalSpaces,
   getLegalTrapSlots,
   getAllUncircledTrapSlots,
   getSequentialPathInfo,
   getWolfmanProgress,
+  getAvailablePlotIcons,
   getSelectableRolledDice,
   getCurrentLocation,
   getResourceAvailable,
@@ -37,6 +41,13 @@ import {
   spendStamina,
   spendFocus,
   spendSong,
+  useMonsterKid,
+  usePumpUpTheJam,
+  useSteelCage,
+  acceptFeedback,
+  resolveAbduct,
+  resolveImaginingThings,
+  resolveArcadeKid,
   markDieInLocation,
   markDieOnTrap,
   discardDie,
@@ -62,11 +73,26 @@ const THEME_KEY = '80s-theme';
 let state = null;
 let screen = 'title'; // 'title' | 'play'
 let activeTab = 'traps'; // 'traps' | 'hero' | 'stories' | 'enemies' | 'log'
+let selectedAdventureId = 'weird_guy_wolfman';
+let mixOpen = false;
+let mixConfig = {
+  heroId: 'weird_guy',
+  bossId: 'wolfman',
+  locationIds: ['quickstop', 'kxtv', 'records_reels'],
+  trapSetId: 'weird_guy_traps',
+  storySetId: 'weird_guy_stories',
+};
+
 let selectedDieIdx = null;
 let crossbowArmed = false;
+let silverBulletArmed = false;
 let staminaMode = false;
 let staminaPicks = new Set();
 let songMode = false;
+let songPicks = new Set();
+let monsterKidMode = false;
+let mkGoodIdx = null;
+let mkEvilIdx = null;
 let useSongAsFocus = false;
 let inspectingEndBoard = false;
 let scoreSavedThisRun = false;
@@ -186,9 +212,14 @@ function showToast(msg) {
 function clearTransientUi() {
   selectedDieIdx = null;
   crossbowArmed = false;
+  silverBulletArmed = false;
   staminaMode = false;
   staminaPicks.clear();
   songMode = false;
+  songPicks.clear();
+  monsterKidMode = false;
+  mkGoodIdx = null;
+  mkEvilIdx = null;
   useSongAsFocus = false;
 }
 
@@ -242,13 +273,78 @@ function renderTopBar(inGame) {
   </header>`;
 }
 
+function renderMixPanel() {
+  const locCount = mixConfig.locationIds.length;
+  return `<div class="mix-panel" role="region" aria-label="Mix and Match setup">
+    <div style="font-size:12.5px;color:var(--mute)">Mix any Hero, 3 Starting Locations, Trap Set, Story Set, and Boss (Showdown cards A &amp; B stay paired with their Boss).</div>
+    <div class="mix-row">
+      <span class="mix-row-lbl">Hero</span>
+      <div class="mix-pills">
+        ${Object.values(HEROES)
+          .map(
+            (h) =>
+              `<button class="mix-pill ${mixConfig.heroId === h.id ? 'selected' : ''}" data-act="mix-hero" data-id="${h.id}">${esc(h.name)}</button>`
+          )
+          .join('')}
+      </div>
+    </div>
+    <div class="mix-row">
+      <span class="mix-row-lbl">Boss &amp; Final Showdown</span>
+      <div class="mix-pills">
+        ${Object.values(BOSSES)
+          .map(
+            (b) =>
+              `<button class="mix-pill ${mixConfig.bossId === b.id ? 'selected' : ''}" data-act="mix-boss" data-id="${b.id}">${esc(b.name)}</button>`
+          )
+          .join('')}
+      </div>
+    </div>
+    <div class="mix-row">
+      <span class="mix-row-lbl">3 Starting Locations (${locCount}/3 selected)</span>
+      <div class="mix-pills">
+        ${Object.values(LOCATIONS)
+          .map((l) => {
+            const on = mixConfig.locationIds.includes(l.id);
+            const ally = ALLIES[l.allyId];
+            return `<button class="mix-pill ${on ? 'selected' : ''}" data-act="mix-loc" data-id="${l.id}">${esc(l.name)} · ${esc(ally.name)}</button>`;
+          })
+          .join('')}
+      </div>
+    </div>
+    <div class="mix-row">
+      <span class="mix-row-lbl">Traps Card</span>
+      <div class="mix-pills">
+        ${Object.values(TRAP_SETS)
+          .map(
+            (ts) =>
+              `<button class="mix-pill ${mixConfig.trapSetId === ts.id ? 'selected' : ''}" data-act="mix-traps" data-id="${ts.id}">${esc(ts.name)}</button>`
+          )
+          .join('')}
+      </div>
+    </div>
+    <div class="mix-row">
+      <span class="mix-row-lbl">Stories Card</span>
+      <div class="mix-pills">
+        ${Object.values(STORY_SETS)
+          .map(
+            (ss) =>
+              `<button class="mix-pill ${mixConfig.storySetId === ss.id ? 'selected' : ''}" data-act="mix-stories" data-id="${ss.id}">${esc(ss.name)}</button>`
+          )
+          .join('')}
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end">
+      <button class="btn btn-teal" data-act="start-mix" ${locCount === 3 ? '' : 'disabled'}>Play Custom Mix (${locCount}/3 Locations)</button>
+    </div>
+  </div>`;
+}
+
 function renderTitleScreen() {
   const saved = loadSavedGame();
-  const adv = ADVENTURES.weird_guy_wolfman;
-  const hero = HEROES[adv.heroId];
-  const boss = BOSSES[adv.bossId];
   const scores = loadScores();
   const best = scores.length ? scores[0].score : null;
+  const advList = Object.values(ADVENTURES);
+  const currentAdv = ADVENTURES[selectedAdventureId] || advList[0];
 
   return `<div class="title-screen">
     ${renderTopBar(false)}
@@ -258,10 +354,10 @@ function renderTitleScreen() {
       <div class="title-actions" style="margin-top:14px">
         ${
           saved
-            ? `<button class="btn btn-lime" data-act="resume-game">Resume Run${saved.currentLocationId ? ` (${esc(saved.locations[saved.currentLocationId].name)})` : ''}</button>`
+            ? `<button class="btn btn-lime" data-act="resume-game">Resume: ${esc(saved.hero.name)} vs ${esc(saved.boss.name)}</button>`
             : ''
         }
-        <button class="btn btn-primary" data-act="new-game">${saved ? 'Start New Run' : 'Play Adventure'}</button>
+        <button class="btn btn-primary" data-act="new-game">Play ${esc(currentAdv.name)}</button>
         <button class="btn" data-act="open-scores">High Scores${best !== null ? ` (${best})` : ''}</button>
         <button class="btn" data-act="open-rules">How to Play</button>
       </div>
@@ -269,27 +365,34 @@ function renderTitleScreen() {
 
     <section class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">
-        <strong style="font-family:var(--font-display);font-size:17px;text-transform:uppercase">Adventure Pack: ${esc(adv.name)}</strong>
-        <span class="pill pill-teal">Solo · Offline · 15–25 min</span>
+        <strong style="font-family:var(--font-display);font-size:17px;text-transform:uppercase">Choose Adventure Pack</strong>
+        <button class="btn btn-sm ${mixOpen ? 'btn-teal' : 'btn-ghost'}" data-act="toggle-mix">${mixOpen ? 'Hide Mix & Match' : 'Mix & Match Cards'}</button>
       </div>
-      <div class="matchup">
-        <div class="match-card">
-          ${portraitSvg(hero.id)}
-          <div>
-            <span class="pill pill-teal" style="margin-bottom:4px">Hero</span>
-            <h3>${esc(hero.name)}</h3>
-            <p><strong>${esc(hero.abilityName)}:</strong> ${esc(hero.abilityText)}</p>
-          </div>
-        </div>
-        <div class="match-card">
-          ${portraitSvg(boss.id)}
-          <div>
-            <span class="pill pill-magenta" style="margin-bottom:4px">Final Boss</span>
-            <h3>${esc(boss.name)}</h3>
-            <p><strong>Deadly</strong> (attacks per Evil 5+) &amp; <strong>Silver Shavings</strong> (defeat via 8 dmg or 6 unique adjacent numbers, minus Plot Icons).</p>
-          </div>
-        </div>
+      <div class="adv-grid">
+        ${advList
+          .map((adv) => {
+            const hero = HEROES[adv.heroId];
+            const boss = BOSSES[adv.bossId];
+            const sel = adv.id === selectedAdventureId;
+            return `<button class="adv-card ${sel ? 'selected' : ''}" data-act="select-adventure" data-adv="${adv.id}" aria-pressed="${sel}">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%">
+                <strong style="font-family:var(--font-display);font-size:16px;text-transform:uppercase">${esc(adv.name)}</strong>
+                ${sel ? '<span class="pill pill-magenta">Selected</span>' : '<span class="pill">Pack</span>'}
+              </div>
+              <div class="adv-portraits">
+                ${portraitSvg(hero.id, 'portrait-sm')}
+                <span class="adv-vs">VS</span>
+                ${portraitSvg(boss.id, 'portrait-sm')}
+                <div style="font-size:12px;color:var(--mute);flex:1">
+                  <div><strong>${esc(hero.abilityName)}:</strong> ${esc(hero.abilityText)}</div>
+                </div>
+              </div>
+              <div style="font-size:12.5px;color:var(--mute)">${esc(adv.description)}</div>
+            </button>`;
+          })
+          .join('')}
       </div>
+      ${mixOpen ? renderMixPanel() : ''}
     </section>
   </div>`;
 }
@@ -300,7 +403,8 @@ function renderHud() {
   const fo = getResourceAvailable(state.hero.tracks.focus);
   const so = getResourceAvailable(state.hero.tracks.song);
   const canUseTools = state.phase === 'mark' && state.pending.length === 0;
-  const hasUsedGood = state.dice.some((d) => d.kind === 'good' && d.used);
+  const isRocker = state.hero.abilityId === 'turn_it_up';
+  const hasUsedForSong = state.dice.some((d) => d.used && (isRocker || d.kind === 'good'));
   const hasUnusedGood = state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded);
 
   return `<div class="hud" role="region" aria-label="Hero resources">
@@ -316,7 +420,7 @@ function renderHud() {
       ${iconSvg('focus')}
       <span><span class="res-lbl">FOCUS</span><span class="res-val">${fo}</span></span>
     </button>
-    <button class="res-btn song ${songMode ? 'active' : ''}" data-act="toggle-song" ${canUseTools && so > 0 && hasUsedGood ? '' : 'disabled'} aria-label="Songs: ${so} remaining. Reroll a used Good Die">
+    <button class="res-btn song ${songMode ? 'active' : ''}" data-act="toggle-song" ${canUseTools && so > 0 && hasUsedForSong ? '' : 'disabled'} aria-label="Songs: ${so} remaining. ${isRocker ? 'Roll up to 2 used dice (Turn It Up)' : 'Roll a used Good Die'}">
       ${iconSvg('song')}
       <span><span class="res-lbl">SONG</span><span class="res-val">${so}</span></span>
     </button>
@@ -394,7 +498,14 @@ function renderChooseLocationScreen() {
         .map((id) => {
           const loc = state.locations[id];
           const ally = ALLIES[loc.allyId];
-          const enemy = ENEMIES[loc.enemyTypes[0]];
+          const enemyCounts = {};
+          for (const e of loc.enemies) enemyCounts[e.typeId] = (enemyCounts[e.typeId] || 0) + 1;
+          const enemyLines = Object.entries(enemyCounts)
+            .map(([tid, cnt]) => {
+              const ed = ENEMIES[tid];
+              return `<div style="font-size:12.5px;display:flex;align-items:center;gap:6px">${iconSvg(ed.id)} <span><strong>${cnt}× ${esc(ed.name)}</strong> (TRG ${ed.trg}+, DEF ${ed.def}, LIFE ${ed.life})</span></div>`;
+            })
+            .join('');
           return `<div class="loc-card ${loc.completed ? 'done' : ''}">
             <div class="loc-card-head">
               <div>
@@ -403,9 +514,7 @@ function renderChooseLocationScreen() {
               </div>
               <span class="pill ${loc.completed ? 'pill-lime' : ''}">${loc.completed ? (loc.allyRescued ? 'Rescued' : 'Done') : `${loc.timeMax} Time`}</span>
             </div>
-            <div style="font-size:12.5px;display:flex;align-items:center;gap:6px">
-              ${iconSvg(enemy.id)} <span><strong>${loc.enemies.length}× ${esc(enemy.name)}</strong> (TRG ${enemy.trg}+, DEF ${enemy.def}, LIFE ${enemy.life})</span>
-            </div>
+            ${enemyLines}
             <div class="ally-preview">
               ${portraitSvg(ally.id, 'portrait-sm')}
               <div>
@@ -427,29 +536,40 @@ function renderChooseLocationScreen() {
 
 function renderBossStrip() {
   const wp = getWolfmanProgress(state);
+  const boss = state.boss;
   const hpPips = Array.from({ length: wp.life }, (_, i) => {
     const hit = i < wp.damage;
     return `<span class="hp-pip ${hit ? 'hit' : ''}" title="${hit ? 'Damaged' : 'Boss Health'}">${hit ? '✕' : '+'}</span>`;
   }).join('');
-  const silverChips = [1, 2, 3, 4, 5, 6]
-    .map((n) => `<span class="silver-chip ${wp.uniqueNumbers.includes(n) ? 'lit' : ''}">${n}</span>`)
-    .join('');
 
-  return `<section class="boss-strip" aria-label="Boss status: Wolfman">
-    ${portraitSvg('wolfman')}
+  let extraRow = '';
+  if (boss.silverShavingsBase) {
+    const silverChips = [1, 2, 3, 4, 5, 6]
+      .map((n) => `<span class="silver-chip ${wp.uniqueNumbers.includes(n) ? 'lit' : ''}">${n}</span>`)
+      .join('');
+    extraRow = `<div class="boss-silver-row">
+      <span>Silver Shavings (${wp.uniqueNumbers.length}/${wp.requiredUnique} unique):</span>
+      ${silverChips}
+    </div>`;
+  } else if (boss.feedback) {
+    extraRow = `<div class="boss-silver-row">
+      <span class="pill pill-lime">Feedback Plot Icons: ${wp.availablePlotIcons} ready</span>
+      <span style="font-size:12px;color:var(--mute)">Spend 1 Song + 1 Plot Icon (1/turn) for 1 Boss dmg · Evil doubles abducts an Ally</span>
+    </div>`;
+  }
+
+  return `<section class="boss-strip" aria-label="Boss status: ${esc(boss.name)}">
+    ${portraitSvg(boss.id)}
     <div class="boss-meters">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
-        <strong style="font-family:var(--font-display);font-size:16px;text-transform:uppercase">Wolfman · TRG 5+ (Deadly) · DEF 5</strong>
+        <strong style="font-family:var(--font-display);font-size:16px;text-transform:uppercase">${esc(boss.name)} · TRG ${boss.trg}+${boss.deadly ? ' (Deadly)' : ''} · DEF ${boss.def}</strong>
         <span class="pill pill-magenta">Plot Icons: ${wp.plotIcons}</span>
       </div>
       <div class="boss-hp-row">
         <span>HP (${wp.life - wp.damage}/${wp.life}):</span>
         ${hpPips}
       </div>
-      <div class="boss-silver-row">
-        <span>Silver Shavings (${wp.uniqueNumbers.length}/${wp.requiredUnique} unique):</span>
-        ${silverChips}
-      </div>
+      ${extraRow}
     </div>
   </section>`;
 }
@@ -473,6 +593,69 @@ function renderPromptBar() {
                 `<button class="btn btn-danger btn-sm" data-act="resolve-once-bitten" data-ally="${aid}">Cross out ${esc(ALLIES[aid].name)}</button>`
             )
             .join('')}
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'abduct_ally') {
+      return `<div class="prompt-bar danger" role="region" aria-label="Alien Invader Abduct">
+        <div class="prompt-head">
+          <span class="prompt-title">Alien Invader Abduct! Cross out one rescued Ally</span>
+          <span class="pill pill-magenta">Evil Doubles</span>
+        </div>
+        <div class="prompt-sub">You keep their 10 victory points, but lose their ability for the rest of the game.</div>
+        <div class="prompt-actions">
+          ${top.allyIds
+            .map(
+              (aid) =>
+                `<button class="btn btn-danger btn-sm" data-act="resolve-abduct" data-ally="${aid}">Abduct ${esc(ALLIES[aid].name)}</button>`
+            )
+            .join('')}
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'imagining_things_discard') {
+      const lowGood = state.dice.filter((d) => d.kind === 'good' && !d.used && !d.discarded && d.value <= 3);
+      return `<div class="prompt-bar story" role="region" aria-label="Imagining Things penalty">
+        <div class="prompt-head">
+          <span class="prompt-title">Imagining Things: Discard one Good Die (1, 2, or 3)</span>
+          <span class="pill pill-magenta">Clear: Rescue Ally or Collect Plot</span>
+        </div>
+        <div class="prompt-actions">
+          ${lowGood
+            .map(
+              (d) =>
+                `<button class="btn btn-danger btn-sm" data-act="resolve-imagining" data-idx="${d.id}">${dieSvg(d.value, 'good', 'ico')} Discard Good ${d.value}</button>`
+            )
+            .join('')}
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'arcade_kid_choice') {
+      return `<div class="prompt-bar reward" role="region" aria-label="The Arcade Kid upgrade">
+        <div class="prompt-head">
+          <span class="prompt-title">The Arcade Kid: First enemy defeated here! Choose an upgrade:</span>
+          <span class="pill pill-lime">+2 pts</span>
+        </div>
+        <div class="prompt-actions">
+          <button class="btn btn-sm" style="background:var(--danger);color:#fff" data-act="resolve-arcade" data-res="health">${iconSvg('health')} Health (+2)</button>
+          <button class="btn btn-amber btn-sm" data-act="resolve-arcade" data-res="stamina">${iconSvg('stamina')} Stamina (+2)</button>
+          <button class="btn btn-teal btn-sm" data-act="resolve-arcade" data-res="focus">${iconSvg('focus')} Focus (+2)</button>
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'feedback_offer') {
+      return `<div class="prompt-bar boss" role="region" aria-label="Alien Invader Feedback">
+        <div class="prompt-head">
+          <span class="prompt-title">Feedback Ready! Spend 1 collected Plot Icon to deal 1 damage to ${esc(state.boss.name)}?</span>
+          <span class="pill pill-lime">${getAvailablePlotIcons(state)} Plot Icon${getAvailablePlotIcons(state) === 1 ? '' : 's'} left</span>
+        </div>
+        <div class="prompt-actions">
+          <button class="btn btn-lime btn-sm" data-act="accept-feedback">Deal 1 Boss Damage</button>
+          <button class="btn btn-ghost btn-sm" data-act="skip-pending">Save Plot Icon</button>
         </div>
       </div>`;
     }
@@ -511,6 +694,8 @@ function renderPromptBar() {
     }
 
     if (top.type === 'reward_choice') {
+      const sc = state.traps.steel_cage;
+      const canCage = sc && sc.built && sc.usesLeft > 0 && !top.doubled;
       return `<div class="prompt-bar reward" role="region" aria-label="Enemy reward">
         <div class="prompt-head">
           <span class="prompt-title">${esc(top.source)} Defeated! Choose your free reward die:</span>
@@ -523,6 +708,11 @@ function renderPromptBar() {
                 `<button class="btn btn-lime" data-act="pick-reward-val" data-val="${v}">${dieSvg(v, 'reward', 'ico-lg')} Mark a ${v}</button>`
             )
             .join('')}
+          ${
+            canCage
+              ? `<button class="btn btn-teal btn-sm" data-act="use-steel-cage">${iconSvg('steel_cage')} Steel Cage: Double Reward (${sc.usesLeft})</button>`
+              : ''
+          }
           <button class="btn btn-ghost btn-sm" data-act="skip-pending">Skip Reward</button>
         </div>
       </div>`;
@@ -544,19 +734,26 @@ function renderPromptBar() {
     if (top.type === 'free_die') {
       const cb = state.traps.crossbow;
       const canCb = cb && cb.built && cb.usesLeft > 0;
-      const trapMatches = getLegalTrapSlots(state, top.value).length;
+      const sb = state.traps.silver_bullet;
+      const canSb = sb && sb.built && sb.usesLeft > 0 && !top.adjacentTo;
+      const trapMatches = top.noTrap ? 0 : getLegalTrapSlots(state, top.value).length;
       const eff = crossbowArmed ? Math.min(6, top.value + 2) : top.value;
       return `<div class="prompt-bar reward" role="region" aria-label="Mark free reward die">
         <div class="prompt-head">
           <span class="prompt-title" style="display:flex;align-items:center;gap:8px">
             ${dieSvg(top.value, 'reward', 'ico-lg')}
-            <span>${esc(top.source)}: Tap a highlighted space${trapMatches ? ' or matching Trap slot' : ''} to mark ${crossbowArmed ? `${top.value} → ${eff}` : top.value}</span>
+            <span>${esc(top.source)}: Tap a highlighted space${top.adjacentTo ? ' next to your mark' : trapMatches ? ' or matching Trap slot' : ''} to mark ${crossbowArmed ? `${top.value} → ${eff}` : top.value}</span>
           </span>
         </div>
         <div class="prompt-actions">
           ${
             canCb
-              ? `<button class="btn btn-sm ${crossbowArmed ? 'btn-amber' : ''}" data-act="toggle-crossbow">${iconSvg('crossbow')} Crossbow +2 vs Enemy (${cb.usesLeft})</button>`
+              ? `<button class="btn btn-sm ${crossbowArmed ? 'btn-amber' : ''}" data-act="toggle-crossbow">${iconSvg('crossbow')} Crossbow +2 (${cb.usesLeft})</button>`
+              : ''
+          }
+          ${
+            canSb
+              ? `<button class="btn btn-sm ${silverBulletArmed ? 'btn-amber' : ''}" data-act="toggle-silver-bullet">${iconSvg('silver_bullet')} Silver Bullet (${sb.usesLeft})</button>`
               : ''
           }
           ${
@@ -592,6 +789,12 @@ function renderPromptBar() {
     const pd = state.pendingDamage;
     const sb = state.traps.smoke_bomb;
     const canSmoke = sb && sb.built && sb.usesLeft > 0 && pd.remaining > 0;
+    const os = state.traps.oil_slick;
+    const canOil =
+      os &&
+      os.built &&
+      os.usesLeft > 0 &&
+      state.dice.some((d) => d.kind === 'evil' && d.value > 1);
     const canPopGirl =
       isAllyActive(state, 'popular_girl') &&
       getResourceAvailable(state.hero.tracks.song) > 0 &&
@@ -599,15 +802,20 @@ function renderPromptBar() {
 
     return `<div class="prompt-bar danger" role="region" aria-label="Step 2: Resolve Evil Damage">
       <div class="prompt-head">
-        <span class="prompt-title">Step 2: Evil Strikes! (${pd.remaining} Damage Incoming)</span>
-        <span class="pill pill-magenta">${pd.sources.map((s) => `${s.label} (-${s.amount})`).join(' · ')}</span>
+        <span class="prompt-title">Step 2: Evil Strikes! (${pd.remaining} Damage${pd.triggersAbduct ? ' + ABDUCT!' : ''})</span>
+        <span class="pill pill-magenta">${pd.sources.length ? pd.sources.map((s) => `${s.label} (-${s.amount})`).join(' · ') : 'All triggers dodged!'}</span>
       </div>
       ${
         pd.mitigated.length
-          ? `<div class="prompt-sub">Blocked: ${esc(pd.mitigated.join(', '))}</div>`
+          ? `<div class="prompt-sub">Used: ${esc(pd.mitigated.join(', '))}</div>`
           : `<div class="prompt-sub">Resolve all enemy attacks and Bad Luck before marking dice.</div>`
       }
       <div class="prompt-actions">
+        ${
+          canOil
+            ? `<button class="btn btn-amber btn-sm" data-act="use-oil-slick">${iconSvg('oil_slick')} Oil Slick: Evil -1 (${os.usesLeft} left)</button>`
+            : ''
+        }
         ${
           canSmoke
             ? `<button class="btn btn-teal btn-sm" data-act="use-smoke-bomb">${iconSvg('smoke_bomb')} Smoke Bomb (-1 dmg · ${sb.usesLeft} left)</button>`
@@ -636,7 +844,10 @@ function renderPromptBar() {
         fc.usesLeft > 0 &&
         !state.finalCountdownQueued &&
         !(loc && !loc.isShowdown && loc.allyRescued);
-      const hasSong = getResourceAvailable(state.hero.tracks.song) > 0 && state.dice.some((d) => d.kind === 'good' && d.used);
+      const isRocker = state.hero.abilityId === 'turn_it_up';
+      const hasSong =
+        getResourceAvailable(state.hero.tracks.song) > 0 &&
+        state.dice.some((d) => d.used && (isRocker || d.kind === 'good'));
 
       return `<div class="prompt-bar reward" role="region" aria-label="Step 4: Advance Time">
         <div class="prompt-head">
@@ -650,7 +861,7 @@ function renderPromptBar() {
               state.finalCountdownQueued
                 ? 'Final Countdown armed: advancing starts your Extra Turn!'
                 : hasSong
-                  ? 'You can still spend a Song (🎵) to roll a used Good Die, or advance Time.'
+                  ? `You can still spend a Song (🎵) to roll ${isRocker ? 'up to 2 used dice (Turn It Up)' : 'a used Good Die'}, or advance Time.`
                   : state.extraTurn
                     ? 'Extra Turn complete — no Time will be crossed out.'
                     : 'Cross out 1 Time icon and continue.'
@@ -672,27 +883,35 @@ function renderPromptBar() {
 
     const cleanActive = isStoryActive(state, 'clean_your_room');
     const groundedActive = isStoryActive(state, 'grounded');
+    const homeworkActive = isStoryActive(state, 'homework_first');
     const loc = getCurrentLocation(state);
+    const isRocker = state.hero.abilityId === 'turn_it_up';
     let hint = 'Step 3: Tap a die below, then tap a highlighted grid space (or a matching Trap circle for Good Dice).';
     if (staminaMode) {
       hint = 'Stamina Reroll: Tap 1–3 unused Good Dice below, then hit Reroll Selected.';
     } else if (songMode) {
-      hint = 'Song Bonus Die: Tap any USED (faded) Good Die below to roll it fresh!';
+      hint = isRocker
+        ? 'Turn It Up (Song): Tap 1 or 2 USED (faded) dice below, then hit Roll Selected!'
+        : 'Song Bonus Die: Tap any USED (faded) Good Die below to roll it fresh!';
+    } else if (monsterKidMode) {
+      hint = 'The Monster Kid: Tap 1 unused Good Die to discard AND 1 Evil Die to duplicate!';
     } else if (selectedDieIdx !== null) {
       const d = state.dice[selectedDieIdx];
       const eff = crossbowArmed ? Math.min(6, d.value + 2) : d.value;
-      hint = `Selected ${d.kind === 'good' ? 'Good' : 'Evil'} ${d.value}${crossbowArmed ? ` → ${eff} (Crossbow)` : ''}: tap a highlighted space${d.kind === 'good' && !crossbowArmed ? ' or matching Trap slot' : ''}.`;
+      hint = `Selected ${d.kind === 'good' ? 'Good' : 'Evil'} ${d.value}${crossbowArmed ? ` → ${eff} (Crossbow)` : ''}${silverBulletArmed ? ' + Silver Bullet' : ''}: tap a highlighted space${d.kind === 'good' && !crossbowArmed && !silverBulletArmed && !homeworkActive ? ' or matching Trap slot' : ''}.`;
     }
-    return `<div class="prompt-bar ${cleanActive ? 'story' : ''}">
+
+    const storyNotes = [];
+    if (cleanActive) storyNotes.push('🧹 Clean Your Room!: Mark lowest rolled die first.');
+    if (groundedActive) storyNotes.push('🚫 Grounded: Cannot collect Songs until you collect ⚡.');
+    if (homeworkActive) storyNotes.push('📚 Homework First!: No dice on Traps until you mark a 3-number sequence.');
+
+    return `<div class="prompt-bar ${cleanActive || homeworkActive ? 'story' : ''}">
       <div class="prompt-head">
         <span class="prompt-title">${esc(hint)}</span>
         ${loc && loc.allyRescued && !loc.isShowdown ? `<span class="pill pill-lime">Ally Rescued! Finish remaining dice</span>` : ''}
       </div>
-      ${
-        cleanActive || groundedActive
-          ? `<div class="prompt-sub">${cleanActive ? '🧹 Clean Your Room!: Mark lowest rolled die first. ' : ''}${groundedActive ? '🚫 Grounded: Cannot collect Songs until you collect ⚡.' : ''}</div>`
-          : ''
-      }
+      ${storyNotes.length ? `<div class="prompt-sub">${esc(storyNotes.join(' '))}</div>` : ''}
     </div>`;
   }
 
@@ -707,11 +926,22 @@ function getActivePlacementInfo() {
       mode: 'pending_die',
       rawValue: top.value,
       effValue: val,
-      canUseTrap: !crossbowArmed,
-      legalSpaces: getLegalSpaces(state, { useCrossbow: crossbowArmed }),
+      canUseTrap: !top.noTrap && !crossbowArmed && !silverBulletArmed && !isStoryActive(state, 'homework_first'),
+      legalSpaces: getLegalSpaces(state, {
+        useCrossbow: crossbowArmed,
+        useSilverBullet: silverBulletArmed,
+        adjacentTo: top.adjacentTo || null,
+      }),
     };
   }
-  if (state.phase === 'mark' && !top && selectedDieIdx !== null && !staminaMode && !songMode) {
+  if (
+    state.phase === 'mark' &&
+    !top &&
+    selectedDieIdx !== null &&
+    !staminaMode &&
+    !songMode &&
+    !monsterKidMode
+  ) {
     const die = state.dice[selectedDieIdx];
     if (die && !die.used && !die.discarded) {
       const val = crossbowArmed ? Math.min(6, die.value + 2) : die.value;
@@ -721,8 +951,15 @@ function getActivePlacementInfo() {
         die,
         rawValue: die.value,
         effValue: val,
-        canUseTrap: die.kind === 'good' && !crossbowArmed,
-        legalSpaces: getLegalSpaces(state, { useCrossbow: crossbowArmed }),
+        canUseTrap:
+          die.kind === 'good' &&
+          !crossbowArmed &&
+          !silverBulletArmed &&
+          !isStoryActive(state, 'homework_first'),
+        legalSpaces: getLegalSpaces(state, {
+          useCrossbow: crossbowArmed,
+          useSilverBullet: silverBulletArmed,
+        }),
       };
     }
   }
@@ -738,7 +975,6 @@ function renderBoard() {
   const cellPx = loc.isShowdown ? 44 : loc.cols >= 5 ? 54 : 58;
   const renderedBoss = new Set();
 
-  // Track which cells are the top-left of the 2x2 Boss block
   let bossTopLeft = null;
   if (loc.bossCells.length) {
     const minR = Math.min(...loc.bossCells.map((b) => b.r));
@@ -756,9 +992,10 @@ function renderBoard() {
 
       if (renderedBoss.has(key)) {
         if (key === bossTopLeft) {
-          cellsHtml += `<div class="cell-boss-merged" style="grid-row:${r + 1} / span 2;grid-column:${c + 1} / span 2" title="Wolfman (Boss): 8 HP or Silver Shavings">
-            ${iconSvg('wolfman')}
-            <span>WOLFMAN</span>
+          const bName = state.boss.name.toUpperCase();
+          cellsHtml += `<div class="cell-boss-merged" style="grid-row:${r + 1} / span 2;grid-column:${c + 1} / span 2" title="${esc(state.boss.name)} (Boss): DEF ${state.boss.def}, LIFE ${state.boss.life}">
+            ${iconSvg(state.boss.id)}
+            <span style="text-align:center;line-height:1">${esc(bName)}</span>
           </div>`;
         }
         continue;
@@ -797,7 +1034,7 @@ function renderBoard() {
       }
 
       if (cell.type === 'plot') {
-        cellsHtml += `<div class="cell cell-icon res-plot ${cell.collected ? 'collected' : ''} ${seamCls}" style="${gridPos}" title="Plot Icon: mark 2 matching adjacent numbers to reduce Wolfman's Silver Shavings requirement by 1">
+        cellsHtml += `<div class="cell cell-icon res-plot ${cell.collected ? 'collected' : ''} ${seamCls}" style="${gridPos}" title="Plot Icon: mark 2 matching adjacent numbers to collect">
           ${iconSvg('plot', 'ico-lg')}
         </div>`;
         continue;
@@ -817,7 +1054,6 @@ function renderBoard() {
         continue;
       }
 
-      // Empty or Marked space
       if (cell.value !== null) {
         const inSeq = seqInfo.reached.has(key);
         cellsHtml += `<div class="cell cell-marked by-${cell.markedBy || 'good'} ${inSeq ? 'seq-chain' : ''} ${seamCls}" style="${gridPos}" aria-label="Row ${r + 1} Col ${c + 1}: marked ${cell.value}${inSeq ? ', on sequential path from Door' : ''}">
@@ -859,7 +1095,13 @@ function renderBoard() {
       </div>
     </div>
     <div class="board-legend">
-      ${!loc.isShowdown ? '<span>● Green corner dot = valid sequential path from Door</span>' : '<span>Mark 5+ adjacent to Wolfman for damage, or unique numbers for Silver Shavings</span>'}
+      ${
+        !loc.isShowdown
+          ? '<span>● Green corner dot = valid sequential path from Door</span>'
+          : state.boss.silverShavingsBase
+            ? '<span>Mark 5+ adjacent to Wolfman for damage, or unique numbers for Silver Shavings</span>'
+            : '<span>Mark 5+ adjacent to Alien Invader for damage, or use Feedback (Song + Plot Icon)</span>'
+      }
       <span>Match 2 adjacent numbers around an icon to collect it</span>
     </div>
   </section>`;
@@ -873,23 +1115,27 @@ function renderDiceTray() {
   const selectable = new Set(getSelectableRolledDice(state));
   const goodDice = state.dice.filter((d) => d.kind === 'good');
   const evilDice = state.dice.filter((d) => d.kind === 'evil');
+  const isRocker = state.hero.abilityId === 'turn_it_up';
 
   const renderDieBtn = (d) => {
-    const isSel = selectedDieIdx === d.id;
+    const isSel = selectedDieIdx === d.id || (monsterKidMode && (mkGoodIdx === d.id || mkEvilIdx === d.id));
     const isRerollPick = staminaMode && staminaPicks.has(d.id);
-    const isSongPick = songMode && d.kind === 'good' && d.used;
+    const isSongPick = songMode && (songPicks.has(d.id) || (d.used && (isRocker || d.kind === 'good')));
     const canClick =
       state.phase === 'mark' &&
       state.pending.length === 0 &&
       (staminaMode
         ? d.kind === 'good' && !d.used && !d.discarded
         : songMode
-          ? d.kind === 'good' && d.used
-          : selectable.has(d.id));
+          ? d.used && (isRocker || d.kind === 'good')
+          : monsterKidMode
+            ? (d.kind === 'good' && !d.used && !d.discarded) || d.kind === 'evil'
+            : selectable.has(d.id));
     const orderLocked =
       state.phase === 'mark' &&
       !staminaMode &&
       !songMode &&
+      !monsterKidMode &&
       !d.used &&
       !d.discarded &&
       !selectable.has(d.id);
@@ -910,41 +1156,81 @@ function renderDiceTray() {
         <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
       </div>`;
     } else if (songMode) {
+      if (isRocker) {
+        toolsHtml = `<div class="tray-tools">
+          <button class="btn btn-sm" style="background:var(--purple);color:#fff" data-act="confirm-song" ${songPicks.size ? '' : 'disabled'}>Turn It Up: Roll ${songPicks.size}/2 Used Dice (1 🎵)</button>
+          <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
+        </div>`;
+      } else {
+        toolsHtml = `<div class="tray-tools">
+          <span style="font-size:13px;font-weight:700;align-self:center">Tap any faded Good Die above to roll it again (1 🎵)</span>
+          <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
+        </div>`;
+      }
+    } else if (monsterKidMode) {
       toolsHtml = `<div class="tray-tools">
-        <span style="font-size:13px;font-weight:700;align-self:center">Tap any faded Good Die above to roll it again (1 🎵)</span>
+        <button class="btn btn-teal btn-sm" data-act="confirm-monster-kid" ${mkGoodIdx !== null && mkEvilIdx !== null ? '' : 'disabled'}>
+          Discard Good ${mkGoodIdx !== null ? state.dice[mkGoodIdx].value : '?'} → Copy Evil ${mkEvilIdx !== null ? state.dice[mkEvilIdx].value : '?'}
+        </button>
         <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
       </div>`;
-    } else if (selectedDieIdx !== null) {
-      const die = state.dice[selectedDieIdx];
-      const foAvail = getResourceAvailable(state.hero.tracks.focus);
-      const soAvail = getResourceAvailable(state.hero.tracks.song);
-      const popActive = isAllyActive(state, 'popular_girl');
-      const jockActive = isAllyActive(state, 'jock');
-      const canFocusPay = useSongAsFocus ? popActive && soAvail > 0 : foAvail > 0;
-      const cb = state.traps.crossbow;
-      const canCb = cb && cb.built && cb.usesLeft > 0;
-      const unplaceable = !canDieBePlaced(state, die);
+    } else {
+      const btns = [];
+      if (selectedDieIdx !== null) {
+        const die = state.dice[selectedDieIdx];
+        const foAvail = getResourceAvailable(state.hero.tracks.focus);
+        const soAvail = getResourceAvailable(state.hero.tracks.song);
+        const popActive = isAllyActive(state, 'popular_girl');
+        const jockActive = isAllyActive(state, 'jock');
+        const canFocusPay = useSongAsFocus ? popActive && soAvail > 0 : foAvail > 0;
+        const cb = state.traps.crossbow;
+        const canCb = cb && cb.built && cb.usesLeft > 0;
+        const sb = state.traps.silver_bullet;
+        const canSb = sb && sb.built && sb.usesLeft > 0;
+        const unplaceable = !canDieBePlaced(state, die);
 
-      const focusBtns =
-        die.kind === 'good' && (foAvail > 0 || (popActive && soAvail > 0))
-          ? `
-            ${popActive && soAvail > 0 ? `<button class="btn btn-sm ${useSongAsFocus ? 'btn-primary' : 'btn-ghost'}" data-act="toggle-song-focus">${iconSvg('song')} Pay w/ Song</button>` : ''}
-            <button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-1" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} -1</button>
-            <button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-2" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} -2</button>
-            ${jockActive ? `<button class="btn btn-sm btn-lime" data-act="focus-mod" data-delta="1" ${canFocusPay && die.value < 6 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} +1 (Jock)</button>` : ''}
-          `
-          : '';
+        if (die.kind === 'good' && (foAvail > 0 || (popActive && soAvail > 0))) {
+          if (popActive && soAvail > 0) {
+            btns.push(`<button class="btn btn-sm ${useSongAsFocus ? 'btn-primary' : 'btn-ghost'}" data-act="toggle-song-focus">${iconSvg('song')} Pay w/ Song</button>`);
+          }
+          btns.push(`<button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-1" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} -1</button>`);
+          btns.push(`<button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-2" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} -2</button>`);
+          if (jockActive) {
+            btns.push(`<button class="btn btn-sm btn-lime" data-act="focus-mod" data-delta="1" ${canFocusPay && die.value < 6 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} +1 (Jock)</button>`);
+          }
+        }
+        if (canCb) {
+          btns.push(`<button class="btn btn-sm ${crossbowArmed ? 'btn-amber' : ''}" data-act="toggle-crossbow">${iconSvg('crossbow')} Crossbow +2 (${cb.usesLeft})</button>`);
+        }
+        if (canSb) {
+          btns.push(`<button class="btn btn-sm ${silverBulletArmed ? 'btn-amber' : ''}" data-act="toggle-silver-bullet">${iconSvg('silver_bullet')} Silver Bullet (${sb.usesLeft})</button>`);
+        }
+        if (unplaceable) {
+          btns.push(`<button class="btn btn-sm btn-danger" data-act="discard-die">Discard Unplaceable Die</button>`);
+        }
+      }
 
-      const cbBtn = canCb
-        ? `<button class="btn btn-sm ${crossbowArmed ? 'btn-amber' : ''}" data-act="toggle-crossbow">${iconSvg('crossbow')} Crossbow +2 (${cb.usesLeft})</button>`
-        : '';
+      // Quick-access global abilities usable in Step 3
+      const canMk =
+        isAllyActive(state, 'monster_kid') &&
+        !state.monsterKidUsedThisTurn &&
+        state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded);
+      if (canMk) {
+        btns.push(`<button class="btn btn-sm btn-ghost" data-act="toggle-monster-kid">Monster Kid: Swap Good → 2× Evil</button>`);
+      }
 
-      const discardBtn = unplaceable
-        ? `<button class="btn btn-sm btn-danger" data-act="discard-die">Discard Unplaceable Die</button>`
-        : '';
+      const pj = state.traps.pump_up_the_jam;
+      if (pj && pj.built && pj.usesLeft > 0 && state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded && d.value < 6)) {
+        btns.push(`<button class="btn btn-sm btn-lime" data-act="use-pump-up">${iconSvg('pump_up_the_jam')} Pump Up The Jam (+2 Good)</button>`);
+      }
 
-      if (focusBtns || cbBtn || discardBtn) {
-        toolsHtml = `<div class="tray-tools">${focusBtns}${cbBtn}${discardBtn}</div>`;
+      const os = state.traps.oil_slick;
+      if (os && os.built && os.usesLeft > 0 && state.dice.some((d) => d.kind === 'evil' && !d.used && !d.discarded && d.value > 1)) {
+        btns.push(`<button class="btn btn-sm btn-amber" data-act="use-oil-slick">${iconSvg('oil_slick')} Oil Slick (Evil -1)</button>`);
+      }
+
+      if (btns.length) {
+        toolsHtml = `<div class="tray-tools">${btns.join('')}</div>`;
       }
     }
   }
@@ -1043,12 +1329,33 @@ function renderTrapsPanel(placement, freeTrapMode) {
           return `<span class="use-box ${spent ? 'spent' : ''}" title="${spent ? 'Used' : 'Available use'}">${spent ? '✕' : ''}</span>`;
         }).join('');
 
-        const canTriggerFc =
+        let extraBtn = '';
+        if (
           tid === 'final_countdown' &&
           trap.built &&
           trap.usesLeft > 0 &&
           state.phase === 'mark' &&
-          !state.finalCountdownQueued;
+          !state.finalCountdownQueued
+        ) {
+          extraBtn = `<button class="btn btn-amber btn-sm" data-act="activate-fc">Arm Final Countdown Extra Turn</button>`;
+        } else if (
+          tid === 'pump_up_the_jam' &&
+          trap.built &&
+          trap.usesLeft > 0 &&
+          state.phase === 'mark' &&
+          state.pending.length === 0 &&
+          state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded && d.value < 6)
+        ) {
+          extraBtn = `<button class="btn btn-lime btn-sm" data-act="use-pump-up">Pump Up The Jam (+2 Good Dice)</button>`;
+        } else if (
+          tid === 'oil_slick' &&
+          trap.built &&
+          trap.usesLeft > 0 &&
+          ((state.phase === 'resolve_damage' && state.dice.some((d) => d.kind === 'evil' && d.value > 1)) ||
+            (state.phase === 'mark' && state.pending.length === 0 && state.dice.some((d) => d.kind === 'evil' && !d.used && !d.discarded && d.value > 1)))
+        ) {
+          extraBtn = `<button class="btn btn-amber btn-sm" data-act="use-oil-slick">Use Oil Slick (Evil Dice -1)</button>`;
+        }
 
         return `<div class="trap-card ${trap.built ? 'built' : ''}">
           <div class="trap-head">
@@ -1060,11 +1367,7 @@ function renderTrapsPanel(placement, freeTrapMode) {
             <div class="trap-slots">${slotsHtml}</div>
             <div class="trap-uses" aria-label="${trap.usesLeft} of ${trap.usesMax} uses left">${usesHtml}</div>
           </div>
-          ${
-            canTriggerFc
-              ? `<button class="btn btn-amber btn-sm" data-act="activate-fc">Arm Final Countdown Extra Turn</button>`
-              : ''
-          }
+          ${extraBtn}
         </div>`;
       })
       .join('')}
@@ -1146,7 +1449,11 @@ function renderHeroAlliesPanel() {
 
 function renderEnemiesPanel() {
   const boss = BOSSES[state.bossId];
-  const enemyIds = Object.keys(ENEMIES);
+  const seen = new Set();
+  for (const loc of Object.values(state.locations)) {
+    for (const tid of loc.enemyTypes) seen.add(tid);
+  }
+  const enemyIds = [...seen];
   return `<div class="enemy-list">
     ${enemyIds
       .map((id) => {
@@ -1168,7 +1475,7 @@ function renderEnemiesPanel() {
       .join('')}
     <div class="trap-card" style="border-color:var(--magenta)">
       <div class="trap-head">
-        <span class="trap-name">${iconSvg('wolfman')} ${esc(boss.name)}</span>
+        <span class="trap-name">${iconSvg(boss.id)} ${esc(boss.name)}</span>
         <span class="pill pill-magenta">Final Boss</span>
       </div>
       <div class="stat-table">
@@ -1199,7 +1506,7 @@ function renderGameOverPanel() {
     state.endReason === 'silver_shavings'
       ? `You defeated ${state.boss.name} using Silver Shavings!`
       : state.endReason === 'boss_health'
-        ? `You knocked ${state.boss.name} out by depleting all 8 Health!`
+        ? `You knocked ${state.boss.name} out by depleting all ${state.boss.life} Health!`
         : state.endReason === 'health'
           ? 'You ran out of Health before the night was over.'
           : `Time ran out in the Final Showdown and ${state.boss.name} escaped.`;
@@ -1237,7 +1544,7 @@ function renderGameOverPanel() {
     }
 
     <div class="prompt-actions" style="margin-top:14px">
-      <button class="btn btn-primary" data-act="new-game">Play Again</button>
+      <button class="btn btn-primary" data-act="replay-same">Play Again</button>
       <button class="btn" data-act="toggle-end-board">${inspectingEndBoard ? 'Hide Final Board' : 'Inspect Final Board'}</button>
       <button class="btn" data-act="open-scores">High Scores</button>
       <button class="btn btn-ghost" data-act="go-title">Title Screen</button>
@@ -1326,35 +1633,36 @@ function openRulesModal(tab = modalTab) {
       <h3>Each Turn</h3>
       <ul>
         <li><strong>1. Roll Dice:</strong> Roll 3 Good Dice (teal) and 2 Evil Dice (magenta).</li>
-        <li><strong>2. Activate Enemies &amp; Bad Luck:</strong> Compare Evil Dice to undefeated enemies in your current Location (each enemy type triggers once per matching die up to the number undefeated; Wolfman's <em>Deadly</em> triggers once per 5+). Evil doubles trigger <strong>Bad Luck</strong> (1 damage).</li>
+        <li><strong>2. Activate Enemies &amp; Bad Luck:</strong> Compare Evil Dice to undefeated enemies in your current Location (each enemy type triggers once per matching die up to the number undefeated). Evil doubles trigger <strong>Bad Luck</strong> (1 damage).</li>
         <li><strong>3. Mark Dice:</strong> Place all 5 dice in any order. Good Dice go in your Location or circle a matching Trap number; Evil Dice go in your Location only. Discard any die with no legal spot. Use Hero resources, Allies, and Traps before or after marking.</li>
         <li><strong>4. Advance Time:</strong> Cross out 1 Time. If you rescued the Ally or hit 0 Time, finish the Location. Rescued Allies activate on the next turn.</li>
       </ul>
-      <h3>Between Locations</h3>
-      <p>Before Locations 2 and 3, roll 1 die to activate a Story (duplicates reroll). You see the Story before picking your next Location. After Location 3, enter the Final Showdown.</p>
+      <h3>Adventure Packs &amp; Mix &amp; Match</h3>
+      <p>Play complete packs (<strong>The Weird Guy vs Wolfman</strong> or <strong>The Rocker vs Alien Invader</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, 3 Locations, Traps, Stories, and Boss.</p>
     `;
   } else if (tab === 'board') {
     content = `
       <h3>Marking Spaces</h3>
       <ul>
         <li>Every marked space must be <strong>orthogonally adjacent</strong> (up/down/left/right — no diagonals) to the Door or any previously marked space.</li>
-        <li>Numbers do <em>not</em> need to be sequential unless rescuing an Ally.</li>
+        <li>Numbers do <em>not</em> need to be sequential unless rescuing an Ally (or clearing <em>Homework First!</em>).</li>
       </ul>
       <h3>Rescuing Allies</h3>
       <p>Connect the Door to the Ally portrait with a <strong>sequential path</strong> where each adjacent number is equal, +1, or −1 (no 1↔6 wrap). Finish marking all remaining dice that turn; any unused Time stays for +3 pts each.</p>
       <h3>Upgrades &amp; Plot Icons</h3>
-      <p>Mark <strong>two matching numbers</strong> orthogonally adjacent to an icon (they don't need to touch each other) to collect it immediately and unlock the next group on your Hero track (or reduce Wolfman's Silver Shavings requirement by 1).</p>
-      <h3>Fighting Enemies &amp; Wolfman</h3>
+      <p>Mark <strong>two matching numbers</strong> orthogonally adjacent to an icon (they don't need to touch each other) to collect it immediately and unlock the next group on your Hero track (or aid against the Boss).</p>
+      <h3>Fighting Enemies &amp; Bosses</h3>
       <ul>
         <li>Mark a number <strong>≥ DEF</strong> orthogonally adjacent to an enemy to deal 1 damage.</li>
-        <li>Defeat minions when damage ≥ LIFE to immediately gain a choice between their two reward dice (mark in Location or on a Trap).</li>
-        <li>Defeat <strong>Wolfman</strong> either by dealing 8 damage <em>or</em> via <strong>Silver Shavings</strong> (6 unique numbers adjacent to his 2×2 space, minus 1 per Plot Icon collected).</li>
+        <li>Defeat minions when damage ≥ LIFE to immediately gain a choice between their two reward dice.</li>
+        <li><strong>Wolfman:</strong> Defeat by 8 damage <em>or</em> Silver Shavings (6 unique adjacent numbers, −1 per Plot Icon). Attacks per Evil 5+.</li>
+        <li><strong>Alien Invader:</strong> Defeat by 7 damage. Evil doubles abducts an Ally; once per turn when you spend a Song, spend a collected Plot Icon to deal 1 Boss damage.</li>
       </ul>
       <h3>Hero Resources</h3>
       <ul>
         <li><strong>Stamina (⚡):</strong> Reroll any number of unused Good Dice.</li>
         <li><strong>Focus (★):</strong> Decrease an unused Good Die by 1 or 2 (min 1; +1 also allowed with The Jock).</li>
-        <li><strong>Songs (🎵):</strong> Roll a <em>used</em> Good Die again and mark it as an extra die.</li>
+        <li><strong>Songs (🎵):</strong> Roll a <em>used</em> Good Die again (or 2 used dice of any kind with The Rocker's <em>Turn It Up</em>).</li>
       </ul>
     `;
   } else if (tab === 'scoring') {
@@ -1362,7 +1670,7 @@ function openRulesModal(tab = modalTab) {
       <h3>Final Scoring (Victory Only)</h3>
       <ul>
         <li><strong>Boss defeated:</strong> 20 pts</li>
-        <li><strong>Each Ally rescued with a sequential path:</strong> 10 pts (even if later lost to Once Bitten)</li>
+        <li><strong>Each Ally rescued with a sequential path:</strong> 10 pts (even if later crossed out or abducted)</li>
         <li><strong>Each non-boss enemy defeated:</strong> 5 pts</li>
         <li><strong>Each Story reward earned:</strong> 5 pts</li>
         <li><strong>Each Song collected:</strong> 3 pts</li>
@@ -1379,8 +1687,9 @@ function openRulesModal(tab = modalTab) {
       <dt>Clear</dt><dd>Fulfill a Story's clear condition to end its penalty and earn its reward (+5 pts).</dd>
       <dt>Collect</dt><dd>Mark two matching numbers orthogonally adjacent to an Upgrade or Plot icon.</dd>
       <dt>Dice Clamp</dt><dd>Modified dice cannot go below 1 or above 6.</dd>
+      <dt>Feedback (Alien Invader)</dt><dd>Once per turn when you spend a Song, cross out 1 collected Plot Icon to deal 1 damage to Alien Invader.</dd>
       <dt>Sequential Path</dt><dd>Orthogonal chain of marked numbers where each step is equal, +1, or −1 (1 and 6 do not connect).</dd>
-      <dt>Silver Shavings</dt><dd>Defeat Wolfman by marking 6 unique numbers adjacent to his 2×2 space (−1 per collected Plot Icon).</dd>
+      <dt>Silver Shavings (Wolfman)</dt><dd>Defeat Wolfman by marking 6 unique numbers adjacent to his 2×2 space (−1 per collected Plot Icon).</dd>
       <dt>Trap</dt><dd>Circle all required numbers using Good Dice or eligible rewards; usable immediately once built.</dd>
     </dl>`;
   }
@@ -1392,23 +1701,23 @@ function openScoresModal() {
   const scores = loadScores();
   const body = scores.length
     ? `<table class="score-table">
-        <thead><tr><th>#</th><th>Initials</th><th>Victory</th><th class="num">Score</th></tr></thead>
+        <thead><tr><th>#</th><th>Initials</th><th>Adventure</th><th class="num">Score</th></tr></thead>
         <tbody>
           ${scores
             .map(
               (s, i) =>
-                `<tr><td>${i + 1}</td><td><strong style="font-family:var(--font-mono)">${esc(s.initials)}</strong></td><td style="font-size:12.5px;color:var(--mute)">${esc(s.method)} · ${esc(s.date)}</td><td class="num">${s.score}</td></tr>`
+                `<tr><td>${i + 1}</td><td><strong style="font-family:var(--font-mono)">${esc(s.initials)}</strong></td><td style="font-size:12px;color:var(--mute)">${esc(s.hero || 'Hero')} vs ${esc(s.boss || 'Boss')}<br>${esc(s.method)} · ${esc(s.date)}</td><td class="num">${s.score}</td></tr>`
             )
             .join('')}
         </tbody>
       </table>`
-    : `<p style="color:var(--mute);text-align:center;padding:18px 0">No saved victories on this device yet. Beat Wolfman to claim #1!</p>`;
+    : `<p style="color:var(--mute);text-align:center;padding:18px 0">No saved victories on this device yet. Beat a Boss to claim #1!</p>`;
   openModal('Top 10 High Scores', body);
 }
 
 // --- Action Dispatch ---
-function startNewGame() {
-  state = createGame();
+function startGameWithOptions(opts) {
+  state = createGame(opts);
   screen = 'play';
   activeTab = 'traps';
   inspectingEndBoard = false;
@@ -1443,8 +1752,81 @@ function handleAction(btn) {
     openScoresModal();
     return;
   }
+  if (act === 'select-adventure') {
+    selectedAdventureId = btn.dataset.adv;
+    render();
+    return;
+  }
+  if (act === 'toggle-mix') {
+    mixOpen = !mixOpen;
+    render();
+    return;
+  }
+  if (act === 'mix-hero') {
+    mixConfig.heroId = btn.dataset.id;
+    render();
+    return;
+  }
+  if (act === 'mix-boss') {
+    mixConfig.bossId = btn.dataset.id;
+    render();
+    return;
+  }
+  if (act === 'mix-traps') {
+    mixConfig.trapSetId = btn.dataset.id;
+    render();
+    return;
+  }
+  if (act === 'mix-stories') {
+    mixConfig.storySetId = btn.dataset.id;
+    render();
+    return;
+  }
+  if (act === 'mix-loc') {
+    const id = btn.dataset.id;
+    if (mixConfig.locationIds.includes(id)) {
+      mixConfig.locationIds = mixConfig.locationIds.filter((x) => x !== id);
+    } else if (mixConfig.locationIds.length < 3) {
+      mixConfig.locationIds = [...mixConfig.locationIds, id];
+    } else {
+      showToast('Pick exactly 3 starting locations (tap one to deselect first).');
+      return;
+    }
+    render();
+    return;
+  }
+  if (act === 'start-mix') {
+    if (mixConfig.locationIds.length !== 3) {
+      showToast('Select exactly 3 starting locations.');
+      return;
+    }
+    startGameWithOptions({
+      customMix: true,
+      heroId: mixConfig.heroId,
+      bossId: mixConfig.bossId,
+      locationIds: [...mixConfig.locationIds],
+      trapIds: [...TRAP_SETS[mixConfig.trapSetId].trapIds],
+      storyIds: [...STORY_SETS[mixConfig.storySetId].storyIds],
+    });
+    return;
+  }
   if (act === 'new-game') {
-    startNewGame();
+    startGameWithOptions({ adventureId: selectedAdventureId });
+    return;
+  }
+  if (act === 'replay-same') {
+    if (state && state.adventureId === 'custom') {
+      startGameWithOptions({
+        customMix: true,
+        heroId: state.heroId,
+        bossId: state.bossId,
+        locationIds: [...state.locationOrder],
+        trapIds: [...state.trapOrder],
+        storyIds: [...state.storyOrder],
+      });
+    } else {
+      startGameWithOptions({ adventureId: state ? state.adventureId : selectedAdventureId });
+    }
     return;
   }
   if (act === 'resume-game') {
@@ -1530,6 +1912,17 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'use-oil-slick') {
+    const r = useOilSlick(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
   if (act === 'use-smoke-bomb') {
     const r = useSmokeBomb(state);
     if (!r.ok) showToast(r.error);
@@ -1565,6 +1958,68 @@ function handleAction(btn) {
     const r = resolveOnceBitten(state, btn.dataset.ally);
     if (!r.ok) showToast(r.error);
     else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-abduct') {
+    const r = resolveAbduct(state, btn.dataset.ally);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-imagining') {
+    const r = resolveImaginingThings(state, Number(btn.dataset.idx));
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-arcade') {
+    const r = resolveArcadeKid(state, btn.dataset.res);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'accept-feedback') {
+    const r = acceptFeedback(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'use-steel-cage') {
+    const r = useSteelCage(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      showToast('Steel Cage: double reward activated!');
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'use-pump-up') {
+    const r = usePumpUpTheJam(state);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
       persistState();
       render();
     }
@@ -1617,21 +2072,25 @@ function handleAction(btn) {
   }
 
   if (act === 'toggle-stamina') {
-    staminaMode = !staminaMode;
-    staminaPicks.clear();
-    songMode = false;
-    selectedDieIdx = null;
-    crossbowArmed = false;
+    const next = !staminaMode;
+    clearTransientUi();
+    staminaMode = next;
     render();
     return;
   }
 
   if (act === 'toggle-song') {
-    songMode = !songMode;
-    staminaMode = false;
-    staminaPicks.clear();
-    selectedDieIdx = null;
-    crossbowArmed = false;
+    const next = !songMode;
+    clearTransientUi();
+    songMode = next;
+    render();
+    return;
+  }
+
+  if (act === 'toggle-monster-kid') {
+    const next = !monsterKidMode;
+    clearTransientUi();
+    monsterKidMode = next;
     render();
     return;
   }
@@ -1658,8 +2117,31 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'confirm-song') {
+    const r = spendSong(state, [...songPicks]);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'confirm-monster-kid') {
+    const r = useMonsterKid(state, mkGoodIdx, mkEvilIdx);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
   if (act === 'click-die') {
     const idx = Number(btn.dataset.idx);
+    const die = state.dice[idx];
     if (staminaMode) {
       if (staminaPicks.has(idx)) staminaPicks.delete(idx);
       else staminaPicks.add(idx);
@@ -1667,17 +2149,31 @@ function handleAction(btn) {
       return;
     }
     if (songMode) {
-      const r = spendSong(state, idx);
-      if (!r.ok) showToast(r.error);
-      else {
-        clearTransientUi();
-        persistState();
+      if (state.hero.abilityId === 'turn_it_up') {
+        if (songPicks.has(idx)) songPicks.delete(idx);
+        else if (songPicks.size < 2) songPicks.add(idx);
+        else showToast('Turn It Up lets you roll up to 2 used dice.');
         render();
+      } else {
+        const r = spendSong(state, idx);
+        if (!r.ok) showToast(r.error);
+        else {
+          clearTransientUi();
+          persistState();
+          render();
+        }
       }
+      return;
+    }
+    if (monsterKidMode) {
+      if (die.kind === 'good') mkGoodIdx = mkGoodIdx === idx ? null : idx;
+      else if (die.kind === 'evil') mkEvilIdx = mkEvilIdx === idx ? null : idx;
+      render();
       return;
     }
     selectedDieIdx = selectedDieIdx === idx ? null : idx;
     crossbowArmed = false;
+    silverBulletArmed = false;
     useSongAsFocus = false;
     render();
     return;
@@ -1703,6 +2199,14 @@ function handleAction(btn) {
 
   if (act === 'toggle-crossbow') {
     crossbowArmed = !crossbowArmed;
+    if (crossbowArmed) silverBulletArmed = false;
+    render();
+    return;
+  }
+
+  if (act === 'toggle-silver-bullet') {
+    silverBulletArmed = !silverBulletArmed;
+    if (silverBulletArmed) crossbowArmed = false;
     render();
     return;
   }
@@ -1725,9 +2229,15 @@ function handleAction(btn) {
     const top = state.pending[0];
     let res;
     if (top && top.type === 'free_die') {
-      res = markPendingDieInLocation(state, rIdx, cIdx, { useCrossbow: crossbowArmed });
+      res = markPendingDieInLocation(state, rIdx, cIdx, {
+        useCrossbow: crossbowArmed,
+        useSilverBullet: silverBulletArmed,
+      });
     } else if (selectedDieIdx !== null) {
-      res = markDieInLocation(state, selectedDieIdx, rIdx, cIdx, { useCrossbow: crossbowArmed });
+      res = markDieInLocation(state, selectedDieIdx, rIdx, cIdx, {
+        useCrossbow: crossbowArmed,
+        useSilverBullet: silverBulletArmed,
+      });
     } else {
       return;
     }
