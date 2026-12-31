@@ -27,13 +27,14 @@ Commit titles: `Game Name: what changed`, e.g. `Farkle: combo list that lights u
 
 ## Where to edit
 
-Three games have **generated** `index.html` files. Edit the source, rebuild, and commit both together. Never hand-edit the generated file; the next build erases it.
+Four games have **generated** `index.html` files. Edit the source, rebuild, and commit both together. Never hand-edit the generated file; the next build erases it.
 
 | Game | Edit | Rebuild |
 | --- | --- | --- |
 | `ace-catraz/` | `ace-catraz/src/` | `cd ace-catraz && sh build.sh` |
 | `dice-throne/` | `dice-throne/src/` | `python3 dice-throne/src/build.py` |
 | `wild-solo/` | `wild-solo/source/src/` | `cd wild-solo/source && node build.js && cp dist/pwa/* ..` |
+| `bang/` | `bang/src/` | `node bang/build.mjs` |
 | `roll-for-it/` | `roll-for-it/index.html` | none |
 | `farkle/` | `farkle/index.html` | none |
 | landing page | root `index.html` | none |
@@ -46,14 +47,14 @@ Three games have **generated** `index.html` files. Edit the source, rebuild, and
 
 All games share one web address, so careless names let one game break another.
 
-- **Caches:** each `sw.js` deletes only caches with its own prefix: `landing-`, `ace-`, `wild-solo-`, `rfi-`, `farkle-`, `dice-throne-`. New games get a new, unique prefix.
-- **Storage:** every `localStorage` key starts with the game's own prefix (`ace.`, `sw-`, `rfi-`, `farkle-`, `dt-`; `sg-` is the landing page). Never call `localStorage.clear()`. Wrap reads and writes in `try/catch`.
+- **Caches:** each `sw.js` deletes only caches with its own prefix: `landing-`, `ace-`, `wild-solo-`, `rfi-`, `farkle-`, `dice-throne-`, `bang-`. New games get a new, unique prefix.
+- **Storage:** every `localStorage` key starts with the game's own prefix (`ace.`, `sw-`, `rfi-`, `farkle-`, `dt-`, `bang-`; `sg-` is the landing page). Never call `localStorage.clear()`. Wrap reads and writes in `try/catch`.
 - **Saved data:** don't lose players' saves, settings or high scores. If the format changes, migrate the old data.
 - **Keep the redirect handling** in each `sw.js` (`clean`, the `redirected` checks). Without it, installed games fail to open.
 - **Cache version:** bump the number in `CACHE` when you change a service worker or its file list.
 - **Wild Solo is cache-first.** Its rebuilt `sw.js` must ship with every change, or installed copies never update. The other games check the network first.
 - **Paths stay relative** (`./`, `../`), including manifest `id`, `start_url` and `scope`. Don't change an existing manifest `id`; it can break installed apps.
-- **Fonts:** embed them in the page, with the licence noted, as Farkle does. No new external requests.
+- **Fonts:** embed them in the page, with the licence noted, as Farkle and Bang! do. No new external requests.
 
 ## Look and feel
 
@@ -72,6 +73,7 @@ Don't reverse these unless Andy asks.
 - **Farkle:** solo, 10 rounds, top 10 with 3-letter initials saved on the device.
 - **Dice Throne:** gritty, dark-inked comic-book look, not cartoonish. Fanned hand instead of a scrolling row. Phase tracker pinned to the top. Dice changes show a preview with back and cancel.
 - **Wild Solo:** Easy, Medium, Hard and Unpredictable opponents. No score tracking between games. Its look is inspired by the original, not copied.
+- **Bang!:** offline solo against bots comes first; online multiplayer with turns taken any time comes later and needs Andy's go-ahead. The 3 extra characters stay an on/off option.
 - **Ace-catraz:** `?demo` and `?tour` stay working and unadvertised. Contact address is games@serwatuk.ca.
 
 ## Adding a game
@@ -94,6 +96,7 @@ Run the checks for the game you changed, then `sh build.sh`.
 | Ace-catraz | `cd ace-catraz && node src/sim.js 20` |
 | Dice Throne | `node dice-throne/src/selftest.js` (read the output: it exits normally even when it prints `ERR` or `runaway`) |
 | Wild Solo | `node wild-solo/source/test/engine.test.js`, then `editions.test.js` and `editions2.test.js` |
+| Bang! | `node bang/test/rules.test.mjs`, then `node bang/test/sim.mjs 500` |
 | Roll For It!, Farkle | No automated tests. Play a full game. |
 
 Then, in a browser at phone width, play the changed part, check light and dark, look for console errors, and reload offline.
