@@ -1,0 +1,233 @@
+// Original 80s VHS / comic-zine inline SVG art & icons for The 80s vs Evil.
+
+export function iconSvg(name, cls = 'ico') {
+  const s = (body, vb = '0 0 24 24') =>
+    `<svg class="${cls}" viewBox="${vb}" aria-hidden="true" focusable="false">${body}</svg>`;
+
+  switch (name) {
+    case 'door':
+      return s(
+        `<rect x="5" y="3" width="14" height="19" rx="1.5" fill="currentColor" opacity=".16" stroke="currentColor" stroke-width="2"/>
+         <path d="M5 3h10v19H5z" fill="currentColor" opacity=".28"/>
+         <circle cx="15.5" cy="12.5" r="1.4" fill="currentColor"/>
+         <path d="M3 22h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+      );
+    case 'health':
+      return s(
+        `<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3z" fill="currentColor" stroke="var(--ink-stroke,#16141f)" stroke-width="1.4" stroke-linejoin="round"/>`
+      );
+    case 'stamina':
+      return s(
+        `<path d="M13.5 2L4.5 13.5h6.5L9.5 22l9.5-12h-6.5L13.5 2z" fill="currentColor" stroke="var(--ink-stroke,#16141f)" stroke-width="1.3" stroke-linejoin="round"/>`
+      );
+    case 'focus':
+      return s(
+        `<path d="M12 2.4l2.9 6.1 6.7.9-4.9 4.7 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6-4.9-4.7 6.7-.9L12 2.4z" fill="currentColor" stroke="var(--ink-stroke,#16141f)" stroke-width="1.3" stroke-linejoin="round"/>`
+      );
+    case 'song':
+      return s(
+        `<path d="M9 17.5a2.5 2.5 0 1 1-2.5-2.5c.5 0 1 .15 1.4.4V6l11-2v10.5a2.5 2.5 0 1 1-2.5-2.5c.5 0 1 .15 1.4.4V7.8L10.4 9.1v8.4z" fill="currentColor"/>`
+      );
+    case 'plot':
+      return s(
+        `<circle cx="11" cy="14" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/>
+         <circle cx="11" cy="14" r="2.6" fill="currentColor"/>
+         <path d="M11 7.5V3h6l-1.5 2.5L17 8h-6" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>`
+      );
+    case 'time':
+      return s(
+        `<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/>
+         <path d="M12 8.5V13l3.2 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+         <path d="M9.5 2.5h5M12 2.5V5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+      );
+    case 'shadow_agent':
+      return s(
+        `<path d="M3 10.5c3-1.2 15-1.2 18 0l-1.5 1.3c-4-.9-11-.9-15 0L3 10.5z" fill="currentColor"/>
+         <path d="M7 9.8L8.6 4.5h6.8L17 9.8z" fill="currentColor"/>
+         <rect x="6.8" y="12.2" width="4.4" height="2.6" rx="1" fill="currentColor"/>
+         <rect x="12.8" y="12.2" width="4.4" height="2.6" rx="1" fill="currentColor"/>
+         <path d="M11.2 13.2h1.6M7 18.2c1.5 2 8.5 2 10 0l-2-2.2H9l-2 2.2z" fill="currentColor" stroke="currentColor" stroke-width="1.2"/>`
+      );
+    case 'furkill':
+      return s(
+        `<path d="M12 3l2.4 2.8 3.6-1.3-.3 3.7 3.3 2-2.2 3.1 1.7 3.5-3.8.5-1.2 3.6L12 19.2 8.5 20.9l-1.2-3.6-3.8-.5 1.7-3.5-2.2-3.1 3.3-2-.3-3.7 3.6 1.3L12 3z" fill="currentColor"/>
+         <circle cx="9.2" cy="10.8" r="1.4" fill="#fff"/>
+         <circle cx="14.8" cy="10.8" r="1.4" fill="#fff"/>
+         <path d="M8.5 14.8l1.2 1.4 1.2-1.4 1.1 1.4 1.1-1.4 1.2 1.4 1.2-1.4" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'wolfman':
+      return s(
+        `<path d="M2 12C5.2 6.5 9.2 4.5 12 4.5s6.8 2 10 7.5c-3.2 5.5-7.2 7.5-10 7.5S5.2 17.5 2 12z" fill="currentColor"/>
+         <circle cx="12" cy="12" r="4.5" fill="#fff"/>
+         <ellipse cx="12" cy="12" rx="1.6" ry="3.8" fill="currentColor"/>
+         <circle cx="13.4" cy="10.4" r="1" fill="#fff"/>`
+      );
+    case 'bad_luck':
+      return s(
+        `<path d="M5 19v-5.5c0-3 2.5-5.5 5.5-5.5h2c2.5 0 4.5 2 4.5 4.5V19h-2.2v-4.2h-7.6V19H5z" fill="currentColor"/>
+         <path d="M14.5 9.5L15.5 5l2.2 2.2L20 5l-.2 4.8a3.2 3.2 0 0 1-5.3-.3z" fill="currentColor"/>
+         <path d="M5.5 12.5C3.5 11.5 3 8.5 5 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+         <circle cx="16.4" cy="8.7" r=".8" fill="#fff"/>
+         <circle cx="18.6" cy="8.7" r=".8" fill="#fff"/>`
+      );
+    case 'crossbow':
+      return s(
+        `<path d="M4 13c3-6 13-6 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+         <path d="M4 13l8 3 8-3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+         <path d="M12 4v17M9.5 6.5L12 4l2.5 2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'smoke_bomb':
+      return s(
+        `<circle cx="11" cy="14.5" r="6.5" fill="currentColor"/>
+         <path d="M13.5 8.5l2-2.5M15.5 6c1.5-1.5 3.5-1 4 .5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+         <circle cx="19.5" cy="7.5" r="1.5" fill="currentColor"/>
+         <path d="M8 13.5a3 3 0 0 1 3-3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`
+      );
+    case 'bear_trap':
+      return s(
+        `<path d="M3 16c0-5 4-9 9-9s9 4 9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+         <path d="M5 16l2-4 2 4 3-5 3 5 2-4 2 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+         <path d="M2 18h20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>`
+      );
+    case 'final_countdown':
+      return s(
+        `<rect x="3" y="7" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+         <circle cx="8" cy="13" r="2.7" fill="currentColor"/>
+         <circle cx="16" cy="13" r="2.7" fill="currentColor"/>
+         <path d="M8 7V4.5h8V7M11 11h2v4h-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>`
+      );
+    case 'undo':
+      return s(
+        `<path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+         <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>`
+      );
+    default:
+      return s(`<circle cx="12" cy="12" r="8" fill="currentColor"/>`);
+  }
+}
+
+export function dieSvg(value, kind = 'good', cls = 'die-svg') {
+  const pipsMap = {
+    1: [[18, 18]],
+    2: [[11, 11], [25, 25]],
+    3: [[11, 11], [18, 18], [25, 25]],
+    4: [[11, 11], [25, 11], [11, 25], [25, 25]],
+    5: [[11, 11], [25, 11], [18, 18], [11, 25], [25, 25]],
+    6: [[11, 10], [25, 10], [11, 18], [25, 18], [11, 26], [25, 26]],
+  };
+  const pips = (pipsMap[value] || [])
+    .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.1" class="pip"/>`)
+    .join('');
+  return `<svg class="${cls} die-${kind}" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+    <rect x="2" y="2" width="32" height="32" rx="7" class="die-face"/>
+    ${pips}
+  </svg>`;
+}
+
+// Original comic-zine SVG portraits (zero copied art from published PDFs)
+export function portraitSvg(id, cls = 'portrait') {
+  const wrap = (bg, body) =>
+    `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <rect width="64" height="64" rx="10" fill="${bg}"/>
+      ${body}
+    </svg>`;
+
+  switch (id) {
+    case 'weird_guy':
+      return wrap(
+        '#0ea5e9',
+        `<path d="M0 44h64v20H0z" fill="#0369a1" opacity=".35"/>
+         <path d="M14 64c2-11 8-16 18-16s16 5 18 16z" fill="#f97316" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M26 48l6 10 6-10" fill="#fef08a" stroke="#16141f" stroke-width="2"/>
+         <path d="M18 28c-2-10 4-19 14-19s16 8 14 19l3-3-1-10-6-7-10-2-10 3-6 7-1 9z" fill="#3f2e26" stroke="#16141f" stroke-width="2.4" stroke-linejoin="round"/>
+         <ellipse cx="32" cy="31" rx="12" ry="13.5" fill="#fde6c9" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M21 36c2 6 6 9 11 9s9-3 11-9c-3 2-7 3-11 3s-8-1-11-3z" fill="#523a2e" stroke="#16141f" stroke-width="2"/>
+         <rect x="21" y="25" width="9.5" height="6.5" rx="2" fill="#e0f2fe" stroke="#16141f" stroke-width="2.2"/>
+         <rect x="33.5" y="25" width="9.5" height="6.5" rx="2" fill="#e0f2fe" stroke="#16141f" stroke-width="2.2"/>
+         <path d="M30.5 28h3" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="25.8" cy="28.3" r="1.5" fill="#16141f"/>
+         <circle cx="38.2" cy="28.3" r="1.5" fill="#16141f"/>
+         <path d="M17 24c0-9 6-16 15-16s15 7 15 16" fill="none" stroke="#e11d74" stroke-width="3.2"/>
+         <rect x="13" y="23" width="5" height="10" rx="2.5" fill="#16141f"/>
+         <rect x="46" y="23" width="5" height="10" rx="2.5" fill="#16141f"/>
+         <path d="M28 38.5h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'jock':
+      return wrap(
+        '#38bdf8',
+        `<path d="M10 64c2-13 9-18 22-18s20 5 22 18z" fill="#dc2626" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M10 64l5-14 6 2-3 12zM54 64l-5-14-6 2 3 12z" fill="#f8fafc" stroke="#16141f" stroke-width="2"/>
+         <text x="38" y="59" font-family="Impact,sans-serif" font-size="11" fill="#fef08a" stroke="#16141f" stroke-width=".6">H</text>
+         <rect x="27" y="40" width="10" height="8" fill="#fbd7b5" stroke="#16141f" stroke-width="2"/>
+         <rect x="20" y="16" width="24" height="26" rx="9" fill="#fbd7b5" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M19 23c1-10 7-13 13-13 8 0 13 4 13 13-4-4-8-5-13-4-4 .8-8 2-13 4z" fill="#7c4a27" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="27" cy="28" r="1.8" fill="#16141f"/>
+         <circle cx="37" cy="28" r="1.8" fill="#16141f"/>
+         <path d="M27 35c2.5 2.5 7.5 2.5 10 0" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'reporter':
+      return wrap(
+        '#2dd4bf',
+        `<path d="M11 64c2-12 9-17 21-17s19 5 21 17z" fill="#f59e0b" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M28 48l4 14 4-14z" fill="#e11d74" stroke="#16141f" stroke-width="1.8"/>
+         <rect x="40" y="51" width="10" height="7" rx="1.5" fill="#fff" stroke="#16141f" stroke-width="1.8"/>
+         <ellipse cx="32" cy="29" rx="12" ry="13.5" fill="#fbd7b5" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M18 23c2-9 9-14 17-12 7 1 10 6 10 12-5-3-11-4-17-3-4 .6-7 1.8-10 3z" fill="#fde047" stroke="#16141f" stroke-width="2.2"/>
+         <path d="M21 25h10v6H21zM33 25h10v6H33z" fill="#1e1b4b" stroke="#16141f" stroke-width="2"/>
+         <path d="M22 26l4 2M34 26l4 2" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/>
+         <path d="M27 36.5c3 2 7 2 10 0" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>
+         <rect x="6" y="18" width="12" height="9" rx="2" fill="#334155" stroke="#16141f" stroke-width="2"/>
+         <circle cx="10" cy="22.5" r="2.2" fill="#ef4444"/>`
+      );
+    case 'popular_girl':
+      return wrap(
+        '#f472b6',
+        `<path d="M11 38c-2-16 6-28 21-28s23 12 21 28c-4 6-8 8-12 8H23c-4 0-8-2-12-8z" fill="#fde047" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M12 64c2-12 9-17 20-17s18 5 20 17z" fill="#fb923c" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M24 48h16l-2 16H26z" fill="#06b6d4" stroke="#16141f" stroke-width="2"/>
+         <ellipse cx="32" cy="30" rx="11.5" ry="12.5" fill="#fde2c8" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M20 24c4-5 11-7 18-5 3 1 5 2 6 5-5-2-11-3-16-1-3 1-5 1-8 1z" fill="#facc15" stroke="#16141f" stroke-width="2"/>
+         <circle cx="27.5" cy="29" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="29" r="1.7" fill="#16141f"/>
+         <path d="M28 35.5c2.2 2.2 5.8 2.2 8 0" fill="none" stroke="#e11d74" stroke-width="2.4" stroke-linecap="round"/>
+         <path d="M17 34l2 4-2 4-2-4zM47 34l2 4-2 4-2-4z" fill="#2dd4bf" stroke="#16141f" stroke-width="1.5"/>`
+      );
+    case 'wolfman':
+      return wrap(
+        '#3b0764',
+        `<path d="M10 64c2-14 10-20 22-20s20 6 22 20z" fill="#4c1d95" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M14 26L11 8l13 10 8-4 8 4 13-10-3 18 4 8-5 10-17 7-17-7-5-10z" fill="#5b3a29" stroke="#16141f" stroke-width="2.4" stroke-linejoin="round"/>
+         <path d="M21 29l7 3-7 2zM43 29l-7 3 7 2z" fill="#facc15" stroke="#16141f" stroke-width="1.4"/>
+         <path d="M28 36l4 3 4-3z" fill="#16141f"/>
+         <path d="M22 42h20l-3 6H25z" fill="#991b1b" stroke="#16141f" stroke-width="2"/>
+         <path d="M25 42l2 4 2-4M35 42l2 4 2-4" fill="#fff" stroke="#16141f" stroke-width="1.2"/>
+         <path d="M18 19h28" stroke="#e11d74" stroke-width="3.2" stroke-linecap="round"/>`
+      );
+    default:
+      return wrap('#94a3b8', `<circle cx="32" cy="32" r="14" fill="#fff"/>`);
+  }
+}
+
+export function logoSvg() {
+  return `<svg class="brand-logo" viewBox="0 0 320 92" role="img" aria-label="The 80s vs Evil">
+    <defs>
+      <linearGradient id="g80" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#bef264"/>
+        <stop offset="100%" stop-color="#84cc16"/>
+      </linearGradient>
+      <linearGradient id="gevil" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#ff4d9e"/>
+        <stop offset="100%" stop-color="#e11d74"/>
+      </linearGradient>
+    </defs>
+    <g transform="rotate(-4 160 46)">
+      <rect x="10" y="10" width="300" height="72" rx="12" fill="#16141f"/>
+      <rect x="14" y="14" width="292" height="64" rx="9" fill="#1e1b2e" stroke="#2dd4bf" stroke-width="2.5"/>
+      <text x="26" y="34" font-family="Impact,'Arial Black',sans-serif" font-size="14" fill="#2dd4bf" letter-spacing="2">THE</text>
+      <text x="58" y="64" font-family="Impact,'Arial Black',sans-serif" font-size="50" fill="url(#g80)" stroke="#16141f" stroke-width="3">80s</text>
+      <rect x="138" y="32" width="38" height="24" rx="6" fill="#2dd4bf" stroke="#16141f" stroke-width="2.5"/>
+      <text x="157" y="49" text-anchor="middle" font-family="Impact,'Arial Black',sans-serif" font-size="16" fill="#16141f">VS</text>
+      <text x="184" y="64" font-family="Impact,'Arial Black',sans-serif" font-size="50" fill="url(#gevil)" stroke="#16141f" stroke-width="3">EVIL</text>
+    </g>
+  </svg>`;
+}

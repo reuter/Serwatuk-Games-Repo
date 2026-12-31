@@ -27,7 +27,7 @@ Commit titles: `Game Name: what changed`, e.g. `Farkle: combo list that lights u
 
 ## Where to edit
 
-Four games have **generated** `index.html` files. Edit the source, rebuild, and commit both together. Never hand-edit the generated file; the next build erases it.
+Five games have **generated** `index.html` files. Edit the source, rebuild, and commit both together. Never hand-edit the generated file; the next build erases it.
 
 | Game | Edit | Rebuild |
 | --- | --- | --- |
@@ -35,6 +35,7 @@ Four games have **generated** `index.html` files. Edit the source, rebuild, and 
 | `dice-throne/` | `dice-throne/src/` | `python3 dice-throne/src/build.py` |
 | `wild-solo/` | `wild-solo/source/src/` | `cd wild-solo/source && node build.js && cp dist/pwa/* ..` |
 | `bang/` | `bang/src/` | `node bang/build.mjs` |
+| `80s-vs-evil/` | `80s-vs-evil/src/` | `node 80s-vs-evil/build.mjs` |
 | `roll-for-it/` | `roll-for-it/index.html` | none |
 | `farkle/` | `farkle/index.html` | none |
 | landing page | root `index.html` | none |
@@ -47,8 +48,8 @@ Four games have **generated** `index.html` files. Edit the source, rebuild, and 
 
 All games share one web address, so careless names let one game break another.
 
-- **Caches:** each `sw.js` deletes only caches with its own prefix: `landing-`, `ace-`, `wild-solo-`, `rfi-`, `farkle-`, `dice-throne-`, `bang-`. New games get a new, unique prefix.
-- **Storage:** every `localStorage` key starts with the game's own prefix (`ace.`, `sw-`, `rfi-`, `farkle-`, `dt-`, `bang-`; `sg-` is the landing page). Never call `localStorage.clear()`. Wrap reads and writes in `try/catch`.
+- **Caches:** each `sw.js` deletes only caches with its own prefix: `landing-`, `ace-`, `wild-solo-`, `rfi-`, `farkle-`, `dice-throne-`, `bang-`, `80s-vs-evil-`. New games get a new, unique prefix.
+- **Storage:** every `localStorage` key starts with the game's own prefix (`ace.`, `sw-`, `rfi-`, `farkle-`, `dt-`, `bang-`, `80s-`; `sg-` is the landing page). Never call `localStorage.clear()`. Wrap reads and writes in `try/catch`.
 - **Saved data:** don't lose players' saves, settings or high scores. If the format changes, migrate the old data.
 - **Keep the redirect handling** in each `sw.js` (`clean`, the `redirected` checks). Without it, installed games fail to open.
 - **Cache version:** bump the number in `CACHE` when you change a service worker or its file list.
@@ -74,6 +75,7 @@ Don't reverse these unless Andy asks.
 - **Dice Throne:** gritty, dark-inked comic-book look, not cartoonish. Fanned hand instead of a scrolling row. Phase tracker pinned to the top. Dice changes show a preview with back and cancel.
 - **Wild Solo:** Easy, Medium, Hard and Unpredictable opponents. No score tracking between games. Its look is inspired by the original, not copied.
 - **Bang!:** offline solo against bots comes first; online multiplayer with turns taken any time comes later and needs Andy's go-ahead. The 3 extra characters stay an on/off option.
+- **The 80s vs Evil:** display title is "The 80s vs Evil". 80s VHS / retro comic-zine look with original SVG art (no copied PDF art). Modular content structure starting with The Weird Guy vs Wolfman. Mid-turn undo (resets on dice rolls), auto-saved active runs, local Top 10 scores, and in-game rules/glossary. Rulings: Wolfman can be defeated by either 8 damage or Silver Shavings; The Reporter may claim any unclaimed Story reward (+5 pts); The Popular Girl may spend a Song to absorb 1 damage or as Focus; Crossbow works on Good or Evil dice.
 - **Ace-catraz:** `?demo` and `?tour` stay working and unadvertised. Contact address is games@serwatuk.ca.
 
 ## Adding a game
@@ -97,6 +99,7 @@ Run the checks for the game you changed, then `sh build.sh`.
 | Dice Throne | `node dice-throne/src/selftest.js` (read the output: it exits normally even when it prints `ERR` or `runaway`) |
 | Wild Solo | `node wild-solo/source/test/engine.test.js`, then `editions.test.js` and `editions2.test.js` |
 | Bang! | `node bang/test/rules.test.mjs`, then `node bang/test/sim.mjs 500` |
+| The 80s vs Evil | `node --test 80s-vs-evil/test/rules.test.mjs`, then `node 80s-vs-evil/test/sim.mjs 500` |
 | Roll For It!, Farkle | No automated tests. Play a full game. |
 
 Then, in a browser at phone width, play the changed part, check light and dark, look for console errors, and reload offline.

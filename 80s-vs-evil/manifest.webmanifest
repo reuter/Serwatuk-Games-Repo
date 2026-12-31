@@ -1,0 +1,17 @@
+{
+  "name": "The 80s vs Evil",
+  "short_name": "80s vs Evil",
+  "description": "Solo 1980s roll-and-write adventure: explore locations, rescue allies, build traps, and defeat the Boss.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f1e7",
+  "theme_color": "#f6f1e7",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
