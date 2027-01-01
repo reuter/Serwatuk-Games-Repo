@@ -27,7 +27,7 @@ Commit titles: `Game Name: what changed`, e.g. `Farkle: combo list that lights u
 
 ## Where to edit
 
-Five games have **generated** `index.html` files. Edit the source, rebuild, and commit both together. Never hand-edit the generated file; the next build erases it.
+Six games have **generated** `index.html` files. Edit the source, rebuild, and commit both together. Never hand-edit the generated file; the next build erases it.
 
 | Game | Edit | Rebuild |
 | --- | --- | --- |
@@ -36,6 +36,7 @@ Five games have **generated** `index.html` files. Edit the source, rebuild, and 
 | `wild-solo/` | `wild-solo/source/src/` | `cd wild-solo/source && node build.js && cp dist/pwa/* ..` |
 | `bang/` | `bang/src/` | `node bang/build.mjs` |
 | `80s-vs-evil/` | `80s-vs-evil/src/` | `node 80s-vs-evil/build.mjs` |
+| `dungeon-pages/` | `dungeon-pages/src/` | `node dungeon-pages/build.mjs` |
 | `roll-for-it/` | `roll-for-it/index.html` | none |
 | `farkle/` | `farkle/index.html` | none |
 | landing page | root `index.html` | none |
@@ -48,8 +49,8 @@ Five games have **generated** `index.html` files. Edit the source, rebuild, and 
 
 All games share one web address, so careless names let one game break another.
 
-- **Caches:** each `sw.js` deletes only caches with its own prefix: `landing-`, `ace-`, `wild-solo-`, `rfi-`, `farkle-`, `dice-throne-`, `bang-`, `80s-vs-evil-`. New games get a new, unique prefix.
-- **Storage:** every `localStorage` key starts with the game's own prefix (`ace.`, `sw-`, `rfi-`, `farkle-`, `dt-`, `bang-`, `80s-`; `sg-` is the landing page). Never call `localStorage.clear()`. Wrap reads and writes in `try/catch`.
+- **Caches:** each `sw.js` deletes only caches with its own prefix: `landing-`, `ace-`, `wild-solo-`, `rfi-`, `farkle-`, `dice-throne-`, `bang-`, `80s-vs-evil-`, `dungeon-pages-`. New games get a new, unique prefix.
+- **Storage:** every `localStorage` key starts with the game's own prefix (`ace.`, `sw-`, `rfi-`, `farkle-`, `dt-`, `bang-`, `80s-`, `dp-`; `sg-` is the landing page). Never call `localStorage.clear()`. Wrap reads and writes in `try/catch`.
 - **Saved data:** don't lose players' saves, settings or high scores. If the format changes, migrate the old data.
 - **Keep the redirect handling** in each `sw.js` (`clean`, the `redirected` checks). Without it, installed games fail to open.
 - **Cache version:** bump the number in `CACHE` when you change a service worker or its file list.
@@ -76,6 +77,7 @@ Don't reverse these unless Andy asks.
 - **Wild Solo:** Easy, Medium, Hard and Unpredictable opponents. No score tracking between games. Its look is inspired by the original, not copied.
 - **Bang!:** offline solo against bots comes first; online multiplayer with turns taken any time comes later and needs Andy's go-ahead. The 3 extra characters stay an on/off option.
 - **The 80s vs Evil:** display title is "The 80s vs Evil". 80s VHS / retro comic-zine look with original SVG art (no copied PDF art). Modular content structure starting with The Weird Guy vs Wolfman. Mid-turn undo (resets on dice rolls), auto-saved active runs, local Top 10 scores, and in-game rules/glossary. Mobile layout: topbar (including Undo) and resource HUD stay sticky on scroll; rolled dice tray sits above the map; no horizontal scrolling anywhere on mobile (maps fit viewport width and Final Showdown stacks Card A over Card B on phones). Mix & Match: Heroes, Bosses, and Trap cards mix freely; each Location Set keeps its 3 starting locations, Allies, Final Showdown map, and Stories card bundled together. Rulings: Wolfman can be defeated by either 8 damage or Silver Shavings; The Reporter may claim any unclaimed Story reward (+5 pts); The Popular Girl may spend a Song to absorb 1 damage or as Focus; Crossbow works on Good or Evil dice.
+- **Dungeon Pages:** Illuminated Parchment & Ink look (warm parchment light mode, torchlit stone-dungeon dark mode) with original SVG art (no copied PDF art). Core Set ships all 6 Heroes and 6 Regions (30 dungeons) with full Hero × Region Mix & Match (36 combinations), modularly structured for future Year-Long and Overland sheets. Mid-turn undo (resets on dice rolls), auto-saved active runs, local Top 10 XP scores, and in-game rules/glossary. Adaptive phone & tablet layout: sticky topbar/HUD and dice tray above the map on phones (zero horizontal page scrolling, plus Full/West/East wing toggle for wide Boss dungeons); side-by-side open quest sheet (map + dice + monsters left, sticky Hero sheet right) on tablets and desktop.
 - **Ace-catraz:** `?demo` and `?tour` stay working and unadvertised. Contact address is games@serwatuk.ca.
 
 ## Adding a game
@@ -100,6 +102,7 @@ Run the checks for the game you changed, then `sh build.sh`.
 | Wild Solo | `node wild-solo/source/test/engine.test.js`, then `editions.test.js` and `editions2.test.js` |
 | Bang! | `node bang/test/rules.test.mjs`, then `node bang/test/sim.mjs 500` |
 | The 80s vs Evil | `node --test 80s-vs-evil/test/rules.test.mjs`, then `node 80s-vs-evil/test/sim.mjs 500` |
+| Dungeon Pages | `node --test dungeon-pages/test/rules.test.mjs`, then `node dungeon-pages/test/sim.mjs 500` |
 | Roll For It!, Farkle | No automated tests. Play a full game. |
 
 Then, in a browser at phone width, play the changed part, check light and dark, look for console errors, and reload offline.
