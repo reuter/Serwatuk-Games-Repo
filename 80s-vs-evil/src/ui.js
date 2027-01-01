@@ -128,7 +128,6 @@ let inspectingEndBoard = false;
 let scoreSavedThisRun = false;
 let modalTab = 'turn';
 let toastTimer = null;
-let lastBoardScrollLeft = 0;
 
 // --- Safe Storage Helpers ---
 function storageGet(key) {
@@ -1318,7 +1317,6 @@ function renderBoard() {
   const legalSet = new Set((placement ? placement.legalSpaces : []).map((p) => `${p.r},${p.c}`));
   const smolderingMode = state.pending[0] && state.pending[0].type === 'smoldering_cross_out';
   const seqInfo = !loc.isShowdown ? getSequentialPathInfo(loc) : { reached: new Set() };
-  const cellPx = loc.isShowdown ? 44 : loc.cols >= 5 ? 54 : 58;
   const renderedBoss = new Set();
 
   let bossTopLeft = null;
@@ -1329,98 +1327,146 @@ function renderBoard() {
     for (const b of loc.bossCells) renderedBoss.add(`${b.r},${b.c}`);
   }
 
-  let cellsHtml = '';
-  for (let r = 0; r < loc.rows; r++) {
-    for (let c = 0; c < loc.cols; c++) {
-      const key = `${r},${c}`;
-      const cell = loc.cells[r][c];
-      const seamCls = loc.cardSplitCol && c === loc.cardSplitCol - 1 ? 'seam-right' : '';
+  const split = loc.isShowdown ? loc.cardSplitCol || Math.floor(loc.cols / 2) : null;
 
-      if (renderedBoss.has(key)) {
-        if (key === bossTopLeft) {
-          const bName = state.boss.name.toUpperCase();
-          cellsHtml += `<div class="cell-boss-merged" style="grid-row:${r + 1} / span 2;grid-column:${c + 1} / span 2" title="${esc(state.boss.name)} (Boss): DEF ${getEffectiveBossDef(state)}, LIFE ${state.boss.life}">
-            ${iconSvg(state.boss.id)}
-            <span style="text-align:center;line-height:1">${esc(bName)}</span>
-          </div>`;
+  function renderCellRange(startCol, endCol, colOffset) {
+    let html = '';
+    for (let r = 0; r < loc.rows; r++) {
+      const seamRowConnected =
+        split !== null && Boolean(loc.cells[r][split - 1]) && Boolean(loc.cells[r][split]);
+      for (let c = startCol; c < endCol; c++) {
+        const key = `${r},${c}`;
+        const cell = loc.cells[r][c];
+        const localCol = c - colOffset + 1;
+        const isSeamRight = seamRowConnected && c === split - 1;
+        const isSeamLeft = seamRowConnected && c === split;
+        const seamCls = isSeamRight ? 'seam-edge-right' : isSeamLeft ? 'seam-edge-left' : '';
+        const seamAttr = isSeamRight || isSeamLeft ? ` data-seam-row="${r + 1}"` : '';
+
+        if (renderedBoss.has(key)) {
+          if (key === bossTopLeft) {
+            const bName = state.boss.name.toUpperCase();
+            html += `<div class="cell-boss-merged" style="grid-row:${r + 1} / span 2;grid-column:${localCol} / span 2" title="${esc(state.boss.name)} (Boss): DEF ${getEffectiveBossDef(state)}, LIFE ${state.boss.life}">
+              ${iconSvg(state.boss.id)}
+              <span style="text-align:center;line-height:1">${esc(bName)}</span>
+            </div>`;
+          }
+          continue;
         }
-        continue;
-      }
 
-      const gridPos = `grid-row:${r + 1};grid-column:${c + 1}`;
+        const gridPos = `grid-row:${r + 1};grid-column:${localCol}`;
 
-      if (!cell) {
-        cellsHtml += `<div class="cell cell-void ${seamCls}" style="${gridPos}"></div>`;
-        continue;
-      }
+        if (!cell) {
+          html += `<div class="cell cell-void" style="${gridPos}"></div>`;
+          continue;
+        }
 
-      if (cell.type === 'blocked') {
-        cellsHtml += `<div class="cell cell-blocked ${seamCls}" style="${gridPos}" title="${cell.crossedOut ? 'Crossed out (Smoldering Crash) — cannot be marked' : 'Blocked obstacle space — cannot be marked (Can Swing / BMX Kid can skip over it)'}" aria-label="${cell.crossedOut ? 'Crossed out space' : 'Blocked obstacle space'}">${cell.crossedOut ? '✕' : ''}</div>`;
-        continue;
-      }
+        if (cell.type === 'blocked') {
+          html += `<div class="cell cell-blocked ${seamCls}"${seamAttr} style="${gridPos}" title="${cell.crossedOut ? 'Crossed out (Smoldering Crash) — cannot be marked' : 'Blocked obstacle space — cannot be marked (Can Swing / BMX Kid can skip over it)'}" aria-label="${cell.crossedOut ? 'Crossed out space' : 'Blocked obstacle space'}">${cell.crossedOut ? '✕' : ''}</div>`;
+          continue;
+        }
 
-      if (cell.type === 'door') {
-        cellsHtml += `<div class="cell cell-door ${seamCls}" style="${gridPos}" title="Door: begin marking orthogonally adjacent to here">
-          ${iconSvg('door')}
-          <span>DOOR</span>
-        </div>`;
-        continue;
-      }
+        if (cell.type === 'door') {
+          html += `<div class="cell cell-door ${seamCls}"${seamAttr} style="${gridPos}" title="Door: begin marking orthogonally adjacent to here">
+            ${iconSvg('door')}
+            <span>DOOR</span>
+          </div>`;
+          continue;
+        }
 
-      if (cell.type === 'ally') {
-        const ally = ALLIES[cell.allyId];
-        cellsHtml += `<div class="cell cell-ally ${loc.allyRescued ? 'rescued' : ''} ${seamCls}" style="${gridPos}" title="Ally: ${esc(ally.name)} — connect sequential path from Door to rescue">
-          ${portraitSvg(ally.id, 'portrait-sm')}
-          ${loc.allyRescued ? '<span class="ally-tag">SAVED</span>' : ''}
-        </div>`;
-        continue;
-      }
+        if (cell.type === 'ally') {
+          const ally = ALLIES[cell.allyId];
+          html += `<div class="cell cell-ally ${loc.allyRescued ? 'rescued' : ''} ${seamCls}"${seamAttr} style="${gridPos}" title="Ally: ${esc(ally.name)} — connect sequential path from Door to rescue">
+            ${portraitSvg(ally.id, 'portrait-sm')}
+            ${loc.allyRescued ? '<span class="ally-tag">SAVED</span>' : ''}
+          </div>`;
+          continue;
+        }
 
-      if (cell.type === 'upgrade') {
-        const lbl = cell.resource.charAt(0).toUpperCase() + cell.resource.slice(1);
-        cellsHtml += `<div class="cell cell-icon res-${cell.resource} ${cell.collected ? 'collected' : ''} ${seamCls}" style="${gridPos}" title="${lbl} Upgrade: mark 2 matching adjacent numbers to collect">
-          ${iconSvg(cell.resource, 'ico-lg')}
-        </div>`;
-        continue;
-      }
+        if (cell.type === 'upgrade') {
+          const lbl = cell.resource.charAt(0).toUpperCase() + cell.resource.slice(1);
+          html += `<div class="cell cell-icon res-${cell.resource} ${cell.collected ? 'collected' : ''} ${seamCls}"${seamAttr} style="${gridPos}" title="${lbl} Upgrade: mark 2 matching adjacent numbers to collect">
+            ${iconSvg(cell.resource, 'ico-lg')}
+          </div>`;
+          continue;
+        }
 
-      if (cell.type === 'plot') {
-        cellsHtml += `<div class="cell cell-icon res-plot ${cell.collected ? 'collected' : ''} ${seamCls}" style="${gridPos}" title="Plot Icon: mark 2 matching adjacent numbers to collect">
-          ${iconSvg('plot', 'ico-lg')}
-        </div>`;
-        continue;
-      }
+        if (cell.type === 'plot') {
+          html += `<div class="cell cell-icon res-plot ${cell.collected ? 'collected' : ''} ${seamCls}"${seamAttr} style="${gridPos}" title="Plot Icon: mark 2 matching adjacent numbers to collect">
+            ${iconSvg('plot', 'ico-lg')}
+          </div>`;
+          continue;
+        }
 
-      if (cell.type === 'enemy') {
-        const e = loc.enemies[cell.enemyIdx];
-        const eDef = ENEMIES[e.typeId];
-        const effDef = getEffectiveEnemyDef(state, e.typeId);
-        const pips = Array.from(
-          { length: e.life },
-          (_, i) => `<span class="enemy-pip ${i < e.damage ? 'dmg' : ''}"></span>`
-        ).join('');
-        cellsHtml += `<div class="cell cell-enemy ${e.defeated ? 'defeated' : ''} ${seamCls}" style="${gridPos}" title="${esc(eDef.name)} — TRG ${eDef.trg}+, DMG ${eDef.dmgLabel || eDef.dmg}, DEF ${effDef}, LIFE ${e.damage}/${e.life}">
-          ${iconSvg(e.typeId, 'ico-lg')}
-          <div class="enemy-hp" aria-label="${e.damage} of ${e.life} damage">${pips}</div>
-        </div>`;
-        continue;
-      }
+        if (cell.type === 'enemy') {
+          const e = loc.enemies[cell.enemyIdx];
+          const eDef = ENEMIES[e.typeId];
+          const effDef = getEffectiveEnemyDef(state, e.typeId);
+          const pips = Array.from(
+            { length: e.life },
+            (_, i) => `<span class="enemy-pip ${i < e.damage ? 'dmg' : ''}"></span>`
+          ).join('');
+          html += `<div class="cell cell-enemy ${e.defeated ? 'defeated' : ''} ${seamCls}"${seamAttr} style="${gridPos}" title="${esc(eDef.name)} — TRG ${eDef.trg}+, DMG ${eDef.dmgLabel || eDef.dmg}, DEF ${effDef}, LIFE ${e.damage}/${e.life}">
+            ${iconSvg(e.typeId, 'ico-lg')}
+            <div class="enemy-hp" aria-label="${e.damage} of ${e.life} damage">${pips}</div>
+          </div>`;
+          continue;
+        }
 
-      if (cell.value !== null) {
-        const inSeq = seqInfo.reached.has(key);
-        cellsHtml += `<div class="cell cell-marked by-${cell.markedBy || 'good'} ${inSeq ? 'seq-chain' : ''} ${seamCls}" style="${gridPos}" aria-label="Row ${r + 1} Col ${c + 1}: marked ${cell.value}${inSeq ? ', on sequential path from Door' : ''}">
-          ${cell.value}
-        </div>`;
-      } else if (smolderingMode) {
-        cellsHtml += `<button class="cell cell-crossout ${seamCls}" style="${gridPos}" data-act="cross-out-cell" data-r="${r}" data-c="${c}" aria-label="Cross out row ${r + 1} column ${c + 1}">✕</button>`;
-      } else if (legalSet.has(key)) {
-        cellsHtml += `<button class="cell cell-legal ${seamCls}" style="${gridPos}" data-act="mark-cell" data-r="${r}" data-c="${c}" aria-label="Mark ${placement.effValue} at row ${r + 1} column ${c + 1}">
-          <span class="ghost-num">${placement.effValue}</span>
-        </button>`;
-      } else {
-        cellsHtml += `<div class="cell cell-empty ${seamCls}" style="${gridPos}"></div>`;
+        if (cell.value !== null) {
+          const inSeq = seqInfo.reached.has(key);
+          html += `<div class="cell cell-marked by-${cell.markedBy || 'good'} ${inSeq ? 'seq-chain' : ''} ${seamCls}"${seamAttr} style="${gridPos}" aria-label="Row ${r + 1} Col ${c + 1}: marked ${cell.value}${inSeq ? ', on sequential path from Door' : ''}">
+            ${cell.value}
+          </div>`;
+        } else if (smolderingMode) {
+          html += `<button class="cell cell-crossout ${seamCls}"${seamAttr} style="${gridPos}" data-act="cross-out-cell" data-r="${r}" data-c="${c}" aria-label="Cross out row ${r + 1} column ${c + 1}">✕</button>`;
+        } else if (legalSet.has(key)) {
+          html += `<button class="cell cell-legal ${seamCls}"${seamAttr} style="${gridPos}" data-act="mark-cell" data-r="${r}" data-c="${c}" aria-label="Mark ${placement.effValue} at row ${r + 1} column ${c + 1}">
+            <span class="ghost-num">${placement.effValue}</span>
+          </button>`;
+        } else {
+          html += `<div class="cell cell-empty ${seamCls}"${seamAttr} style="${gridPos}"></div>`;
+        }
       }
     }
+    return html;
+  }
+
+  let boardBodyHtml = '';
+  if (loc.isShowdown) {
+    const cardACols = split;
+    const cardBCols = loc.cols - split;
+    boardBodyHtml = `<div class="showdown-pair">
+      <div class="showdown-card" aria-label="Card A: Entrance">
+        <div class="showdown-card-head">
+          <span>Card A · Entrance</span>
+          <span class="showdown-seam-note">Seam edge → Card B</span>
+        </div>
+        <div class="grid-fit">
+          <div class="grid grid-showdown" style="--cols:${cardACols}">
+            ${renderCellRange(0, split, 0)}
+          </div>
+        </div>
+      </div>
+      <div class="showdown-card" aria-label="Card B: ${esc(state.boss.name)}">
+        <div class="showdown-card-head">
+          <span>Card B · ${esc(state.boss.name)}</span>
+          <span class="showdown-seam-note">← Seam edge from Card A</span>
+        </div>
+        <div class="grid-fit">
+          <div class="grid grid-showdown" style="--cols:${cardBCols}">
+            ${renderCellRange(split, loc.cols, split)}
+          </div>
+        </div>
+      </div>
+    </div>`;
+  } else {
+    const cellMax = loc.cols >= 5 ? 54 : 58;
+    boardBodyHtml = `<div class="grid-fit">
+      <div class="grid" style="--cols:${loc.cols};--cell-max:${cellMax}px">
+        ${renderCellRange(0, loc.cols, 0)}
+      </div>
+    </div>`;
   }
 
   return `<section class="board-wrap" aria-label="${esc(loc.name)} map grid">
@@ -1431,23 +1477,11 @@ function renderBoard() {
       </div>
       <span style="font-size:12px;color:var(--mute)">${
         loc.isShowdown
-          ? 'Cards A + B joined — swipe or tap tabs on phone'
+          ? 'Cards A + B joined at numbered seam'
           : `Ally: ${esc(ALLIES[loc.allyId].name)}`
       }</span>
     </div>
-    ${
-      loc.isShowdown
-        ? `<div class="showdown-nav">
-            <button class="btn btn-ghost btn-sm" data-act="scroll-board" data-side="left">◀ Card A: Entrance</button>
-            <button class="btn btn-ghost btn-sm" data-act="scroll-board" data-side="right">Card B: ${esc(state.boss.name)} ▶</button>
-          </div>`
-        : ''
-    }
-    <div class="grid-scroll" id="boardScroll">
-      <div class="grid" style="--cell:${cellPx}px;grid-template-columns:repeat(${loc.cols}, ${cellPx}px);grid-template-rows:repeat(${loc.rows}, ${cellPx}px)">
-        ${cellsHtml}
-      </div>
-    </div>
+    ${boardBodyHtml}
     <div class="board-legend">
       ${
         !loc.isShowdown
@@ -2031,8 +2065,6 @@ function renderGameOverPanel() {
 // --- Main Render ---
 function render() {
   const root = document.getElementById('root');
-  const prevScroll = document.getElementById('boardScroll');
-  if (prevScroll) lastBoardScrollLeft = prevScroll.scrollLeft;
 
   if (screen === 'title' || !state) {
     root.innerHTML = `<div class="app">${renderTitleScreen()}</div>`;
@@ -2041,29 +2073,29 @@ function render() {
 
   let mainHtml = '';
   if (state.phase === 'roll_story') {
-    mainHtml = `${renderHud()}${renderStoryRollScreen()}${renderTabsSection()}`;
+    mainHtml = `${renderStoryRollScreen()}${renderTabsSection()}`;
   } else if (state.phase === 'choose_location') {
-    mainHtml = `${renderHud()}${renderChooseLocationScreen()}${renderTabsSection()}`;
+    mainHtml = `${renderChooseLocationScreen()}${renderTabsSection()}`;
   } else if (state.phase === 'game_over') {
-    mainHtml = `${renderHud()}${renderGameOverPanel()}${inspectingEndBoard ? renderBoard() : ''}${renderTabsSection()}`;
+    mainHtml = `${renderGameOverPanel()}${inspectingEndBoard ? renderBoard() : ''}${renderTabsSection()}`;
   } else {
     const loc = getCurrentLocation(state);
     mainHtml = `
-      ${renderHud()}
       ${loc && loc.isShowdown ? renderBossStrip() : ''}
       ${renderPromptBar()}
-      ${renderBoard()}
       ${renderDiceTray()}
+      ${renderBoard()}
       ${renderTabsSection()}
     `;
   }
 
-  root.innerHTML = `<div class="app">${renderTopBar(true)}${mainHtml}</div>`;
-
-  const nextScroll = document.getElementById('boardScroll');
-  if (nextScroll && lastBoardScrollLeft > 0) {
-    nextScroll.scrollLeft = lastBoardScrollLeft;
-  }
+  root.innerHTML = `<div class="app">
+    <div class="sticky-chrome">
+      ${renderTopBar(true)}
+      ${renderHud()}
+    </div>
+    ${mainHtml}
+  </div>`;
 
   const form = document.getElementById('scoreForm');
   if (form) {
@@ -2094,7 +2126,7 @@ function openModal(title, bodyHtml) {
 
 function openRulesModal(tab = modalTab) {
   modalTab = tab;
-  const nav = `<div class="tabs-nav" style="margin-bottom:12px">
+  const nav = `<div class="tabs-nav tabs-4" style="margin-bottom:12px">
     <button class="tab-btn ${tab === 'turn' ? 'active' : ''}" data-act="rules-tab" data-rtab="turn">Turn Order</button>
     <button class="tab-btn ${tab === 'board' ? 'active' : ''}" data-act="rules-tab" data-rtab="board">Board &amp; Combat</button>
     <button class="tab-btn ${tab === 'scoring' ? 'active' : ''}" data-act="rules-tab" data-rtab="scoring">Scoring</button>
@@ -2205,7 +2237,6 @@ function startGameWithOptions(opts) {
   activeTab = 'traps';
   inspectingEndBoard = false;
   scoreSavedThisRun = false;
-  lastBoardScrollLeft = 0;
   clearTransientUi();
   persistState();
   render();
@@ -2322,15 +2353,6 @@ function handleAction(btn) {
     render();
     return;
   }
-  if (act === 'scroll-board') {
-    const sc = document.getElementById('boardScroll');
-    if (sc) {
-      const target = btn.dataset.side === 'right' ? sc.scrollWidth : 0;
-      sc.scrollTo({ left: target, behavior: 'smooth' });
-      lastBoardScrollLeft = target;
-    }
-    return;
-  }
 
   if (!state) return;
 
@@ -2350,7 +2372,6 @@ function handleAction(btn) {
     if (!r.ok) showToast(r.error);
     else {
       clearTransientUi();
-      lastBoardScrollLeft = 0;
       persistState();
       render();
     }
@@ -3054,7 +3075,6 @@ function handleAction(btn) {
     if (!r.ok) showToast(r.error);
     else {
       clearTransientUi();
-      if (state.currentLocationId === state.showdownId) lastBoardScrollLeft = 0;
       persistState();
       render();
     }
@@ -3066,7 +3086,6 @@ function handleAction(btn) {
     if (!r.ok) showToast(r.error);
     else {
       clearTransientUi();
-      if (state.currentLocationId === state.showdownId) lastBoardScrollLeft = 0;
       persistState();
       render();
     }
@@ -3078,7 +3097,6 @@ function handleAction(btn) {
     if (!r.ok) showToast(r.error);
     else {
       clearTransientUi();
-      if (state.currentLocationId === state.showdownId) lastBoardScrollLeft = 0;
       persistState();
       render();
     }
