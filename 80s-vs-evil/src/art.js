@@ -180,6 +180,55 @@ export function iconSvg(name, cls = 'ico') {
          <circle cx="16" cy="13.5" r="2.5" fill="currentColor"/>
          <path d="M7 5l2-2 1 3M17 5l-2-2-1 3M12 2.5v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
       );
+    case 'spiderbot':
+      return s(
+        `<circle cx="12" cy="11" r="4.5" fill="currentColor"/>
+         <circle cx="10.4" cy="10.4" r="1.1" fill="#fff"/>
+         <circle cx="13.6" cy="10.4" r="1.1" fill="#fff"/>
+         <path d="M8 9L3.5 6.5M16 9l4.5-2.5M7.5 12L3 13M16.5 12l4.5 1M8.5 14.5L5 19.5M15.5 14.5L19 19.5M10.5 15.2L9 20.5M13.5 15.2L15 20.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`
+      );
+    case 'robot_hunter':
+      return s(
+        `<path d="M6 7l3-3h6l3 3v8l-3 4H9l-3-4V7z" fill="currentColor"/>
+         <rect x="7.5" y="9" width="9" height="3" rx="1.2" fill="#fff"/>
+         <path d="M9.5 15h5M5 10H3M21 10h-2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`
+      );
+    case 'mecha_doom':
+      return s(
+        `<path d="M2 12C5.2 6.5 9.2 4.5 12 4.5s6.8 2 10 7.5c-3.2 5.5-7.2 7.5-10 7.5S5.2 17.5 2 12z" fill="currentColor"/>
+         <polygon points="12,7.2 16.5,12 12,16.8 7.5,12" fill="#fff"/>
+         <circle cx="12" cy="12" r="2.2" fill="currentColor"/>`
+      );
+    case 'jingle_bells':
+      return s(
+        `<path d="M12 4a6 6 0 0 1 6 6v4.5l2 2.5H4l2-2.5V10a6 6 0 0 1 6-6z" fill="currentColor"/>
+         <circle cx="12" cy="19.5" r="2" fill="currentColor"/>
+         <path d="M9.5 3.5c1-1 4-1 5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`
+      );
+    case 'marbles':
+      return s(
+        `<circle cx="8.5" cy="14.5" r="4.5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+         <path d="M6.5 13c1.5-1.5 3-1 4 1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+         <circle cx="16" cy="9.5" r="4.2" fill="currentColor"/>
+         <path d="M14.2 8.2c1-.8 2.2-.6 3 .6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>`
+      );
+    case 'zap_pool':
+      return s(
+        `<ellipse cx="12" cy="17.5" rx="9" ry="3.5" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="1.9"/>
+         <path d="M12.5 3L7.5 11.5h4.2L10.5 17.5l6.5-8.5h-4.2L12.5 3z" fill="currentColor"/>`
+      );
+    case 'power_ballads':
+      return s(
+        `<rect x="3" y="9" width="18" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/>
+         <circle cx="8" cy="14.5" r="2.4" fill="currentColor"/>
+         <circle cx="16" cy="14.5" r="2.4" fill="currentColor"/>
+         <path d="M12 7.5c-1.8-2-4.5-1-4.5 1 0 1.4 1.5 2.4 4.5 4.2 3-1.8 4.5-2.8 4.5-4.2 0-2-2.7-3-4.5-1z" fill="currentColor"/>`
+      );
+    case 'flare':
+      return s(
+        `<path d="M5 19l9-9 2.5 2.5-9 9H5v-2.5z" fill="currentColor"/>
+         <path d="M15 3v4M21 9h-4M19.5 4.5l-2.8 2.8M11 4.5l1.8 2.2M19.5 13l-2.2-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+      );
     case 'undo':
       return s(
         `<path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -392,6 +441,95 @@ export function portraitSvg(id, cls = 'portrait') {
          <circle cx="36.5" cy="29" r="2" fill="#dc2626"/>
          <path d="M25 36.5h14" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>
          <path d="M27.5 36.5l1.3 3.5 1.3-3.5M33.9 36.5l1.3 3.5 1.3-3.5" fill="#fff" stroke="#16141f" stroke-width="1"/>`
+      );
+    case 'lil_sister':
+      return wrap(
+        '#ec4899',
+        `<circle cx="15" cy="22" r="8" fill="#ea580c" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="49" cy="22" r="8" fill="#ea580c" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="20" cy="20" r="3" fill="#2dd4bf" stroke="#16141f" stroke-width="1.5"/>
+         <circle cx="44" cy="20" r="3" fill="#2dd4bf" stroke="#16141f" stroke-width="1.5"/>
+         <path d="M12 64c2-11 9-16 20-16s18 5 20 16z" fill="#2dd4bf" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M22 48h20v16H22z" fill="#fde047" stroke="#16141f" stroke-width="2"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#fde2c8" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M20 26c2-9 7-13 12-13s10 4 12 13c-4-3-8-4-12-4s-8 1-12 4z" fill="#ea580c" stroke="#16141f" stroke-width="2.1"/>
+         <circle cx="27.5" cy="30" r="1.8" fill="#16141f"/>
+         <circle cx="36.5" cy="30" r="1.8" fill="#16141f"/>
+         <path d="M26.5 36.5c2.5 3 8.5 3 11 0" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'bmx_kid':
+      return wrap(
+        '#06b6d4',
+        `<path d="M11 64c2-12 9-17 21-17s19 5 21 17z" fill="#7c3aed" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M18 52h28l-2 5H20z" fill="#a3e635" stroke="#16141f" stroke-width="1.8"/>
+         <path d="M18 28c-1-12 6-19 14-19s15 7 14 19l4 6-6-2H20l-6 2z" fill="#18181b" stroke="#16141f" stroke-width="2.2" stroke-linejoin="round"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#fbd7b5" stroke="#16141f" stroke-width="2.3"/>
+         <rect x="20" y="18" width="24" height="4.5" rx="2" fill="#e11d74" stroke="#16141f" stroke-width="1.8"/>
+         <circle cx="27.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <path d="M27.5 37c2.8 2 6.8 1.5 9.5-.5" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'clerk':
+      return wrap(
+        '#14b8a6',
+        `<path d="M10 64c2-12 9-17 22-17s20 5 22 17z" fill="#1e293b" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M26 47h12v17H26z" fill="#f8fafc" stroke="#16141f" stroke-width="2"/>
+         <rect x="39" y="52" width="11" height="6" rx="1.5" fill="#facc15" stroke="#16141f" stroke-width="1.6"/>
+         <path d="M17 34c-2-14 5-23 15-23s17 9 15 23l3 8H14z" fill="#18181b" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#f3c6a5" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M21 25c4-4 10-5 17-3 3 1 5 2 6 4-5-2-10-2-16-1-3 .5-5 1-7 0z" fill="#18181b" stroke="#16141f" stroke-width="1.8"/>
+         <circle cx="27.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <path d="M27.5 37h9" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'grandma':
+      return wrap(
+        '#a855f7',
+        `<path d="M10 64c2-12 9-17 22-17s20 5 22 17z" fill="#6366f1" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M26 48l6 12 6-12z" fill="#f472b6" stroke="#16141f" stroke-width="1.8"/>
+         <circle cx="32" cy="14" r="7" fill="#cbd5e1" stroke="#16141f" stroke-width="2.1"/>
+         <path d="M18 30c0-11 6-17 14-17s14 6 14 17c-4-4-9-6-14-6s-10 2-14 6z" fill="#e2e8f0" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="32" rx="11.5" ry="12" fill="#fde2c8" stroke="#16141f" stroke-width="2.3"/>
+         <circle cx="27" cy="31" r="4.2" fill="#fff" opacity=".7" stroke="#e11d74" stroke-width="2"/>
+         <circle cx="37" cy="31" r="4.2" fill="#fff" opacity=".7" stroke="#e11d74" stroke-width="2"/>
+         <path d="M31.2 31h1.6" stroke="#e11d74" stroke-width="2"/>
+         <circle cx="27" cy="31" r="1.4" fill="#16141f"/>
+         <circle cx="37" cy="31" r="1.4" fill="#16141f"/>
+         <path d="M28 38c2.2 2 5.8 2 8 0" fill="none" stroke="#16141f" stroke-width="2.1" stroke-linecap="round"/>`
+      );
+    case 'cheerleader':
+      return wrap(
+        '#f59e0b',
+        `<path d="M11 64c2-12 9-17 21-17s19 5 21 17z" fill="#0f766e" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M24 47l8 10 8-10" fill="none" stroke="#facc15" stroke-width="3" stroke-linejoin="round"/>
+         <circle cx="11" cy="54" r="6" fill="#facc15" stroke="#16141f" stroke-width="2"/>
+         <circle cx="53" cy="54" r="6" fill="#facc15" stroke="#16141f" stroke-width="2"/>
+         <path d="M16 32c-2-13 5-21 16-21s18 8 16 21l2 6H14z" fill="#92400e" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="31" rx="11" ry="12" fill="#fde2c8" stroke="#16141f" stroke-width="2.3"/>
+         <circle cx="27.5" cy="30" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30" r="1.7" fill="#16141f"/>
+         <path d="M26.5 36.5c2.8 2.8 8.2 2.8 11 0" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'mallrat':
+      return wrap(
+        '#84cc16',
+        `<path d="M10 64c2-12 9-17 22-17s20 5 22 17z" fill="#16a34a" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M20 52h24M24 57h16" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+         <path d="M20 24c0-9 5-14 12-14s12 5 12 14l2-4-4-8-10-3-10 3-4 8z" fill="#18181b" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#8d5524" stroke="#16141f" stroke-width="2.3"/>
+         <circle cx="27.5" cy="30" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30" r="1.7" fill="#16141f"/>
+         <path d="M26.5 36.5c2.8 2.6 8.2 2.6 11 0" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`
+      );
+    case 'mecha_doom':
+      return wrap(
+        '#312e81',
+        `<path d="M10 64l4-18 18-6 18 6 4 18z" fill="#475569" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M22 48h20l-3 16H25z" fill="#6366f1" stroke="#16141f" stroke-width="2"/>
+         <path d="M15 24l6-14 6 8h10l6-8 6 14-3 16-14 6-14-6z" fill="#64748b" stroke="#16141f" stroke-width="2.4" stroke-linejoin="round"/>
+         <polygon points="21,27 43,27 39,34 25,34" fill="#16141f"/>
+         <polygon points="24,29 40,29 37,32 27,32" fill="#a3e635"/>
+         <path d="M25 39h14" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
       );
     default:
       return wrap('#94a3b8', `<circle cx="32" cy="32" r="14" fill="#fff"/>`);
