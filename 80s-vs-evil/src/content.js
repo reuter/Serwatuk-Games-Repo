@@ -33,6 +33,26 @@ export const ENEMIES = {
     rewardChoice: [1, 2],
     desc: 'Triggers on Evil 4+. Deals 1 damage. Defeat with one 3+ adjacent mark for a free 1 or 2.',
   },
+  bully: {
+    id: 'bully',
+    name: 'Bully',
+    trg: 5,
+    dmg: 1,
+    def: 3,
+    life: 2,
+    rewardChoice: [1, 2],
+    desc: 'Triggers on Evil 5+. Deals 1 damage. Defeat with two 3+ adjacent marks for a free 1 or 2.',
+  },
+  ghoul: {
+    id: 'ghoul',
+    name: 'Ghoul',
+    trg: 5,
+    dmg: 1,
+    def: 5,
+    life: 2,
+    rewardChoice: [3, 4],
+    desc: 'Triggers on Evil 5+. Deals 1 damage. Defeat with two 5+ adjacent marks for a free 3 or 4.',
+  },
 };
 
 export const ALLIES = {
@@ -71,6 +91,27 @@ export const ALLIES = {
     abilityName: 'Double Take',
     abilityText: 'Once per turn you may discard an unused Good Die and use an Evil Die twice instead.',
   },
+  brain: {
+    id: 'brain',
+    name: 'The Brain',
+    quote: '"I built a device to detect paranormal activity. It hasn\'t stopped beeping since Tuesday."',
+    abilityName: 'Double Focus',
+    abilityText: 'When you use Focus, you do so twice per ★.',
+  },
+  cop: {
+    id: 'cop',
+    name: 'The Cop',
+    quote: '"Trust me. I\'ve seen a few things in this job that are... sort of... hard to explain."',
+    abilityName: 'Backup Shot',
+    abilityText: 'Add +1 to a die you mark next to an enemy (once per turn, max 6).',
+  },
+  weird_guy_ally: {
+    id: 'weird_guy_ally',
+    name: 'Weird Guy',
+    quote: '"It\'s Elvis my man. I\'m TELLING you! Ever since the aliens brought him back from Jupiter, he\'s been in charge of the invasion!"',
+    abilityName: 'Trap Tinkering',
+    abilityText: 'When you complete a Trap, gain a free 2 and 3 to mark immediately.',
+  },
 };
 
 export const HEROES = {
@@ -95,6 +136,20 @@ export const HEROES = {
     abilityId: 'turn_it_up',
     abilityName: 'Turn It Up',
     abilityText: 'When you use a Song, you may roll two used dice instead of one.',
+    tracks: {
+      health: [6, 2, 2, 2, 2],
+      stamina: [2, 2, 2, 2, 2, 2],
+      focus: [2, 2, 2, 2, 2, 2],
+      song: [1, 1, 1, 1, 1],
+    },
+  },
+  rebel: {
+    id: 'rebel',
+    name: 'The Rebel',
+    tagline: 'So are you going to just stand there?',
+    abilityId: 'rule_breaker',
+    abilityName: 'Rule Breaker',
+    abilityText: 'You may change a 1 to 6 or 6 to 1 when you spend Focus.',
     tracks: {
       health: [6, 2, 2, 2, 2],
       stamina: [2, 2, 2, 2, 2, 2],
@@ -161,6 +216,34 @@ export const TRAPS = {
     uses: 1,
     text: 'Increase all unused Good Dice by 2 (max 6).',
   },
+  can_swing: {
+    id: 'can_swing',
+    name: 'Can Swing',
+    cost: [1, 1, 2],
+    uses: 3,
+    text: 'Skip a space when marking a space next to an enemy.',
+  },
+  strobe_lights: {
+    id: 'strobe_lights',
+    name: 'Strobe Lights',
+    cost: [2, 2, 3, 3],
+    uses: 2,
+    text: 'One Evil Die does not cause triggers this turn.',
+  },
+  trip_wire: {
+    id: 'trip_wire',
+    name: 'Trip Wire',
+    cost: [3, 3, 4],
+    uses: 1,
+    text: 'Mark this Trap instead of crossing out a Time icon.',
+  },
+  new_wave: {
+    id: 'new_wave',
+    name: 'New Wave',
+    cost: [4, 4, 5, 6],
+    uses: 2,
+    text: 'Mark a 3 as normal, then mark a 3 in every empty space in that column.',
+  },
 };
 
 export const TRAP_SETS = {
@@ -175,6 +258,12 @@ export const TRAP_SETS = {
     name: 'Rocker Traps',
     desc: 'Silver Bullet · Oil Slick · Steel Cage · Pump Up The Jam',
     trapIds: ['silver_bullet', 'oil_slick', 'steel_cage', 'pump_up_the_jam'],
+  },
+  rebel_traps: {
+    id: 'rebel_traps',
+    name: 'Rebel Traps',
+    desc: 'Can Swing · Strobe Lights · Trip Wire · New Wave',
+    trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
   },
 };
 
@@ -235,6 +324,28 @@ export const STORIES = {
     rewardType: 'free_dice',
     rewardDice: [2, 4],
   },
+  ask_crush_out: {
+    id: 'ask_crush_out',
+    name: 'Ask Crush Out',
+    rolls: [1, 2],
+    penaltyText: 'Reduce one Good Die by 2 each turn.',
+    clearText: 'Rescue an Ally.',
+    rewardName: 'First kiss',
+    rewardText: 'Gain 2 Stamina.',
+    rewardType: 'gain_stamina',
+    rewardCount: 2,
+  },
+  home_before_dark: {
+    id: 'home_before_dark',
+    name: 'Home Before Dark',
+    rolls: [5, 6],
+    penaltyText: 'Cross out 1 Time in the Final Showdown.',
+    clearText: 'Finish a Location with 1+ Time icons remaining.',
+    rewardName: 'Foolproof Bed Dummy',
+    rewardText: 'Gain 3 bonus Time icons (spend instead of Time, or +3 pts each unused).',
+    rewardType: 'gain_time',
+    rewardCount: 3,
+  },
 };
 
 export const STORY_SETS = {
@@ -249,6 +360,12 @@ export const STORY_SETS = {
     name: 'Rocker Stories',
     desc: "You're Grounded! · Imagining Things · Homework First!",
     storyIds: ['grounded', 'imagining_things', 'homework_first'],
+  },
+  rebel_stories: {
+    id: 'rebel_stories',
+    name: 'Rebel Stories',
+    desc: 'Ask Crush Out · Once Bitten · Home Before Dark',
+    storyIds: ['ask_crush_out', 'once_bitten', 'home_before_dark'],
   },
 };
 
@@ -297,10 +414,28 @@ export const BOSSES = {
       },
     ],
   },
+  dracula: {
+    id: 'dracula',
+    name: 'Dracula',
+    tagline: 'Principal Dulcara is actually...',
+    showdownId: 'gymnasium',
+    trg: 5,
+    dmg: 2,
+    def: 6,
+    life: 7,
+    dominate: true,
+    abilities: [
+      {
+        name: 'Dominate',
+        text: "Discard an unused Good Die when you mark a space in this enemy's column, otherwise take 1 damage. Ignore this effect if you've collected all three Plot Icons.",
+      },
+    ],
+  },
 };
 
 // Grid legend:
-// ' ' = wall / outside grid
+// ' ' = outside grid
+// '#' = blocked obstacle space (cannot be marked)
 // '.' = empty markable space
 // 'D' = Door
 // 'A' = Ally portrait
@@ -416,6 +551,57 @@ export const LOCATIONS = {
       ' ..A ',
     ],
   },
+  the_brooks: {
+    id: 'the_brooks',
+    name: 'The Brooks',
+    packLabel: 'Rebel',
+    subtitle: 'Neighborhood creek & hangout',
+    time: 3,
+    allyId: 'weird_guy_ally',
+    enemies: ['bully'],
+    grid: [
+      ' D. ',
+      '....',
+      '.1.H',
+      'F...',
+      '..1.',
+      'M..A',
+    ],
+  },
+  pharmacy: {
+    id: 'pharmacy',
+    name: 'Pharmacy',
+    packLabel: 'Rebel',
+    subtitle: 'Corner drugstore & soda fountain',
+    time: 3,
+    allyId: 'cop',
+    enemies: ['bully'],
+    grid: [
+      '.D.. ',
+      'H... ',
+      ' 1.. ',
+      ' ..S ',
+      'M...1',
+      '..A..',
+    ],
+  },
+  q_mart: {
+    id: 'q_mart',
+    name: 'Q-Mart',
+    packLabel: 'Rebel',
+    subtitle: 'Discount department store',
+    time: 3,
+    allyId: 'brain',
+    enemies: ['ghoul'],
+    grid: [
+      '.D   ',
+      'F..  ',
+      '..S  ',
+      '1...H',
+      '..1..',
+      'F.S.A',
+    ],
+  },
 };
 
 export const SHOWDOWNS = {
@@ -449,6 +635,21 @@ export const SHOWDOWNS = {
       'D.  S......F....',
     ],
   },
+  gymnasium: {
+    id: 'gymnasium',
+    name: 'Gymnasium',
+    subtitle: 'The mascot is a hellhound. Probably should have been our first clue that not everything was ok in Hellenburg High.',
+    time: 7,
+    cardSplitCol: 7,
+    enemies: ['ghoul'],
+    grid: [
+      'S.P.........  ',
+      '..#..1..P.BB..',
+      'D..1...M..BB..',
+      '..#...........',
+      'F...P.1..H    ',
+    ],
+  },
 };
 
 export const ADVENTURES = {
@@ -477,5 +678,18 @@ export const ADVENTURES = {
     storyIds: ['grounded', 'imagining_things', 'homework_first'],
     bossId: 'alien_invader',
     showdownId: 'secret_lab_alien',
+  },
+  rebel_dracula: {
+    id: 'rebel_dracula',
+    name: 'The Rebel vs Dracula',
+    description: 'Scout The Brooks, Pharmacy, and Q-Mart, then face Principal Dulcara (Dracula) in the Hellenburg High Gymnasium.',
+    heroId: 'rebel',
+    locationIds: ['the_brooks', 'pharmacy', 'q_mart'],
+    trapSetId: 'rebel_traps',
+    trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
+    storySetId: 'rebel_stories',
+    storyIds: ['ask_crush_out', 'once_bitten', 'home_before_dark'],
+    bossId: 'dracula',
+    showdownId: 'gymnasium',
   },
 };
