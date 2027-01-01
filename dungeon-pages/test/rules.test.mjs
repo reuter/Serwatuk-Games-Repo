@@ -358,3 +358,40 @@ test('Hero abilities, Relics, Undo (resets on roll), and Thera Shade-protection 
   const openTargets = getValidTargets(s2, 'sickle', 6);
   assert.equal(openTargets.some((t) => t.r === 1 && t.c === 6), true, 'Allowed to mark adjacent to Thera after all Shades defeated');
 });
+
+test('Sacrifice hero abilities cannot target the sacrificed die itself', () => {
+  // Zafinn Beam of Energy: Good [3], Evil [2]
+  let z = createGame('zafinn', 'highmount');
+  z = enterDungeon(z, 'the_cave');
+  z = rollDice(z, seqRng([3, 2]));
+  assert.equal(useHeroAbility(z, { sacrificeDieId: 'g0', targetDieId: 'g0' }), z, 'Cannot double the sacrificed die');
+  const zOk = useHeroAbility(z, { sacrificeDieId: 'g0', targetDieId: 'e0' });
+  assert.equal(zOk.dice.find((d) => d.id === 'g0').status, 'sacrificed');
+  assert.equal(zOk.dice.find((d) => d.id === 'e0').val, 4);
+
+  // Sygrid Channeled Rage: Good [2], Evil [3]
+  let sy = createGame('sygrid', 'highmount');
+  sy = enterDungeon(sy, 'the_cave');
+  sy = rollDice(sy, seqRng([2, 3]));
+  assert.equal(useHeroAbility(sy, { sacrificeDieId: 'g0', targetDieId: 'g0', delta: 2 }), sy);
+  const syOk = useHeroAbility(sy, { sacrificeDieId: 'g0', targetDieId: 'e0', delta: 2 });
+  assert.equal(syOk.dice.find((d) => d.id === 'e0').val, 5);
+
+  // Amador Beacon of Light: Good [2], Evil [3]
+  let am = createGame('amador', 'highmount');
+  am = enterDungeon(am, 'the_cave');
+  am = rollDice(am, seqRng([2, 3]));
+  assert.equal(useHeroAbility(am, { sacrificeDieId: 'g0', targetDieId: 'g0' }), am);
+  const amOk = useHeroAbility(am, { sacrificeDieId: 'g0', targetDieId: 'e0' });
+  assert.equal(amOk.dice.find((d) => d.id === 'e0').val, 5);
+
+  // Gloria Blade and Claw: Good [2], Evil [3]
+  let gl = createGame('gloria', 'highmount');
+  gl = enterDungeon(gl, 'the_cave');
+  gl = rollDice(gl, seqRng([2, 3]));
+  assert.equal(useHeroAbility(gl, { sacrificeDieId: 'g0', upDieId: 'g0' }), gl);
+  assert.equal(useHeroAbility(gl, { sacrificeDieId: 'g0', downDieId: 'g0' }), gl);
+  const glOk = useHeroAbility(gl, { sacrificeDieId: 'g0', upDieId: 'e0' });
+  assert.equal(glOk.dice.find((d) => d.id === 'e0').val, 4);
+});
+
