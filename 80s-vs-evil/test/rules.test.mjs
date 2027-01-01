@@ -17,6 +17,14 @@ import {
   useMonsterKid,
   useOilSlick,
   useStrobeLights,
+  useMarbles,
+  useFlare,
+  useZapPool,
+  usePowerBallads,
+  useClerkAbility,
+  useGrandma,
+  useCheerleader,
+  useSmolderingCrossOut,
   useSteelCage,
   usePumpUpTheJam,
   acceptFeedback,
@@ -25,6 +33,13 @@ import {
   resolveAskCrushOut,
   resolveDominate,
   resolveArcadeKid,
+  resolveMallrat,
+  resolveJingleBells,
+  resolveTickTickBoom,
+  resolveTechUpgrade,
+  getEffectiveEnemyDef,
+  getEffectiveBossDef,
+  areTrapsBlocked,
   markDieInLocation,
   markDieOnTrap,
   discardDie,
@@ -770,5 +785,316 @@ test('Ask Crush Out & Home Before Dark stories (bonus Time spending & scoring)',
   // 2 (brooks) + 3 (pharmacy) + 3 (q_mart) + 7 (gymnasium) + 3 (bonusTime) = 18
   assert.equal(timeRow.count, 18);
 });
+
+test("The Lil' Sister setup (Drive-In), Never Believe Me, and BMX Kid jump", () => {
+  const s = createGame({ adventureId: 'lil_sister_wolfman', seed: 301 });
+  assert.equal(s.heroId, 'lil_sister');
+  assert.equal(s.bossId, 'wolfman');
+  assert.equal(s.showdownId, 'drive_in');
+  assert.equal(s.locations.drive_in.cols, 16);
+  assert.equal(s.locations.drive_in.rows, 5);
+  assert.equal(s.locations.skate_rink.enemies.length, 3);
+  assert.equal(s.locations.fitness_gym.enemies.length, 3);
+  assert.equal(s.locations.police_station.enemies.length, 2);
+
+  assert.equal(chooseLocation(s, 'skate_rink').ok, true);
+  // Bad Luck alone should NOT trigger You Guys Never Believe Me
+  s.phase = 'resolve_damage';
+  s.dice = [
+    { id: 0, kind: 'good', value: 2, used: false, discarded: false, fromSong: false },
+    { id: 1, kind: 'good', value: 3, used: false, discarded: false, fromSong: false },
+    { id: 2, kind: 'good', value: 4, used: false, discarded: false, fromSong: false },
+    { id: 3, kind: 'evil', value: 2, used: false, discarded: false, fromSong: false },
+    { id: 4, kind: 'evil', value: 2, used: false, discarded: false, fromSong: false },
+  ];
+  s.pendingDamage = {
+    total: 1,
+    remaining: 1,
+    mitigatedCount: 0,
+    sources: [{ label: 'Bad Luck (Evil 2-2)', amount: 1, isEnemy: false }],
+    mitigated: [],
+    triggersAbduct: false,
+  };
+  assert.equal(confirmDamage(s).ok, true);
+  assert.equal(getResourceAvailable(s.hero.tracks.focus), 2); // unchanged!
+
+  // Now enemy damage triggers You Guys Never Believe Me (+1 Focus once per Location!)
+  s.phase = 'resolve_damage';
+  s.pendingDamage = {
+    total: 1,
+    remaining: 1,
+    mitigatedCount: 0,
+    sources: [{ label: 'Bully', amount: 1, isEnemy: true }],
+    mitigated: [],
+    triggersAbduct: false,
+  };
+  assert.equal(confirmDamage(s).ok, true);
+  assert.equal(getResourceAvailable(s.hero.tracks.focus), 3); // +1 bonus Focus!
+
+  // Second enemy damage in same Location does NOT trigger again
+  s.phase = 'resolve_damage';
+  s.pendingDamage = {
+    total: 1,
+    remaining: 1,
+    mitigatedCount: 0,
+    sources: [{ label: 'Bully', amount: 1, isEnemy: true }],
+    mitigated: [],
+    triggersAbduct: false,
+  };
+  assert.equal(confirmDamage(s).ok, true);
+  assert.equal(getResourceAvailable(s.hero.tracks.focus), 3);
+
+  // The BMX Kid: jump over 1 square orthogonally (even empty or blocked, no enemy adjacency needed)
+  s.allies.bmx_kid = { rescued: true, active: true, crossedOut: false };
+  // In Skate Rink, Door is at (0,0), (1,0) is empty, (2,0) is Bully; (0,1) is empty, (0,2) is Health;
+  // Mark (1,0)=2, then jump over (1,1) to (1,2) (NOT adjacent to any enemy!)
+  setDice(s, [2, 4, 5], [1, 3]);
+  assert.equal(markDieInLocation(s, 0, 1, 0).ok, true);
+  assert.equal(markDieInLocation(s, 1, 1, 2, { useBmxKid: true }).ok, true);
+  assert.equal(s.locations.skate_rink.cells[1][2].value, 4);
+  assert.equal(s.bmxKidUsedThisTurn, true);
+  // Cannot jump twice in same turn
+  assert.equal(markDieInLocation(s, 2, 3, 2, { useBmxKid: true }).ok, false);
+});
+
+test('Jingle Bells, Marbles, Zap Pool, Power Ballads, and Bully Brigade', () => {
+  const s = createGame({ adventureId: 'lil_sister_wolfman', seed: 302 });
+  chooseLocation(s, 'police_station');
+  s.stories.bully_brigade.activated = true;
+  // Shadow Agent base DEF 5 -> +1 from Bully Brigade = 6 (capped at 6)
+  assert.equal(getEffectiveEnemyDef(s, 'shadow_agent'), 6);
+
+  // Build Jingle Bells [1,1,2,2] and target Shadow Agent -> DEF drops permanently by 1 (6 -> 5)
+  s.traps.jingle_bells.circled = [true, true, true, false];
+  setDice(s, [2, 4, 5], [5, 1]);
+  assert.equal(markDieOnTrap(s, 0, 'jingle_bells', 3).ok, true);
+  assert.equal(s.traps.jingle_bells.built, true);
+  assert.equal(s.pending[0].type, 'jingle_bells_choice');
+  assert.equal(resolveJingleBells(s, 'shadow_agent').ok, true);
+  assert.equal(getEffectiveEnemyDef(s, 'shadow_agent'), 5);
+
+  // Marbles rerolls Evil Die during Step 2
+  s.traps.marbles.built = true;
+  s.phase = 'resolve_damage';
+  s.pendingDamage = {
+    total: 1,
+    remaining: 1,
+    mitigatedCount: 0,
+    sources: [{ label: 'Shadow Agent', amount: 1, isEnemy: true }],
+    mitigated: [],
+    triggersAbduct: false,
+  };
+  assert.equal(useMarbles(s, 3).ok, true);
+  assert.equal(s.traps.marbles.usesLeft, 2);
+  assert.equal(confirmDamage(s).ok, true);
+
+  // Power Ballads unlocks all remaining upgrade groups for Stamina (+2 pts each!)
+  s.traps.power_ballads.built = true;
+  assert.equal(usePowerBallads(s, 'stamina').ok, true);
+  assert.equal(s.traps.power_ballads.usesLeft, 0);
+  assert.equal(getResourceAvailable(s.hero.tracks.stamina), 12); // all 6 groups of 2 unlocked!
+  assert.equal(s.stats.upgradeGroupsUnlocked, 5);
+
+  // Zap Pool spends 1 Stamina to mark a copy of any Good Die rolled this turn (even used!)
+  s.traps.zap_pool.built = true;
+  assert.equal(useZapPool(s, 1).ok, true); // copies Good die 1 (val 4)
+  assert.equal(getResourceAvailable(s.hero.tracks.stamina), 11);
+  assert.equal(s.pending[0].type, 'free_die');
+  assert.equal(s.pending[0].value, 4);
+  assert.equal(skipPending(s).ok, true);
+
+  // Clear Bully Brigade by defeating all enemies in Police Station (2 Shadow Agents) -> +2 Health!
+  const hpBefore = getResourceAvailable(s.hero.tracks.health);
+  s.locations.police_station.enemies[0].defeated = true;
+  // Shadow Agent #1 is at (2,1); Door is (0,0), mark (1,0) then (1,1)=5 (dmg 1/2) then (2,0)=5 (defeats!)
+  s.locations.police_station.cells[1][0].value = 2;
+  s.locations.police_station.cells[1][1].value = 5;
+  s.locations.police_station.enemies[1].damage = 1;
+  assert.equal(markDieInLocation(s, 2, 2, 0).ok, true);
+  assert.equal(s.stories.bully_brigade.cleared, true);
+  assert.equal(s.stories.bully_brigade.rewardEarned, true);
+  assert.equal(getResourceAvailable(s.hero.tracks.health), hpBefore + 2);
+});
+
+test('The Clerk setup (Power Plant), hero & ally abilities, and Flare trap', () => {
+  const s = createGame({ adventureId: 'clerk_mecha_doom', seed: 401 });
+  assert.equal(s.heroId, 'clerk');
+  assert.equal(s.bossId, 'mecha_doom');
+  assert.equal(s.showdownId, 'power_plant');
+  assert.equal(s.locations.fair_diner.enemies.length, 3);
+  assert.equal(s.locations.mechanic.enemies.length, 3);
+  assert.equal(s.locations.furniture_store.enemies.length, 4);
+  assert.equal(s.locations.power_plant.cols, 16);
+
+  chooseLocation(s, 'mechanic');
+  s.traps.flare.built = true;
+
+  // Flare changes Evil Die to match Good Die in Step 2 before enemies strike
+  s.phase = 'resolve_damage';
+  s.dice = [
+    { id: 0, kind: 'good', value: 2, used: false, discarded: false, fromSong: false },
+    { id: 1, kind: 'good', value: 4, used: false, discarded: false, fromSong: false },
+    { id: 2, kind: 'good', value: 6, used: false, discarded: false, fromSong: false },
+    { id: 3, kind: 'evil', value: 6, used: false, discarded: false, fromSong: false },
+    { id: 4, kind: 'evil', value: 6, used: false, discarded: false, fromSong: false },
+  ];
+  // 2x Spiderbot (5+, 0.5*2=1) + Bad Luck (6-6, 1) = 2 dmg
+  s.pendingDamage = { total: 2, remaining: 2, mitigatedCount: 0, sources: [], mitigated: [], triggersAbduct: false };
+  assert.equal(useFlare(s, 3, 0).ok, true); // Evil 6 -> Good 2 => 1x Spiderbot (floor 0.5 = 0) & no doubles!
+  assert.equal(s.dice[3].value, 2);
+  assert.equal(s.pendingDamage.remaining, 0);
+  assert.equal(confirmDamage(s).ok, true);
+
+  // The Clerk: change unused Good Die to match an Evil Die (Good 2 -> Evil 6)
+  assert.equal(useClerkAbility(s, 0, 4).ok, true);
+  assert.equal(s.dice[0].value, 6);
+  assert.equal(s.clerkUsedThisTurn, true);
+  assert.equal(useClerkAbility(s, 1, 4).ok, false); // once per turn
+
+  // The Cheerleader: change unused Good Die to '3'
+  s.allies.cheerleader = { rescued: true, active: true, crossedOut: false };
+  assert.equal(useCheerleader(s, 1).ok, true);
+  assert.equal(s.dice[1].value, 3);
+  assert.equal(s.cheerleaderUsedThisTurn, true);
+
+  // The Grandma: reroll unused Good Dice once per turn (free!)
+  s.allies.grandma = { rescued: true, active: true, crossedOut: false };
+  assert.equal(useGrandma(s, [0, 2]).ok, true);
+  assert.equal(s.grandmaUsedThisTurn, true);
+  assert.equal(useGrandma(s, [0]).ok, false);
+
+  // The Mallrat: rescuing grants immediate Stamina/Focus/Song upgrade choice!
+  const s2 = createGame({ adventureId: 'clerk_mecha_doom', seed: 402 });
+  chooseLocation(s2, 'fair_diner');
+  // Fair Diner: Door (0,3), Ally (Mallrat) at (5,0)
+  // Build sequential path from (0,3) -> (0,2)=2 -> (0,1)=2 -> (1,1)=2 -> (2,1)=2 -> (3,1)=2 -> (4,1)=2 -> (5,1)=2
+  const fd = s2.locations.fair_diner;
+  fd.cells[0][2].value = 2;
+  fd.cells[0][1].value = 2;
+  fd.cells[1][1].value = 2;
+  fd.cells[2][1].value = 2;
+  fd.cells[3][1].value = 2;
+  fd.cells[4][1].value = 2;
+  setDice(s2, [2, 3, 4], [1, 2]);
+  assert.equal(markDieInLocation(s2, 0, 5, 1).ok, true);
+  assert.equal(fd.allyRescued, true);
+  assert.equal(s2.pending[0].type, 'mallrat_choice');
+  assert.equal(resolveMallrat(s2, 'song').ok, true);
+  assert.equal(getResourceAvailable(s2.hero.tracks.song), 2);
+  assert.equal(s2.stats.songsCollected, 1);
+});
+
+test('Spiderbot half-damage (round down) and Mecha-Doom Weakspot & Reconfigure', () => {
+  const s = createGame({ adventureId: 'clerk_mecha_doom', seed: 403 });
+  chooseLocation(s, 'furniture_store'); // 4 Spiderbots (TRG 5+, DMG 1/2 round down)
+  // Force roll with 1 Evil 5+ -> 1 Spiderbot activation -> floor(0.5) = 0 damage!
+  s.phase = 'resolve_damage';
+  s.traps.flare.built = true;
+  s.dice = [
+    { id: 0, kind: 'good', value: 1, used: false, discarded: false, fromSong: false },
+    { id: 1, kind: 'good', value: 2, used: false, discarded: false, fromSong: false },
+    { id: 2, kind: 'good', value: 3, used: false, discarded: false, fromSong: false },
+    { id: 3, kind: 'evil', value: 5, used: false, discarded: false, fromSong: false },
+    { id: 4, kind: 'evil', value: 6, used: false, discarded: false, fromSong: false },
+  ];
+  s.pendingDamage = { total: 1, remaining: 1, mitigatedCount: 0, sources: [], mitigated: [], triggersAbduct: false };
+  // Use Flare on Evil 6 -> 1: now only 1 Evil 5+ remains -> floor(1 * 0.5) = 0 dmg!
+  assert.equal(useFlare(s, 4, 0).ok, true);
+  assert.equal(s.pendingDamage.remaining, 0);
+
+  // Now test Mecha-Doom Weakspot & Reconfigure in Power Plant
+  s.currentLocationId = 'power_plant';
+  s.locations.power_plant.visited = true;
+  s.phase = 'mark';
+  s.pendingDamage = null;
+  // Base DEF 8 -> 3 Plot Icons reduces DEF to 5!
+  assert.equal(getEffectiveBossDef(s), 8);
+  s.plotIconsCollected = 3;
+  assert.equal(getEffectiveBossDef(s), 5);
+
+  // Connect path to (1,11) adjacent to Mecha-Doom (1,12)
+  const pp = s.locations.power_plant;
+  for (let c = 1; c <= 10; c++) {
+    if (pp.cells[2][c]?.type === 'empty') pp.cells[2][c].value = 1;
+  }
+  pp.cells[2][11].value = 1;
+  setDice(s, [6, 6, 6], [1, 2]);
+  // First mark adjacent to Mecha-Doom at (1,11) triggers Reconfigure (rerolls die, clears undo, marks flag)
+  assert.equal(markDieInLocation(s, 0, 1, 11).ok, true);
+  assert.equal(s.mechaReconfigureUsedThisTurn, true);
+  assert.equal(canUndo(s), false);
+  const reconfiguredVal = pp.cells[1][11].value;
+  assert.equal(s.boss.damage, reconfiguredVal >= 5 ? 1 : 0);
+
+  // Second mark adjacent to Mecha-Doom this turn at (0,12) does NOT reconfigure -> guaranteed 6 hits DEF 5!
+  pp.cells[0][11].value = 1;
+  const dmgBefore = s.boss.damage;
+  assert.equal(markDieInLocation(s, 1, 0, 12).ok, true);
+  assert.equal(pp.cells[0][12].value, 6);
+  assert.equal(s.boss.damage, dmgBefore + 1);
+});
+
+test('Clerk Stories: Tick. Tick. Boom!, Hack Alien Ship, and Smoldering Crash', () => {
+  const s = createGame({ adventureId: 'clerk_mecha_doom', seed: 404 });
+
+  // 1. Smoldering Crash: activates -> entering next location forces crossing out 4 empty spaces -> completing clears (+1 Plot Icon!)
+  s.stories.smoldering_crash.activated = true;
+  s.stories.smoldering_crash.pendingCrossOut = true;
+  assert.equal(chooseLocation(s, 'mechanic').ok, true);
+  assert.equal(s.pending[0].type, 'smoldering_cross_out');
+  assert.equal(s.pending[0].remaining, 4);
+  // Cannot roll dice until 4 spaces are crossed out, and cannot skip
+  assert.equal(rollDice(s).ok, false);
+  assert.equal(skipPending(s).ok, false);
+  assert.equal(useSmolderingCrossOut(s, 0, 1).ok, true);
+  assert.equal(useSmolderingCrossOut(s, 0, 2).ok, true);
+  assert.equal(useSmolderingCrossOut(s, 2, 0).ok, true);
+  assert.equal(useSmolderingCrossOut(s, 2, 1).ok, true);
+  assert.equal(s.pending.length, 0);
+  assert.equal(s.locations.mechanic.cells[0][1].type, 'blocked');
+
+  // 2. Tick. Tick. Boom!: marking a 6 prompts to cross out 1 Time at an unfinished location
+  // (Marking 6 at (1,0) also defeats adjacent Spiderbot at (1,1), pushing reward_choice then tick_tick_boom_time)
+  s.stories.tick_tick_boom.activated = true;
+  setDice(s, [6, 2, 4], [2, 1]);
+  assert.equal(markDieInLocation(s, 0, 1, 0).ok, true);
+  assert.equal(s.pending[0].type, 'reward_choice');
+  assert.equal(skipPending(s).ok, true);
+  assert.equal(s.pending[0].type, 'tick_tick_boom_time');
+  assert.equal(resolveTickTickBoom(s, 'furniture_store').ok, true);
+  assert.equal(s.locations.furniture_store.timeLeft, 2);
+
+  // 3. Hack Alien Ship: blocks Trap activation in Final Showdown until 3 even numbers marked in a turn -> Tech upgrade (+1 checkbox!)
+  s.currentLocationId = 'power_plant';
+  s.locations.power_plant.visited = true;
+  s.stories.hack_alien_ship.activated = true;
+  s.traps.pump_up_the_jam.built = true;
+  s.evenMarkedThisTurn = 0;
+  setDice(s, [2, 4, 2], [1, 3]);
+  assert.equal(areTrapsBlocked(s), true);
+  assert.equal(usePumpUpTheJam(s).ok, false); // blocked by Hack Alien Ship!
+  // Mark 3 even numbers: (1,1)=2, (1,2)=4, (1,3)=2
+  assert.equal(markDieInLocation(s, 0, 1, 1).ok, true);
+  assert.equal(markDieInLocation(s, 1, 1, 2).ok, true);
+  assert.equal(markDieInLocation(s, 2, 1, 3).ok, true);
+  assert.equal(s.stories.hack_alien_ship.cleared, true);
+  assert.equal(areTrapsBlocked(s), false);
+  assert.equal(s.pending[0].type, 'tech_upgrade_choice');
+  const usesBefore = s.traps.pump_up_the_jam.usesMax;
+  assert.equal(resolveTechUpgrade(s, 'pump_up_the_jam').ok, true);
+  assert.equal(s.traps.pump_up_the_jam.usesMax, usesBefore + 1);
+  assert.equal(s.traps.pump_up_the_jam.usesLeft, usesBefore + 1);
+
+  // Completing Smoldering Crash target location ('mechanic') awards +1 Plot Icon!
+  s.currentLocationId = 'mechanic';
+  s.locations.mechanic.timeLeft = 1;
+  s.phase = 'mark';
+  s.pending = [];
+  for (const d of s.dice) d.used = true;
+  assert.equal(advanceTime(s).ok, true);
+  assert.equal(s.stories.smoldering_crash.cleared, true);
+  assert.equal(s.plotIconsCollected, 1);
+});
+
 
 

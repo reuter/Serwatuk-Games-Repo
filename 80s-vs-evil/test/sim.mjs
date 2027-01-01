@@ -10,6 +10,10 @@ import {
   usePopularGirlHealth,
   useOilSlick,
   useStrobeLights,
+  useMarbles,
+  useFlare,
+  usePowerBallads,
+  useSmolderingCrossOut,
   confirmDamage,
   getLegalSpaces,
   getLegalTrapSlots,
@@ -19,6 +23,9 @@ import {
   getSequentialPathInfo,
   getWolfmanProgress,
   getResourceAvailable,
+  getEffectiveEnemyDef,
+  getEffectiveBossDef,
+  areTrapsBlocked,
   isAllyActive,
   spendFocus,
   spendSong,
@@ -31,6 +38,10 @@ import {
   resolveAskCrushOut,
   resolveDominate,
   resolveArcadeKid,
+  resolveMallrat,
+  resolveJingleBells,
+  resolveTickTickBoom,
+  resolveTechUpgrade,
   markDieInLocation,
   markDieOnTrap,
   discardDie,
@@ -62,6 +73,7 @@ function pickBestSpace(state, value, opts = {}) {
   const seq = getSequentialPathInfo(loc);
   const wp = loc.isShowdown ? getWolfmanProgress(state) : null;
   const effVal = opts.useCrossbow ? Math.min(6, value + 2) : value;
+  const effBossDef = getEffectiveBossDef(state);
 
   let best = spaces[0];
   let bestScore = -1e9;
@@ -98,7 +110,7 @@ function pickBestSpace(state, value, opts = {}) {
       const bDist = Math.min(...loc.bossCells.map((b) => dist(sp, b)));
       sc += 30 - bDist * 3;
       if (bDist === 1) {
-        if (effVal >= state.boss.def) sc += 160;
+        if (effVal >= effBossDef) sc += 160;
         if (state.boss.silverShavingsBase && !wp.uniqueNumbers.includes(effVal)) sc += 150;
       }
     }
@@ -106,7 +118,7 @@ function pickBestSpace(state, value, opts = {}) {
     for (const n of nbs) {
       if (n.type === 'enemy') {
         const e = loc.enemies[n.enemyIdx];
-        const def = ENEMIES[e.typeId].def;
+        const def = getEffectiveEnemyDef(state, e.typeId);
         if (!e.defeated && effVal >= def) {
           sc += e.damage + 1 >= e.life ? 110 : 45;
         }
@@ -155,14 +167,10 @@ function playOneGame(options) {
       continue;
     }
 
-    if (s.phase === 'roll') {
-      const r = rollDice(s);
-      if (!r.ok) throw new Error(r.error);
-      continue;
-    }
-
     if (s.phase === 'resolve_damage') {
+      const blocked = areTrapsBlocked(s);
       if (
+        !blocked &&
         s.traps.strobe_lights &&
         s.traps.strobe_lights.built &&
         s.traps.strobe_lights.usesLeft > 0 &&
@@ -174,6 +182,30 @@ function playOneGame(options) {
         if (hiEvil) useStrobeLights(s, hiEvil.id);
       }
       if (
+        !blocked &&
+        s.traps.flare &&
+        s.traps.flare.built &&
+        s.traps.flare.usesLeft > 0 &&
+        s.pendingDamage.remaining >= 1
+      ) {
+        const hiEvil = s.dice.filter((d) => d.kind === 'evil').sort((a, b) => b.value - a.value)[0];
+        const loGood = s.dice.filter((d) => d.kind === 'good').sort((a, b) => a.value - b.value)[0];
+        if (hiEvil && loGood && loGood.value < hiEvil.value) {
+          useFlare(s, hiEvil.id, loGood.id);
+        }
+      }
+      if (
+        !blocked &&
+        s.traps.marbles &&
+        s.traps.marbles.built &&
+        s.traps.marbles.usesLeft > 0 &&
+        s.pendingDamage.remaining >= 2
+      ) {
+        const hiEvil = s.dice.filter((d) => d.kind === 'evil').sort((a, b) => b.value - a.value)[0];
+        if (hiEvil && hiEvil.value >= 5) useMarbles(s, hiEvil.id);
+      }
+      if (
+        !blocked &&
         s.traps.oil_slick &&
         s.traps.oil_slick.built &&
         s.traps.oil_slick.usesLeft > 0 &&
@@ -184,7 +216,7 @@ function playOneGame(options) {
       }
       while (s.pendingDamage.remaining > 0) {
         const hp = getResourceAvailable(s.hero.tracks.health);
-        if (s.traps.smoke_bomb && s.traps.smoke_bomb.built && s.traps.smoke_bomb.usesLeft > 0 && (hp <= 4 || s.pendingDamage.remaining >= 2)) {
+        if (!blocked && s.traps.smoke_bomb && s.traps.smoke_bomb.built && s.traps.smoke_bomb.usesLeft > 0 && (hp <= 4 || s.pendingDamage.remaining >= 2)) {
           useSmokeBomb(s);
         } else if (isAllyActive(s, 'popular_girl') && getResourceAvailable(s.hero.tracks.song) > 0 && hp <= 2) {
           usePopularGirlHealth(s);
@@ -199,7 +231,33 @@ function playOneGame(options) {
 
     if (s.pending.length > 0) {
       const top = s.pending[0];
-      if (top.type === 'once_bitten_sacrifice') {
+      if (top.type === 'smoldering_cross_out') {
+        const loc = getCurrentLocation(s);
+        let picked = null;
+        for (let r = loc.rows - 1; r >= 0 && !picked; r--) {
+          for (let c = loc.cols - 1; c >= 0 && !picked; c--) {
+            const cell = loc.cells[r][c];
+            if (cell && cell.type === 'empty' && cell.value === null) picked = { r, c };
+          }
+        }
+        if (!picked) throw new Error('No empty cell for Smoldering Crash');
+        const res = useSmolderingCrossOut(s, picked.r, picked.c);
+        if (!res.ok) throw new Error(res.error);
+      } else if (top.type === 'tick_tick_boom_time') {
+        const pick = top.locationIds[0];
+        const res = resolveTickTickBoom(s, pick);
+        if (!res.ok) throw new Error(res.error);
+      } else if (top.type === 'jingle_bells_choice') {
+        const pick = top.enemyIds.includes(s.bossId) ? s.bossId : top.enemyIds[0];
+        const res = resolveJingleBells(s, pick);
+        if (!res.ok) throw new Error(res.error);
+      } else if (top.type === 'mallrat_choice') {
+        const res = resolveMallrat(s, 'focus');
+        if (!res.ok) throw new Error(res.error);
+      } else if (top.type === 'tech_upgrade_choice') {
+        const res = resolveTechUpgrade(s, top.trapIds[0]);
+        if (!res.ok) throw new Error(res.error);
+      } else if (top.type === 'once_bitten_sacrifice') {
         const pick = top.allyIds.find((id) => id !== 'reporter') || top.allyIds[0];
         const r = resolveOnceBitten(s, pick);
         if (!r.ok) throw new Error(r.error);
@@ -229,14 +287,14 @@ function playOneGame(options) {
         const r = resolveReporterChoice(s, pick);
         if (!r.ok) throw new Error(r.error);
       } else if (top.type === 'bear_trap_offer') {
-        if (getLegalSpaces(s).length > 0) {
+        if (!areTrapsBlocked(s) && getLegalSpaces(s).length > 0) {
           const r = acceptBearTrap(s);
           if (!r.ok) throw new Error(r.error);
         } else {
           skipPending(s);
         }
       } else if (top.type === 'reward_choice') {
-        if (!top.doubled && s.traps.steel_cage && s.traps.steel_cage.built && s.traps.steel_cage.usesLeft > 0) {
+        if (!areTrapsBlocked(s) && !top.doubled && s.traps.steel_cage && s.traps.steel_cage.built && s.traps.steel_cage.usesLeft > 0) {
           useSteelCage(s);
         }
         const r = resolvePendingChoice(s, top.values[top.values.length - 1]);
@@ -264,11 +322,19 @@ function playOneGame(options) {
       continue;
     }
 
+    if (s.phase === 'roll') {
+      const r = rollDice(s);
+      if (!r.ok) throw new Error(r.error);
+      continue;
+    }
+
     if (s.phase === 'mark') {
       const loc = getCurrentLocation(s);
+      const blocked = areTrapsBlocked(s);
 
       if (canAdvanceTime(s)) {
         if (
+          !blocked &&
           loc.isShowdown &&
           loc.timeLeft <= 1 &&
           !s.extraTurn &&
@@ -299,6 +365,7 @@ function playOneGame(options) {
           }
         }
         const useTripWire =
+          !blocked &&
           loc.isShowdown &&
           loc.timeLeft <= 1 &&
           !s.extraTurn &&
@@ -311,8 +378,21 @@ function playOneGame(options) {
         continue;
       }
 
+      // Use Power Ballads as soon as built to unlock remaining Health upgrades
+      if (
+        !blocked &&
+        s.traps.power_ballads &&
+        s.traps.power_ballads.built &&
+        s.traps.power_ballads.usesLeft > 0 &&
+        s.hero.tracks.health.groups.some((g) => !g.unlocked)
+      ) {
+        usePowerBallads(s, 'health');
+        continue;
+      }
+
       // Use Pump Up The Jam in Final Showdown when multiple low Good Dice exist
       if (
+        !blocked &&
         loc.isShowdown &&
         s.traps.pump_up_the_jam &&
         s.traps.pump_up_the_jam.built &&
@@ -352,6 +432,7 @@ function playOneGame(options) {
 
       let useCrossbow = false;
       if (
+        !blocked &&
         loc.isShowdown &&
         s.traps.crossbow &&
         s.traps.crossbow.built &&
@@ -365,6 +446,7 @@ function playOneGame(options) {
 
       let useSilverBullet = false;
       if (
+        !blocked &&
         !useCrossbow &&
         loc.isShowdown &&
         s.traps.silver_bullet &&
@@ -445,12 +527,15 @@ const perAdv = Number(process.argv[2]) || 500;
 runSuite('Weird Guy vs Wolfman', perAdv, (seed) => ({ adventureId: 'weird_guy_wolfman', seed }));
 runSuite('Rocker vs Alien Invader', perAdv, (seed) => ({ adventureId: 'rocker_alien_invader', seed }));
 runSuite('Rebel vs Dracula', perAdv, (seed) => ({ adventureId: 'rebel_dracula', seed }));
-runSuite('Mix & Match (Rebel vs Wolfman)', Math.min(200, perAdv), (seed) => ({
+runSuite("Lil' Sister vs Wolfman (Drive-In)", perAdv, (seed) => ({ adventureId: 'lil_sister_wolfman', seed }));
+runSuite('Clerk vs Mecha-Doom', perAdv, (seed) => ({ adventureId: 'clerk_mecha_doom', seed }));
+runSuite("Mix & Match (Clerk vs Wolfman @ Drive-In)", Math.min(200, perAdv), (seed) => ({
   customMix: true,
-  heroId: 'rebel',
-  locationIds: ['the_brooks', 'biker_bar', 'q_mart'],
-  trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
-  storyIds: ['ask_crush_out', 'imagining_things', 'home_before_dark'],
+  heroId: 'clerk',
+  locationIds: ['skate_rink', 'fair_diner', 'q_mart'],
+  trapIds: ['jingle_bells', 'flare', 'zap_pool', 'power_ballads'],
+  storyIds: ['tick_tick_boom', 'bully_brigade', 'smoldering_crash'],
   bossId: 'wolfman',
+  showdownId: 'drive_in',
   seed,
 }));

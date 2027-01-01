@@ -1,7 +1,7 @@
 // Offline cache for The 80s vs Evil. Network first for the page (so updates arrive right away),
 // cache fallback when offline.
 // Redirected responses (Cloudflare's /index.html -> /) are never stored as-is.
-const CACHE = '80s-vs-evil-v3';
+const CACHE = '80s-vs-evil-v4';
 const FILES = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const sameOrigin = (res) => !res.url || new URL(res.url).origin === location.origin;
 const clean = async (res) => (res.redirected ? new Response(await res.blob(), { status: 200, statusText: 'OK', headers: res.headers }) : res);

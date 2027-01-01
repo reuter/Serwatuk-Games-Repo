@@ -580,6 +580,16 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   cursor: pointer;
 }
 .cell-legal:hover { transform: scale(1.04); border-style: solid; }
+.cell-crossout {
+  background: var(--magenta-soft);
+  border: 2.5px dashed var(--magenta);
+  cursor: pointer;
+  color: var(--magenta);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 900;
+}
+.cell-crossout:hover { transform: scale(1.04); border-style: solid; }
 .cell-legal .ghost-num {
   font-family: var(--font-mono);
   font-size: 15px;
@@ -1210,6 +1220,27 @@ const ENEMIES = {
     rewardChoice: [3, 4],
     desc: 'Triggers on Evil 5+. Deals 1 damage. Defeat with two 5+ adjacent marks for a free 3 or 4.',
   },
+  spiderbot: {
+    id: 'spiderbot',
+    name: 'Spiderbot',
+    trg: 5,
+    dmg: 0.5,
+    dmgLabel: '1/2*',
+    def: 4,
+    life: 1,
+    rewardChoice: [1, 2],
+    desc: 'Triggers on Evil 5+. Deals 1/2 damage per trigger (round down). Defeat with one 4+ adjacent mark for a free 1 or 2.',
+  },
+  robot_hunter: {
+    id: 'robot_hunter',
+    name: 'Robot Hunter',
+    trg: 4,
+    dmg: 1,
+    def: 6,
+    life: 2,
+    rewardChoice: [3, 4],
+    desc: 'Triggers on Evil 4+. Deals 1 damage. Defeat with two 6 adjacent marks for a free 3 or 4.',
+  },
 };
 
 const ALLIES = {
@@ -1269,6 +1300,34 @@ const ALLIES = {
     abilityName: 'Trap Tinkering',
     abilityText: 'When you complete a Trap, gain a free 2 and 3 to mark immediately.',
   },
+  bmx_kid: {
+    id: 'bmx_kid',
+    name: 'The BMX Kid',
+    quote: '"That\'s not even my best trick. Watch this!"',
+    abilityName: 'Bunny Hop',
+    abilityText: 'Once per turn, you may jump over (not mark) one square orthogonally to mark a number.',
+  },
+  grandma: {
+    id: 'grandma',
+    name: 'The Grandma',
+    quote: '"Just a moment my dear—my pocketbook is a bit tussled—I know it\'s in here somewhere. Oh yes, Magnum 357...here you go love."',
+    abilityName: 'Pocketbook Reroll',
+    abilityText: 'Once per turn you may reroll any number of unused Good Dice.',
+  },
+  cheerleader: {
+    id: 'cheerleader',
+    name: 'The Cheerleader',
+    quote: '"They always underestimate the Cheerleader. We can use that to our advantage!"',
+    abilityName: 'Spirit Squad',
+    abilityText: "Once per turn you may change an unused Good Die to a '3'.",
+  },
+  mallrat: {
+    id: 'mallrat',
+    name: 'The Mallrat',
+    quote: '"This album is killer. What? Too soon?"',
+    abilityName: 'Mall Haul',
+    abilityText: 'Gain a Stamina, Focus or Song upgrade when rescued.',
+  },
 };
 
 const HEROES = {
@@ -1307,6 +1366,34 @@ const HEROES = {
     abilityId: 'rule_breaker',
     abilityName: 'Rule Breaker',
     abilityText: 'You may change a 1 to 6 or 6 to 1 when you spend Focus.',
+    tracks: {
+      health: [6, 2, 2, 2, 2],
+      stamina: [2, 2, 2, 2, 2, 2],
+      focus: [2, 2, 2, 2, 2, 2],
+      song: [1, 1, 1, 1, 1],
+    },
+  },
+  lil_sister: {
+    id: 'lil_sister',
+    name: "The Lil' Sister",
+    tagline: 'Big mouth. Bigger mixtape.',
+    abilityId: 'never_believe_me',
+    abilityName: 'You Guys Never Believe Me',
+    abilityText: 'The first time an enemy damages you in each Location, gain 1 Focus.',
+    tracks: {
+      health: [6, 2, 2, 2, 2],
+      stamina: [2, 2, 2, 2, 2, 2],
+      focus: [2, 2, 2, 2, 2, 2],
+      song: [1, 1, 1, 1, 1],
+    },
+  },
+  clerk: {
+    id: 'clerk',
+    name: 'The Clerk',
+    tagline: "Actually, I'm the MANAGER.",
+    abilityId: 'have_you_seen_this',
+    abilityName: 'But Have You Seen This?',
+    abilityText: 'Once per turn you may change an unused Good Die to match an Evil Die.',
     tracks: {
       health: [6, 2, 2, 2, 2],
       stamina: [2, 2, 2, 2, 2, 2],
@@ -1401,6 +1488,42 @@ const TRAPS = {
     uses: 2,
     text: 'Mark a 3 as normal, then mark a 3 in every empty space in that column.',
   },
+  jingle_bells: {
+    id: 'jingle_bells',
+    name: 'Jingle Bells',
+    cost: [1, 1, 2, 2],
+    uses: 0,
+    permanent: true,
+    text: 'Choose an enemy type when built. Their DEF is -1 permanently (min 1).',
+  },
+  marbles: {
+    id: 'marbles',
+    name: 'Marbles',
+    cost: [2, 3],
+    uses: 3,
+    text: 'Reroll an Evil Die before it activates an enemy.',
+  },
+  zap_pool: {
+    id: 'zap_pool',
+    name: 'Zap Pool',
+    cost: [3, 4],
+    uses: 3,
+    text: 'Spend 1 Stamina to mark a number matching any Good Die rolled this turn.',
+  },
+  power_ballads: {
+    id: 'power_ballads',
+    name: 'Power Ballads',
+    cost: [4, 4, 5, 6],
+    uses: 1,
+    text: 'Gain all remaining upgrades for Health, Stamina, or Focus.',
+  },
+  flare: {
+    id: 'flare',
+    name: 'Flare',
+    cost: [2, 2, 3],
+    uses: 2,
+    text: 'Change an Evil Die to match a Good Die before triggering enemies.',
+  },
 };
 
 const TRAP_SETS = {
@@ -1421,6 +1544,18 @@ const TRAP_SETS = {
     name: 'Rebel Traps',
     desc: 'Can Swing · Strobe Lights · Trip Wire · New Wave',
     trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
+  },
+  lil_sister_traps: {
+    id: 'lil_sister_traps',
+    name: "Lil' Sister Traps",
+    desc: 'Jingle Bells · Marbles · Zap Pool · Power Ballads',
+    trapIds: ['jingle_bells', 'marbles', 'zap_pool', 'power_ballads'],
+  },
+  clerk_traps: {
+    id: 'clerk_traps',
+    name: 'Clerk Traps',
+    desc: 'Silver Bullet · Flare · Steel Cage · Pump Up The Jam',
+    trapIds: ['silver_bullet', 'flare', 'steel_cage', 'pump_up_the_jam'],
   },
 };
 
@@ -1503,6 +1638,50 @@ const STORIES = {
     rewardType: 'gain_time',
     rewardCount: 3,
   },
+  bully_brigade: {
+    id: 'bully_brigade',
+    name: 'Bully Brigade',
+    rolls: [3, 4],
+    penaltyText: 'Enemies are +1 DEF (Max 6).',
+    clearText: 'Defeat all enemies in a location.',
+    rewardName: 'Inner strength',
+    rewardText: 'Gain 2 Health.',
+    rewardType: 'gain_health',
+    rewardCount: 2,
+  },
+  tick_tick_boom: {
+    id: 'tick_tick_boom',
+    name: 'Tick. Tick. Boom!',
+    rolls: [1, 2],
+    penaltyText: "When you mark a '6' cross out a Time at any unfinished location.",
+    clearText: 'Defeat all enemies in your current location.',
+    rewardName: 'Take a breath',
+    rewardText: 'Gain 2 bonus Time icons (spend instead of Time, or +3 pts each unused).',
+    rewardType: 'gain_time',
+    rewardCount: 2,
+  },
+  hack_alien_ship: {
+    id: 'hack_alien_ship',
+    name: 'Hack Alien Ship',
+    rolls: [3, 4],
+    penaltyText: 'You may not activate traps during the Final Showdown until cleared.',
+    clearText: 'Mark 3 even numbers in a turn.',
+    rewardName: 'Tech upgrade',
+    rewardText: 'A trap gains +1 use checkbox.',
+    rewardType: 'trap_use',
+    rewardCount: 1,
+  },
+  smoldering_crash: {
+    id: 'smoldering_crash',
+    name: 'Smoldering Crash',
+    rolls: [5, 6],
+    penaltyText: 'Cross out four empty spaces (X) in your next location.',
+    clearText: 'Complete that location.',
+    rewardName: 'Blueprints',
+    rewardText: 'Gain 1 Plot Icon.',
+    rewardType: 'gain_plot',
+    rewardCount: 1,
+  },
 };
 
 const STORY_SETS = {
@@ -1523,6 +1702,18 @@ const STORY_SETS = {
     name: 'Rebel Stories',
     desc: 'Ask Crush Out · Once Bitten · Home Before Dark',
     storyIds: ['ask_crush_out', 'once_bitten', 'home_before_dark'],
+  },
+  lil_sister_stories: {
+    id: 'lil_sister_stories',
+    name: "Lil' Sister Stories",
+    desc: "You're Grounded! · Bully Brigade · Home Before Dark",
+    storyIds: ['grounded', 'bully_brigade', 'home_before_dark'],
+  },
+  clerk_stories: {
+    id: 'clerk_stories',
+    name: 'Clerk Stories',
+    desc: 'Tick. Tick. Boom! · Hack Alien Ship · Smoldering Crash',
+    storyIds: ['tick_tick_boom', 'hack_alien_ship', 'smoldering_crash'],
   },
 };
 
@@ -1585,6 +1776,28 @@ const BOSSES = {
       {
         name: 'Dominate',
         text: "Discard an unused Good Die when you mark a space in this enemy's column, otherwise take 1 damage. Ignore this effect if you've collected all three Plot Icons.",
+      },
+    ],
+  },
+  mecha_doom: {
+    id: 'mecha_doom',
+    name: 'Mecha-Doom',
+    tagline: 'Kneel before your ruler, Lord...',
+    showdownId: 'power_plant',
+    trg: 5,
+    dmg: 1,
+    def: 8,
+    life: 8,
+    reconfigure: true,
+    weakspot: true,
+    abilities: [
+      {
+        name: 'Reconfigure',
+        text: 'The first time each turn you mark a die adjacent to this enemy, reroll it before marking it.',
+      },
+      {
+        name: 'Weakspot',
+        text: "Reduce this enemy's DEF by 1 for each collected Plot Icon.",
       },
     ],
   },
@@ -1759,12 +1972,114 @@ const LOCATIONS = {
       'F.S.A',
     ],
   },
+  skate_rink: {
+    id: 'skate_rink',
+    name: 'Skate Rink',
+    packLabel: "Lil' Sister",
+    subtitle: 'Neon roller rink & disco floor',
+    time: 3,
+    allyId: 'bmx_kid',
+    enemies: ['bully'],
+    grid: [
+      'D.H ',
+      '...S',
+      '1...',
+      '.1.1',
+      '...A',
+      'M.F ',
+    ],
+  },
+  fitness_gym: {
+    id: 'fitness_gym',
+    name: 'Fitness Gym',
+    packLabel: "Lil' Sister",
+    subtitle: 'Aerobics & weight room',
+    time: 3,
+    allyId: 'jock',
+    enemies: ['bully', 'shadow_agent'],
+    grid: [
+      ' .D ',
+      '1..1',
+      '..H.',
+      '....',
+      '.S.2',
+      '.A..',
+    ],
+  },
+  police_station: {
+    id: 'police_station',
+    name: 'Police Station',
+    packLabel: "Lil' Sister",
+    subtitle: 'Hellenburg precinct',
+    time: 3,
+    allyId: 'cop',
+    enemies: ['shadow_agent'],
+    grid: [
+      'D.S   ',
+      '.....1',
+      '.1.H..',
+      'F.....',
+      '  M..A',
+    ],
+  },
+  fair_diner: {
+    id: 'fair_diner',
+    name: 'Fair Diner',
+    packLabel: 'Clerk',
+    subtitle: 'Chrome booths & midnight shakes',
+    time: 3,
+    allyId: 'mallrat',
+    enemies: ['spiderbot', 'robot_hunter'],
+    grid: [
+      '1..D',
+      '..1.',
+      'S..F',
+      '..2 ',
+      'M...',
+      'A..H',
+    ],
+  },
+  mechanic: {
+    id: 'mechanic',
+    name: 'Mechanic',
+    packLabel: 'Clerk',
+    subtitle: 'Two-bay garage & tool bench',
+    time: 3,
+    allyId: 'cheerleader',
+    enemies: ['spiderbot'],
+    grid: [
+      'D..H',
+      '.1..',
+      '...S',
+      '.1..',
+      '. ..',
+      '1 .A',
+    ],
+  },
+  furniture_store: {
+    id: 'furniture_store',
+    name: 'Furniture Store',
+    packLabel: 'Clerk',
+    subtitle: 'Showroom floor & sofa maze',
+    time: 3,
+    allyId: 'grandma',
+    enemies: ['spiderbot'],
+    grid: [
+      '  D1  ',
+      ' ...S ',
+      'F.1...',
+      '..1..H',
+      ' ..M. ',
+      ' A..1 ',
+    ],
+  },
 };
 
 const SHOWDOWNS = {
   secret_lab: {
     id: 'secret_lab',
     name: 'Secret Lab',
+    packLabel: 'Weird Guy',
     subtitle: 'The Dessert Factory was a great cover until employees started disappearing!',
     time: 7,
     cardSplitCol: 8,
@@ -1779,7 +2094,8 @@ const SHOWDOWNS = {
   },
   secret_lab_alien: {
     id: 'secret_lab_alien',
-    name: 'Secret Lab',
+    name: 'Secret Lab (Alien)',
+    packLabel: 'Rocker',
     subtitle: 'The Dessert Factory was a great cover until employees started disappearing!',
     time: 7,
     cardSplitCol: 8,
@@ -1795,6 +2111,7 @@ const SHOWDOWNS = {
   gymnasium: {
     id: 'gymnasium',
     name: 'Gymnasium',
+    packLabel: 'Rebel',
     subtitle: 'The mascot is a hellhound. Probably should have been our first clue that not everything was ok in Hellenburg High.',
     time: 7,
     cardSplitCol: 7,
@@ -1805,6 +2122,38 @@ const SHOWDOWNS = {
       'D..1...M..BB..',
       '..#...........',
       'F...P.1..H    ',
+    ],
+  },
+  drive_in: {
+    id: 'drive_in',
+    name: 'The Drive-In',
+    packLabel: "Lil' Sister",
+    subtitle: "Tonight's feature: Night Terrors!",
+    time: 7,
+    cardSplitCol: 8,
+    enemies: ['shadow_agent'],
+    grid: [
+      '....#.M.#...S...',
+      'D.F#P...F.#...#.',
+      '1.....#....BB.#.',
+      '..P#1.....#BB.#.',
+      'H.....#P........',
+    ],
+  },
+  power_plant: {
+    id: 'power_plant',
+    name: 'Power Plant',
+    packLabel: 'Clerk',
+    subtitle: "They're headed for the town power plant. If we don't stop them now, it'll be too late!",
+    time: 7,
+    cardSplitCol: 8,
+    enemies: ['spiderbot', 'robot_hunter'],
+    grid: [
+      '   P......M.....',
+      'D....2..P...BB..',
+      '...1..F.....BB..',
+      '.S.....1.H......',
+      '   ..P.....F.   ',
     ],
   },
 };
@@ -1848,6 +2197,32 @@ const ADVENTURES = {
     storyIds: ['ask_crush_out', 'once_bitten', 'home_before_dark'],
     bossId: 'dracula',
     showdownId: 'gymnasium',
+  },
+  lil_sister_wolfman: {
+    id: 'lil_sister_wolfman',
+    name: "The Lil' Sister vs Wolfman",
+    description: 'Hit the Skate Rink, Fitness Gym, and Police Station, then survive Night Terrors against Wolfman at The Drive-In.',
+    heroId: 'lil_sister',
+    locationIds: ['skate_rink', 'fitness_gym', 'police_station'],
+    trapSetId: 'lil_sister_traps',
+    trapIds: ['jingle_bells', 'marbles', 'zap_pool', 'power_ballads'],
+    storySetId: 'lil_sister_stories',
+    storyIds: ['grounded', 'bully_brigade', 'home_before_dark'],
+    bossId: 'wolfman',
+    showdownId: 'drive_in',
+  },
+  clerk_mecha_doom: {
+    id: 'clerk_mecha_doom',
+    name: 'The Clerk vs Mecha-Doom',
+    description: 'Defend Fair Diner, Mechanic, and Furniture Store from Spiderbots before cracking Mecha-Doom at the Power Plant.',
+    heroId: 'clerk',
+    locationIds: ['fair_diner', 'mechanic', 'furniture_store'],
+    trapSetId: 'clerk_traps',
+    trapIds: ['silver_bullet', 'flare', 'steel_cage', 'pump_up_the_jam'],
+    storySetId: 'clerk_stories',
+    storyIds: ['tick_tick_boom', 'hack_alien_ship', 'smoldering_crash'],
+    bossId: 'mecha_doom',
+    showdownId: 'power_plant',
   },
 };
 
@@ -2069,7 +2444,10 @@ function createGame(options = {}) {
   const adv = ADVENTURES[options.adventureId || 'weird_guy_wolfman'] || ADVENTURES.weird_guy_wolfman;
   const heroDef = HEROES[options.heroId || adv.heroId];
   const bossDef = BOSSES[options.bossId || adv.bossId];
-  const showdownDef = SHOWDOWNS[options.showdownId || bossDef.showdownId || adv.showdownId];
+  const showdownDef =
+    SHOWDOWNS[
+      options.showdownId || (options.customMix ? bossDef.showdownId : adv.showdownId) || bossDef.showdownId
+    ];
   const locationIds = options.locationIds || adv.locationIds;
   const trapIds = options.trapIds || adv.trapIds;
   const storyIds = options.storyIds || adv.storyIds;
@@ -2094,6 +2472,7 @@ function createGame(options = {}) {
       cost: [...t.cost],
       circled: t.cost.map(() => false),
       built: false,
+      permanent: !!t.permanent,
       usesMax: t.uses,
       usesLeft: t.uses,
     };
@@ -2146,6 +2525,8 @@ function createGame(options = {}) {
       abduct: !!bossDef.abduct,
       feedback: !!bossDef.feedback,
       dominate: !!bossDef.dominate,
+      reconfigure: !!bossDef.reconfigure,
+      weakspot: !!bossDef.weakspot,
       silverShavingsBase: bossDef.silverShavingsBase || null,
       damage: 0,
       defeated: false,
@@ -2165,8 +2546,15 @@ function createGame(options = {}) {
     monsterKidUsedThisTurn: false,
     feedbackUsedThisTurn: false,
     copUsedThisTurn: false,
+    bmxKidUsedThisTurn: false,
+    clerkUsedThisTurn: false,
+    grandmaUsedThisTurn: false,
+    cheerleaderUsedThisTurn: false,
+    mechaReconfigureUsedThisTurn: false,
+    evenMarkedThisTurn: 0,
     freeFocusCharges: 0,
     strobeIgnoredEvilIds: [],
+    jingleBellsTargetId: null,
     bonusTime: 0,
     lastStoryRoll: null,
     dice: [],
@@ -2205,6 +2593,38 @@ function isAllyActive(state, allyId) {
 function isStoryActive(state, storyId) {
   const s = state.stories[storyId];
   return !!(s && s.activated && !s.cleared);
+}
+
+function areTrapsBlocked(state) {
+  const loc = getCurrentLocation(state);
+  return !!(loc && loc.isShowdown && isStoryActive(state, 'hack_alien_ship'));
+}
+
+function getEffectiveEnemyDef(state, enemyTypeId) {
+  const eDef = ENEMIES[enemyTypeId];
+  if (!eDef) return 6;
+  let def = eDef.def;
+  if (isStoryActive(state, 'bully_brigade') && def < 6) {
+    def = Math.min(6, def + 1);
+  }
+  if (state.jingleBellsTargetId === enemyTypeId) {
+    def = Math.max(1, def - 1);
+  }
+  return def;
+}
+
+function getEffectiveBossDef(state) {
+  let def = state.boss.def;
+  if (state.boss.weakspot) {
+    def = Math.max(1, def - (state.plotIconsCollected || 0));
+  }
+  if (isStoryActive(state, 'bully_brigade') && def < 6) {
+    def = Math.min(6, def + 1);
+  }
+  if (state.jingleBellsTargetId === state.bossId) {
+    def = Math.max(1, def - 1);
+  }
+  return def;
 }
 
 function getCell(loc, r, c) {
@@ -2263,6 +2683,7 @@ function getLegalSpaces(
     useSilverBullet = false,
     useCop = false,
     useCanSwing = false,
+    useBmxKid = false,
     adjacentTo = null,
   } = {}
 ) {
@@ -2283,7 +2704,7 @@ function getLegalSpaces(
       const normalConnected = nbs.some(
         (n) => n.type === 'door' || (n.type === 'empty' && n.value !== null)
       );
-      if (useCanSwing) {
+      if (useCanSwing || useBmxKid) {
         if (!isCanSwingReachable(loc, r, c)) continue;
       } else {
         if (!normalConnected) continue;
@@ -2458,6 +2879,52 @@ function chooseLocation(state, locationId) {
   state.finalCountdownQueued = false;
   state.allyRescuedThisTurn = null;
   pushLog(state, `Entered ${loc.name} (${loc.timeLeft} Time).`, 'location');
+
+  if (isStoryActive(state, 'smoldering_crash') && state.stories.smoldering_crash.pendingCrossOut) {
+    state.stories.smoldering_crash.pendingCrossOut = false;
+    state.stories.smoldering_crash.targetLocationId = locationId;
+    let emptyCount = 0;
+    for (let r = 0; r < loc.rows; r++) {
+      for (let c = 0; c < loc.cols; c++) {
+        const cell = loc.cells[r][c];
+        if (cell && cell.type === 'empty' && cell.value === null) emptyCount++;
+      }
+    }
+    const count = Math.min(4, emptyCount);
+    if (count > 0) {
+      state.pending.unshift({
+        type: 'smoldering_cross_out',
+        remaining: count,
+        source: 'Smoldering Crash',
+      });
+      pushLog(state, `Smoldering Crash! Cross out ${count} empty spaces in ${loc.name}.`, 'story');
+    }
+  }
+  return { ok: true };
+}
+
+function useSmolderingCrossOut(state, r, c) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'smoldering_cross_out') {
+    return { ok: false, error: 'No Smoldering Crash cross-out pending' };
+  }
+  const loc = getCurrentLocation(state);
+  const cell = getCell(loc, r, c);
+  if (!cell || cell.type !== 'empty' || cell.value !== null) {
+    return { ok: false, error: 'Choose an empty unmarked space to cross out' };
+  }
+  saveUndoSnapshot(state);
+  cell.type = 'blocked';
+  cell.crossedOut = true;
+  top.remaining--;
+  pushLog(
+    state,
+    `Smoldering Crash: crossed out (${r + 1},${c + 1}) (${top.remaining} left).`,
+    'story'
+  );
+  if (top.remaining <= 0) {
+    state.pending.shift();
+  }
   return { ok: true };
 }
 
@@ -2488,6 +2955,9 @@ function rollStory(state) {
     roll = state.stories[chosen].rolls[0];
   }
   state.stories[chosen].activated = true;
+  if (chosen === 'smoldering_crash') {
+    state.stories[chosen].pendingCrossOut = true;
+  }
   state.lastStoryRoll = { roll, storyId: chosen };
   state.phase = 'choose_location';
   pushLog(state, `Story roll (${roll}): "${state.stories[chosen].name}" activated!`, 'story');
@@ -2609,6 +3079,7 @@ function resolveReporterChoice(state, storyId) {
 
 // --- Step 1 & 2: Roll Dice & Activate Enemies ---
 function checkBearTrapDoubles(state, sourceLabel) {
+  if (areTrapsBlocked(state)) return;
   const bt = state.traps.bear_trap;
   if (!bt || !bt.built || bt.usesLeft <= 0) return;
   if (state.pending.some((p) => p.type === 'bear_trap_offer')) return;
@@ -2670,12 +3141,15 @@ function evaluateEvilEffects(state) {
     const trgCount = evilVals.filter((v) => v >= eDef.trg).length;
     const activations = Math.min(trgCount, aliveByType[typeId]);
     if (activations > 0) {
-      const dmg = activations * eDef.dmg;
-      totalDmg += dmg;
-      sources.push({
-        label: activations > 1 ? `${activations}x ${eDef.name}` : eDef.name,
-        amount: dmg,
-      });
+      const dmg = Math.floor(activations * eDef.dmg);
+      if (dmg > 0) {
+        totalDmg += dmg;
+        sources.push({
+          label: activations > 1 ? `${activations}x ${eDef.name}` : eDef.name,
+          amount: dmg,
+          isEnemy: true,
+        });
+      }
     }
   }
 
@@ -2692,6 +3166,7 @@ function evaluateEvilEffects(state) {
             ? `${state.boss.name} (Deadly x${activations})`
             : state.boss.name,
         amount: dmg,
+        isEnemy: true,
       });
     }
   }
@@ -2701,7 +3176,7 @@ function evaluateEvilEffects(state) {
   let triggersAbduct = false;
   if (isDoubles) {
     totalDmg += 1;
-    sources.push({ label: `Bad Luck (Evil ${evilVals[0]}-${evilVals[1]})`, amount: 1 });
+    sources.push({ label: `Bad Luck (Evil ${evilVals[0]}-${evilVals[1]})`, amount: 1, isEnemy: false });
     if (loc.isShowdown && !state.boss.defeated && state.boss.abduct) {
       const rescuedIds = Object.keys(state.allies).filter(
         (id) => state.allies[id].rescued && !state.allies[id].crossedOut
@@ -2715,9 +3190,27 @@ function evaluateEvilEffects(state) {
   return { totalDmg, sources, triggersAbduct };
 }
 
+function maybeTriggerLilSister(state, hadEnemySource) {
+  if (!hadEnemySource) return;
+  if (state.hero.abilityId !== 'never_believe_me') return;
+  const loc = getCurrentLocation(state);
+  if (!loc || loc.lilSisterTriggered) return;
+  if (getResourceAvailable(state.hero.tracks.health) <= 0) return;
+  loc.lilSisterTriggered = true;
+  state.hero.tracks.focus.bonus = (state.hero.tracks.focus.bonus || 0) + 1;
+  pushLog(
+    state,
+    "You Guys Never Believe Me! First enemy damage here — gained 1 Focus.",
+    'good'
+  );
+}
+
 function rollDice(state) {
   if (state.phase !== 'roll') {
     return { ok: false, error: 'Cannot roll dice in current phase' };
+  }
+  if (state.pending.length > 0) {
+    return { ok: false, error: 'Resolve pending location effect before rolling dice' };
   }
   const loc = getCurrentLocation(state);
   if (!loc) return { ok: false, error: 'No active location' };
@@ -2729,6 +3222,12 @@ function rollDice(state) {
   state.monsterKidUsedThisTurn = false;
   state.feedbackUsedThisTurn = false;
   state.copUsedThisTurn = false;
+  state.bmxKidUsedThisTurn = false;
+  state.clerkUsedThisTurn = false;
+  state.grandmaUsedThisTurn = false;
+  state.cheerleaderUsedThisTurn = false;
+  state.mechaReconfigureUsedThisTurn = false;
+  state.evenMarkedThisTurn = 0;
   state.freeFocusCharges = 0;
   state.strobeIgnoredEvilIds = [];
   state.pendingDamage = null;
@@ -2788,6 +3287,9 @@ function rollDice(state) {
 }
 
 function useSmokeBomb(state) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
   if (state.phase !== 'resolve_damage' || !state.pendingDamage || state.pendingDamage.remaining <= 0) {
     return { ok: false, error: 'No incoming damage to block' };
   }
@@ -2825,6 +3327,9 @@ function usePopularGirlHealth(state) {
 }
 
 function useStrobeLights(state, evilDieId) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
   if (state.phase !== 'resolve_damage' || !state.pendingDamage) {
     return { ok: false, error: 'Use Strobe Lights during Step 2 before enemies strike' };
   }
@@ -2855,7 +3360,78 @@ function useStrobeLights(state, evilDieId) {
   return { ok: true };
 }
 
+function useMarbles(state, evilDieId) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
+  if (state.phase !== 'resolve_damage' || !state.pendingDamage) {
+    return { ok: false, error: 'Use Marbles during Step 2 before enemies activate' };
+  }
+  const mb = state.traps.marbles;
+  if (!mb || !mb.built || mb.usesLeft <= 0) {
+    return { ok: false, error: 'Marbles is not available' };
+  }
+  const d = state.dice.find((x) => x.id === evilDieId && x.kind === 'evil');
+  if (!d) return { ok: false, error: 'Select an Evil Die to reroll' };
+  clearUndo(state);
+  mb.usesLeft--;
+  const oldVal = d.value;
+  d.value = rollD6(state);
+  const ev = evaluateEvilEffects(state);
+  const alreadyMitigated = state.pendingDamage.mitigatedCount || 0;
+  state.pendingDamage.total = ev.totalDmg;
+  state.pendingDamage.remaining = Math.max(0, ev.totalDmg - alreadyMitigated);
+  state.pendingDamage.sources = ev.sources;
+  state.pendingDamage.triggersAbduct = ev.triggersAbduct;
+  state.pendingDamage.mitigated.push(`Marbles (Evil ${oldVal}→${d.value})`);
+  pushLog(
+    state,
+    `Marbles rerolled Evil ${oldVal} -> ${d.value} (${state.pendingDamage.remaining} dmg remaining).`,
+    'trap'
+  );
+  return { ok: true };
+}
+
+function useFlare(state, evilDieId, goodDieId) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
+  if (state.phase !== 'resolve_damage' || !state.pendingDamage) {
+    return { ok: false, error: 'Use Flare during Step 2 before enemies activate' };
+  }
+  const fl = state.traps.flare;
+  if (!fl || !fl.built || fl.usesLeft <= 0) {
+    return { ok: false, error: 'Flare is not available' };
+  }
+  const ed = state.dice.find((x) => x.id === evilDieId && x.kind === 'evil');
+  const gd = state.dice.find((x) => x.id === goodDieId && x.kind === 'good');
+  if (!ed || !gd) return { ok: false, error: 'Choose an Evil Die and a Good Die to match' };
+  if (ed.value === gd.value) {
+    return { ok: false, error: 'Those dice already show the same number' };
+  }
+  saveUndoSnapshot(state);
+  fl.usesLeft--;
+  const oldVal = ed.value;
+  ed.value = gd.value;
+  const ev = evaluateEvilEffects(state);
+  const alreadyMitigated = state.pendingDamage.mitigatedCount || 0;
+  state.pendingDamage.total = ev.totalDmg;
+  state.pendingDamage.remaining = Math.max(0, ev.totalDmg - alreadyMitigated);
+  state.pendingDamage.sources = ev.sources;
+  state.pendingDamage.triggersAbduct = ev.triggersAbduct;
+  state.pendingDamage.mitigated.push(`Flare (Evil ${oldVal}→${ed.value})`);
+  pushLog(
+    state,
+    `Flare changed Evil ${oldVal} -> ${ed.value} to match Good Die (${state.pendingDamage.remaining} dmg remaining).`,
+    'trap'
+  );
+  return { ok: true };
+}
+
 function useOilSlick(state) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
   const os = state.traps.oil_slick;
   if (!os || !os.built || os.usesLeft <= 0) {
     return { ok: false, error: 'Oil Slick is not available' };
@@ -2912,6 +3488,7 @@ function confirmDamage(state) {
   }
   saveUndoSnapshot(state);
   const dmg = state.pendingDamage.remaining;
+  const hadEnemySource = state.pendingDamage.sources.some((s) => s.isEnemy);
   const triggersAbduct = !!state.pendingDamage.triggersAbduct;
   state.pendingDamage = null;
 
@@ -2937,6 +3514,10 @@ function confirmDamage(state) {
     clearUndo(state);
     pushLog(state, 'You ran out of Health! The night is lost.', 'danger');
     return { ok: true, defeated: true };
+  }
+
+  if (dmg > 0) {
+    maybeTriggerLilSister(state, hadEnemySource);
   }
 
   state.phase = 'mark';
@@ -3178,7 +3759,171 @@ function useMonsterKid(state, goodDieIdx, evilDieIdx) {
   return { ok: true };
 }
 
+function useClerkAbility(state, goodDieIdx, evilDieIdx) {
+  if (state.phase !== 'mark' || state.pending.length > 0) {
+    return { ok: false, error: 'Use But Have You Seen This? during Step 3' };
+  }
+  if (state.hero.abilityId !== 'have_you_seen_this') {
+    return { ok: false, error: 'Only The Clerk has But Have You Seen This?' };
+  }
+  if (state.clerkUsedThisTurn) {
+    return { ok: false, error: 'But Have You Seen This? can only be used once per turn' };
+  }
+  const gd = state.dice[goodDieIdx];
+  const ed = state.dice[evilDieIdx];
+  if (!gd || gd.kind !== 'good' || gd.used || gd.discarded) {
+    return { ok: false, error: 'Select an unused Good Die to change' };
+  }
+  if (!ed || ed.kind !== 'evil') {
+    return { ok: false, error: 'Select an Evil Die to match' };
+  }
+  if (gd.value === ed.value) {
+    return { ok: false, error: 'That Good Die already matches the Evil Die' };
+  }
+  saveUndoSnapshot(state);
+  const oldVal = gd.value;
+  gd.value = ed.value;
+  state.clerkUsedThisTurn = true;
+  pushLog(
+    state,
+    `The Clerk: changed Good ${oldVal} -> ${gd.value} to match Evil Die!`,
+    'good'
+  );
+  checkBearTrapDoubles(state, 'The Clerk doubles');
+  return { ok: true };
+}
+
+function useGrandma(state, dieIndices) {
+  if (state.phase !== 'mark' || state.pending.length > 0) {
+    return { ok: false, error: 'Use The Grandma during Step 3' };
+  }
+  if (!isAllyActive(state, 'grandma')) {
+    return { ok: false, error: 'The Grandma is not active' };
+  }
+  if (state.grandmaUsedThisTurn) {
+    return { ok: false, error: 'The Grandma can only be used once per turn' };
+  }
+  if (!Array.isArray(dieIndices) || dieIndices.length === 0) {
+    return { ok: false, error: 'Select at least one unused Good Die to reroll' };
+  }
+  const uniq = [...new Set(dieIndices)];
+  for (const idx of uniq) {
+    const d = state.dice[idx];
+    if (!d || d.kind !== 'good' || d.used || d.discarded) {
+      return { ok: false, error: 'The Grandma can only reroll unused Good Dice' };
+    }
+  }
+  clearUndo(state);
+  state.grandmaUsedThisTurn = true;
+  const changes = [];
+  for (const idx of uniq) {
+    const d = state.dice[idx];
+    const oldVal = d.value;
+    d.value = rollD6(state);
+    changes.push(`${oldVal}->${d.value}`);
+  }
+  pushLog(state, `The Grandma rerolled Good Dice: ${changes.join(', ')}.`, 'ally');
+  checkBearTrapDoubles(state, 'The Grandma reroll doubles');
+  return { ok: true };
+}
+
+function useCheerleader(state, goodDieIdx) {
+  if (state.phase !== 'mark' || state.pending.length > 0) {
+    return { ok: false, error: 'Use The Cheerleader during Step 3' };
+  }
+  if (!isAllyActive(state, 'cheerleader')) {
+    return { ok: false, error: 'The Cheerleader is not active' };
+  }
+  if (state.cheerleaderUsedThisTurn) {
+    return { ok: false, error: 'The Cheerleader can only be used once per turn' };
+  }
+  const gd = state.dice[goodDieIdx];
+  if (!gd || gd.kind !== 'good' || gd.used || gd.discarded) {
+    return { ok: false, error: 'Select an unused Good Die to change to 3' };
+  }
+  if (gd.value === 3) {
+    return { ok: false, error: 'That die is already a 3' };
+  }
+  saveUndoSnapshot(state);
+  const oldVal = gd.value;
+  gd.value = 3;
+  state.cheerleaderUsedThisTurn = true;
+  pushLog(state, `The Cheerleader: changed Good ${oldVal} -> 3!`, 'ally');
+  checkBearTrapDoubles(state, 'The Cheerleader doubles');
+  return { ok: true };
+}
+
+function useZapPool(state, goodDieId) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
+  if (state.phase !== 'mark' || state.pending.length > 0) {
+    return { ok: false, error: 'Use Zap Pool while marking dice' };
+  }
+  const zp = state.traps.zap_pool;
+  if (!zp || !zp.built || zp.usesLeft <= 0) {
+    return { ok: false, error: 'Zap Pool is not available' };
+  }
+  if (getResourceAvailable(state.hero.tracks.stamina) <= 0) {
+    return { ok: false, error: 'Zap Pool requires 1 Stamina' };
+  }
+  const gd = state.dice.find((d) => d.id === goodDieId && d.kind === 'good');
+  if (!gd) {
+    return { ok: false, error: 'Select a Good Die rolled this turn to copy' };
+  }
+  saveUndoSnapshot(state);
+  zp.usesLeft--;
+  spendOneResource(state.hero.tracks.stamina);
+  state.pending.unshift({
+    type: 'free_die',
+    value: gd.value,
+    source: 'Zap Pool',
+  });
+  pushLog(state, `Zap Pool: spent 1 Stamina to mark a bonus ${gd.value}!`, 'trap');
+  return { ok: true };
+}
+
+function usePowerBallads(state, resource) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
+  if (state.phase !== 'mark' || state.pending.length > 0) {
+    return { ok: false, error: 'Use Power Ballads while marking dice' };
+  }
+  const pb = state.traps.power_ballads;
+  if (!pb || !pb.built || pb.usesLeft <= 0) {
+    return { ok: false, error: 'Power Ballads is not available' };
+  }
+  if (!['health', 'stamina', 'focus'].includes(resource)) {
+    return { ok: false, error: 'Choose Health, Stamina, or Focus' };
+  }
+  const track = state.hero.tracks[resource];
+  const lockedCount = track.groups.filter((g) => !g.unlocked).length;
+  if (lockedCount === 0) {
+    return { ok: false, error: `${resource} track is already fully upgraded` };
+  }
+  saveUndoSnapshot(state);
+  pb.usesLeft--;
+  let unlocked = 0;
+  for (const g of track.groups) {
+    if (!g.unlocked) {
+      g.unlocked = true;
+      unlocked++;
+      state.stats.upgradeGroupsUnlocked++;
+    }
+  }
+  pushLog(
+    state,
+    `Power Ballads! Unlocked all ${unlocked} remaining ${resource} upgrades (+${unlocked * 2} pts)!`,
+    'trap'
+  );
+  return { ok: true };
+}
+
 function usePumpUpTheJam(state) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
   if (state.phase !== 'mark' || state.pending.length > 0) {
     return { ok: false, error: 'Use Pump Up The Jam while marking dice' };
   }
@@ -3205,6 +3950,9 @@ function usePumpUpTheJam(state) {
 }
 
 function useSteelCage(state) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
   const top = state.pending[0];
   if (!top || top.type !== 'reward_choice') {
     return { ok: false, error: 'No defeated enemy reward active' };
@@ -3230,6 +3978,9 @@ function useSteelCage(state) {
 }
 
 function activateFinalCountdown(state) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
   if (state.phase !== 'mark') {
     return { ok: false, error: 'Use Final Countdown during your turn' };
   }
@@ -3286,9 +4037,26 @@ function grantStoryReward(state, storyId, sourceLabel) {
   } else if (stDef.rewardType === 'gain_stamina') {
     state.hero.tracks.stamina.bonus += stDef.rewardCount;
     pushLog(state, `Gained ${stDef.rewardCount} bonus Stamina!`, 'good');
+  } else if (stDef.rewardType === 'gain_health') {
+    state.hero.tracks.health.bonus += stDef.rewardCount;
+    pushLog(state, `Gained ${stDef.rewardCount} bonus Health!`, 'good');
   } else if (stDef.rewardType === 'gain_time') {
     state.bonusTime = (state.bonusTime || 0) + stDef.rewardCount;
     pushLog(state, `Gained ${stDef.rewardCount} bonus Time icons!`, 'good');
+  } else if (stDef.rewardType === 'trap_use') {
+    const eligible = state.trapOrder.filter((tid) => !state.traps[tid].permanent);
+    if (eligible.length > 0) {
+      state.pending.push({
+        type: 'tech_upgrade_choice',
+        trapIds: eligible,
+        source: stDef.rewardName,
+      });
+    }
+  } else if (stDef.rewardType === 'gain_plot') {
+    state.plotIconsCollected += stDef.rewardCount;
+    pushLog(state, `Gained ${stDef.rewardCount} Plot Icon (Blueprints)!`, 'good');
+    clearImaginingThings(state, 'gained Plot Icon');
+    checkBossVictory(state);
   }
 }
 
@@ -3376,6 +4144,12 @@ function collectIcon(state, cell) {
           : `Collected Plot Icon (${state.plotIconsCollected}/3 to neutralize Dracula Dominate).`,
         'good'
       );
+    } else if (state.boss.weakspot) {
+      pushLog(
+        state,
+        `Collected Plot Icon! ${state.boss.name} DEF is now ${getEffectiveBossDef(state)}.`,
+        'good'
+      );
     } else {
       pushLog(state, 'Collected Plot Icon!', 'good');
     }
@@ -3445,11 +4219,46 @@ function checkBossVictory(state) {
   return false;
 }
 
+function maybeTriggerTickTickBoom(state) {
+  if (!isStoryActive(state, 'tick_tick_boom')) return;
+  const candidates = [];
+  for (const id of state.locationOrder) {
+    const l = state.locations[id];
+    if (l && !l.completed && l.timeLeft > 0) candidates.push(l);
+  }
+  const sd = state.locations[state.showdownId];
+  if (sd && !state.boss.defeated && sd.timeLeft > 0) candidates.push(sd);
+  if (candidates.length === 0) return;
+  if (candidates.length === 1) {
+    candidates[0].timeLeft = Math.max(0, candidates[0].timeLeft - 1);
+    pushLog(
+      state,
+      `Tick. Tick. Boom!: crossed out 1 Time at ${candidates[0].name} (${candidates[0].timeLeft} left).`,
+      'danger'
+    );
+  } else {
+    state.pending.push({
+      type: 'tick_tick_boom_time',
+      locationIds: candidates.map((l) => l.id),
+      source: 'Tick. Tick. Boom!',
+    });
+    pushLog(
+      state,
+      'Tick. Tick. Boom! Marked a 6 — choose an unfinished location to lose 1 Time.',
+      'story'
+    );
+  }
+}
+
 function applySpaceMark(state, r, c, value, markedBy) {
   const loc = getCurrentLocation(state);
   const cell = loc.cells[r][c];
   cell.value = value;
   cell.markedBy = markedBy;
+
+  if (value % 2 === 0) {
+    state.evenMarkedThisTurn = (state.evenMarkedThisTurn || 0) + 1;
+  }
 
   // 1. Check adjacent Upgrades & Plot Icons
   for (const nb of getNeighbors(loc, r, c)) {
@@ -3462,16 +4271,19 @@ function applySpaceMark(state, r, c, value, markedBy) {
   }
 
   // 2. Check adjacent Minion Enemies
+  let defeatedAnyMinion = false;
   for (const nb of getNeighbors(loc, r, c)) {
     if (nb.type === 'enemy') {
       const e = loc.enemies[nb.enemyIdx];
       if (!e.defeated) {
         const eDef = ENEMIES[e.typeId];
-        if (value >= eDef.def) {
+        const effDef = getEffectiveEnemyDef(state, e.typeId);
+        if (value >= effDef) {
           e.damage++;
           pushLog(state, `Hit ${eDef.name} (${e.damage}/${e.life}).`, 'combat');
           if (e.damage >= e.life) {
             e.defeated = true;
+            defeatedAnyMinion = true;
             state.stats.enemiesDefeated++;
             pushLog(state, `Defeated ${eDef.name}! (+5 pts)`, 'good');
             state.pending.push({
@@ -3496,9 +4308,21 @@ function applySpaceMark(state, r, c, value, markedBy) {
     }
   }
 
+  if (defeatedAnyMinion && loc.enemies.length > 0 && loc.enemies.every((en) => en.defeated)) {
+    if (isStoryActive(state, 'bully_brigade')) {
+      state.stories.bully_brigade.cleared = true;
+      grantStoryReward(state, 'bully_brigade', 'Cleared Bully Brigade!');
+    }
+    if (isStoryActive(state, 'tick_tick_boom')) {
+      state.stories.tick_tick_boom.cleared = true;
+      grantStoryReward(state, 'tick_tick_boom', 'Cleared Tick. Tick. Boom!!');
+    }
+  }
+
   // 3. Check Boss adjacency (damage + Silver Shavings if Wolfman)
   if (loc.isShowdown && !state.boss.defeated && isAdjacentToBoss(loc, r, c)) {
-    if (value >= state.boss.def) {
+    const effBossDef = getEffectiveBossDef(state);
+    if (value >= effBossDef) {
       state.boss.damage++;
       pushLog(
         state,
@@ -3528,6 +4352,17 @@ function applySpaceMark(state, r, c, value, markedBy) {
     );
   }
 
+  // 4b. Tick. Tick. Boom! penalty when marking a 6
+  if (value === 6) {
+    maybeTriggerTickTickBoom(state);
+  }
+
+  // 4c. Hack Alien Ship clear condition (mark 3 even numbers in a turn)
+  if (isStoryActive(state, 'hack_alien_ship') && (state.evenMarkedThisTurn || 0) >= 3) {
+    state.stories.hack_alien_ship.cleared = true;
+    grantStoryReward(state, 'hack_alien_ship', 'Cleared Hack Alien Ship!');
+  }
+
   // 5. Homework First! clear condition (sequence of 3+ unique numbers)
   if (isStoryActive(state, 'homework_first') && hasSequentialUniqueRun(loc, 3)) {
     state.stories.homework_first.cleared = true;
@@ -3550,6 +4385,12 @@ function applySpaceMark(state, r, c, value, markedBy) {
         `Rescued ${ALLIES[loc.allyId].name}! Finish marking your dice — their ability activates next turn.`,
         'ally'
       );
+      if (loc.allyId === 'mallrat') {
+        state.pending.push({
+          type: 'mallrat_choice',
+          source: 'The Mallrat',
+        });
+      }
       clearImaginingThings(state, `rescued ${ALLIES[loc.allyId].name}`);
       clearAskCrushOut(state, `rescued ${ALLIES[loc.allyId].name}`);
     }
@@ -3579,6 +4420,18 @@ function applyTrapCircle(state, trapId, slotIndex) {
     trap.built = true;
     state.stats.trapsBuilt++;
     pushLog(state, `Trap built: ${trap.name}! Usable immediately.`, 'trap');
+    if (trapId === 'jingle_bells') {
+      const seen = new Set();
+      for (const l of Object.values(state.locations)) {
+        for (const tid of l.enemyTypes) seen.add(tid);
+      }
+      seen.add(state.bossId);
+      state.pending.unshift({
+        type: 'jingle_bells_choice',
+        enemyIds: [...seen],
+        source: 'Jingle Bells',
+      });
+    }
     if (state.hero.abilityId === 'connect_the_dots') {
       state.pending.push({ type: 'free_die', value: 2, source: 'Connect the Dots' });
       state.pending.push({ type: 'free_die', value: 3, source: 'Connect the Dots' });
@@ -3603,6 +4456,7 @@ function markDieInLocation(
     useSilverBullet = false,
     useCop = false,
     useCanSwing = false,
+    useBmxKid = false,
     useNewWave = false,
   } = {}
 ) {
@@ -3620,6 +4474,9 @@ function markDieInLocation(
   }
   const die = state.dice[dieIndex];
 
+  if ((useCrossbow || useSilverBullet || useCanSwing || useNewWave) && areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
   if (useCrossbow) {
     const cb = state.traps.crossbow;
     if (!cb || !cb.built || cb.usesLeft <= 0) return { ok: false, error: 'Crossbow is not available' };
@@ -3637,8 +4494,14 @@ function markDieInLocation(
     const cs = state.traps.can_swing;
     if (!cs || !cs.built || cs.usesLeft <= 0) return { ok: false, error: 'Can Swing is not available' };
   }
+  if (useBmxKid) {
+    if (!isAllyActive(state, 'bmx_kid') || state.bmxKidUsedThisTurn) {
+      return { ok: false, error: 'The BMX Kid is not available this turn' };
+    }
+  }
 
-  let effVal = die.value;
+  let baseVal = die.value;
+  let effVal = baseVal;
   if (useCrossbow) effVal = Math.min(6, effVal + 2);
   if (useCop) effVal = Math.min(6, effVal + 1);
 
@@ -3648,24 +4511,57 @@ function markDieInLocation(
     if (effVal !== 3) return { ok: false, error: 'New Wave requires marking a 3' };
   }
 
-  const legal = getLegalSpaces(state, { useCrossbow, useSilverBullet, useCop, useCanSwing });
+  const legal = getLegalSpaces(state, {
+    useCrossbow,
+    useSilverBullet,
+    useCop,
+    useCanSwing,
+    useBmxKid,
+  });
   if (!legal.some((p) => p.r === r && p.c === c)) {
     return {
       ok: false,
       error: useCanSwing
         ? 'Can Swing skips 1 space to mark next to an enemy'
-        : useSilverBullet
-          ? 'Silver Bullet must be marked next to an enemy with an adjacent empty space'
-          : useCrossbow || useCop
-            ? 'Must be marked adjacent to an undefeated enemy'
-            : 'Space is not legally adjacent to the Door or a marked space',
+        : useBmxKid
+          ? 'The BMX Kid jumps orthogonally over 1 square to an empty space'
+          : useSilverBullet
+            ? 'Silver Bullet must be marked next to an enemy with an adjacent empty space'
+            : useCrossbow || useCop
+              ? 'Must be marked adjacent to an undefeated enemy'
+              : 'Space is not legally adjacent to the Door or a marked space',
     };
   }
 
-  saveUndoSnapshot(state);
+  const loc = getCurrentLocation(state);
+  const triggersReconfigure =
+    loc.isShowdown &&
+    !state.boss.defeated &&
+    state.boss.reconfigure &&
+    !state.mechaReconfigureUsedThisTurn &&
+    isAdjacentToBoss(loc, r, c);
+
+  if (triggersReconfigure) {
+    clearUndo(state);
+    state.mechaReconfigureUsedThisTurn = true;
+    const origVal = baseVal;
+    baseVal = rollD6(state);
+    die.value = baseVal;
+    effVal = baseVal;
+    if (useCrossbow) effVal = Math.min(6, effVal + 2);
+    if (useCop) effVal = Math.min(6, effVal + 1);
+    pushLog(
+      state,
+      `${state.boss.name} Reconfigure! Rerolled ${origVal} -> ${baseVal} before marking.`,
+      'boss'
+    );
+  } else {
+    saveUndoSnapshot(state);
+  }
+
   if (useCrossbow) {
     state.traps.crossbow.usesLeft--;
-    pushLog(state, `Crossbow boosted ${die.value} -> ${Math.min(6, die.value + 2)}!`, 'trap');
+    pushLog(state, `Crossbow boosted ${baseVal} -> ${Math.min(6, baseVal + 2)}!`, 'trap');
   }
   if (useCop) {
     state.copUsedThisTurn = true;
@@ -3675,18 +4571,23 @@ function markDieInLocation(
     state.traps.can_swing.usesLeft--;
     pushLog(state, 'Can Swing: skipped a space to land next to an enemy!', 'trap');
   }
+  if (useBmxKid) {
+    state.bmxKidUsedThisTurn = true;
+    pushLog(state, 'The BMX Kid: jumped over 1 square!', 'ally');
+  }
   if (useSilverBullet) {
     state.traps.silver_bullet.usesLeft--;
     pushLog(state, `Silver Bullet fired! Mark a ${Math.max(1, effVal - 1)} next to (${r + 1},${c + 1}).`, 'trap');
   }
-  if (useNewWave) {
+  const fireNewWave = useNewWave && effVal === 3;
+  if (fireNewWave) {
     state.traps.new_wave.usesLeft--;
   }
 
   die.used = true;
   applySpaceMark(state, r, c, effVal, die.kind);
 
-  if (useNewWave && state.phase !== 'game_over') {
+  if (fireNewWave && state.phase !== 'game_over') {
     applyNewWaveColumn(state, r, c);
   }
 
@@ -3808,6 +4709,9 @@ function resolveDominate(
     return { ok: true };
   }
   if (useSmoke) {
+    if (areTrapsBlocked(state)) {
+      return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+    }
     const sb = state.traps.smoke_bomb;
     if (!sb || !sb.built || sb.usesLeft <= 0) {
       return { ok: false, error: 'Smoke Bomb not available' };
@@ -3845,6 +4749,8 @@ function resolveDominate(
       state.endReason = 'health';
       clearUndo(state);
       pushLog(state, 'You ran out of Health! Dracula claims the night.', 'danger');
+    } else {
+      maybeTriggerLilSister(state, true);
     }
     return { ok: true };
   }
@@ -3871,7 +4777,104 @@ function resolveArcadeKid(state, resource) {
   return { ok: true };
 }
 
+function resolveMallrat(state, resource) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'mallrat_choice') {
+    return { ok: false, error: 'The Mallrat upgrade not pending' };
+  }
+  if (!['stamina', 'focus', 'song'].includes(resource)) {
+    return { ok: false, error: 'Choose Stamina, Focus, or Song' };
+  }
+  saveUndoSnapshot(state);
+  state.pending.shift();
+  const unlocked = unlockNextGroup(state.hero.tracks[resource]);
+  if (resource === 'song') {
+    if (unlocked) {
+      state.stats.songsCollected++;
+      pushLog(state, 'The Mallrat: unlocked a Song upgrade (+3 pts)!', 'ally');
+    } else {
+      state.hero.tracks.song.bonus++;
+      state.stats.songsCollected++;
+      pushLog(state, 'The Mallrat: gained 1 bonus Song (+3 pts)!', 'ally');
+    }
+  } else if (unlocked) {
+    state.stats.upgradeGroupsUnlocked++;
+    pushLog(state, `The Mallrat: unlocked a ${resource} upgrade (+2 pts)!`, 'ally');
+  } else {
+    pushLog(state, `The Mallrat: ${resource} track is already full.`, 'ally');
+  }
+  return { ok: true };
+}
+
+function resolveJingleBells(state, enemyId) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'jingle_bells_choice') {
+    return { ok: false, error: 'Jingle Bells target choice not pending' };
+  }
+  if (!top.enemyIds.includes(enemyId)) {
+    return { ok: false, error: 'Invalid enemy type selection' };
+  }
+  saveUndoSnapshot(state);
+  state.jingleBellsTargetId = enemyId;
+  state.pending.shift();
+  const name = ENEMIES[enemyId] ? ENEMIES[enemyId].name : BOSSES[enemyId] ? BOSSES[enemyId].name : enemyId;
+  pushLog(state, `Jingle Bells: ${name} DEF is permanently -1!`, 'trap');
+  if (state.phase === 'showdown_setup' && state.pending.length === 0) {
+    state.phase = 'roll';
+  }
+  return { ok: true };
+}
+
+function resolveTickTickBoom(state, locationId) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'tick_tick_boom_time') {
+    return { ok: false, error: 'Tick. Tick. Boom! time loss not pending' };
+  }
+  if (!top.locationIds.includes(locationId)) {
+    return { ok: false, error: 'Invalid unfinished location selection' };
+  }
+  const loc = state.locations[locationId];
+  if (!loc || loc.timeLeft <= 0) {
+    return { ok: false, error: 'Selected location has no Time left to cross out' };
+  }
+  saveUndoSnapshot(state);
+  loc.timeLeft = Math.max(0, loc.timeLeft - 1);
+  state.pending.shift();
+  pushLog(
+    state,
+    `Tick. Tick. Boom!: crossed out 1 Time at ${loc.name} (${loc.timeLeft} left).`,
+    'danger'
+  );
+  return { ok: true };
+}
+
+function resolveTechUpgrade(state, trapId) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'tech_upgrade_choice') {
+    return { ok: false, error: 'Tech upgrade choice not pending' };
+  }
+  if (!top.trapIds.includes(trapId)) {
+    return { ok: false, error: 'Invalid trap selection' };
+  }
+  const trap = state.traps[trapId];
+  if (!trap || trap.permanent) {
+    return { ok: false, error: 'Trap cannot gain checkboxes' };
+  }
+  saveUndoSnapshot(state);
+  trap.usesMax++;
+  trap.usesLeft++;
+  state.pending.shift();
+  pushLog(state, `Tech upgrade: ${trap.name} gained +1 use checkbox (${trap.usesLeft}/${trap.usesMax})!`, 'trap');
+  if (state.phase === 'showdown_setup' && state.pending.length === 0) {
+    state.phase = 'roll';
+  }
+  return { ok: true };
+}
+
 function acceptBearTrap(state) {
+  if (areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+  }
   const top = state.pending[0];
   if (!top || top.type !== 'bear_trap_offer') {
     return { ok: false, error: 'No Bear Trap offer active' };
@@ -3912,12 +4915,16 @@ function markPendingDieInLocation(
     useSilverBullet = false,
     useCop = false,
     useCanSwing = false,
+    useBmxKid = false,
     useNewWave = false,
   } = {}
 ) {
   const top = state.pending[0];
   if (!top || top.type !== 'free_die') {
     return { ok: false, error: 'No free reward die pending' };
+  }
+  if ((useCrossbow || useSilverBullet || useCanSwing || useNewWave) && areTrapsBlocked(state)) {
+    return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
   }
   if (useCrossbow) {
     const cb = state.traps.crossbow;
@@ -3936,8 +4943,14 @@ function markPendingDieInLocation(
     const cs = state.traps.can_swing;
     if (!cs || !cs.built || cs.usesLeft <= 0) return { ok: false, error: 'Can Swing is not available' };
   }
+  if (useBmxKid) {
+    if (!isAllyActive(state, 'bmx_kid') || state.bmxKidUsedThisTurn) {
+      return { ok: false, error: 'The BMX Kid is not available this turn' };
+    }
+  }
 
-  let effVal = top.value;
+  let baseVal = top.value;
+  let effVal = baseVal;
   if (useCrossbow) effVal = Math.min(6, effVal + 2);
   if (useCop) effVal = Math.min(6, effVal + 1);
 
@@ -3952,16 +4965,41 @@ function markPendingDieInLocation(
     useSilverBullet,
     useCop,
     useCanSwing,
+    useBmxKid,
     adjacentTo: top.adjacentTo || null,
   });
   if (!legal.some((p) => p.r === r && p.c === c)) {
     return { ok: false, error: 'Space is not legally markable' };
   }
 
-  saveUndoSnapshot(state);
+  const loc = getCurrentLocation(state);
+  const triggersReconfigure =
+    loc.isShowdown &&
+    !state.boss.defeated &&
+    state.boss.reconfigure &&
+    !state.mechaReconfigureUsedThisTurn &&
+    isAdjacentToBoss(loc, r, c);
+
+  if (triggersReconfigure) {
+    clearUndo(state);
+    state.mechaReconfigureUsedThisTurn = true;
+    const origVal = baseVal;
+    baseVal = rollD6(state);
+    effVal = baseVal;
+    if (useCrossbow) effVal = Math.min(6, effVal + 2);
+    if (useCop) effVal = Math.min(6, effVal + 1);
+    pushLog(
+      state,
+      `${state.boss.name} Reconfigure! Rerolled ${origVal} -> ${baseVal} before marking.`,
+      'boss'
+    );
+  } else {
+    saveUndoSnapshot(state);
+  }
+
   if (useCrossbow) {
     state.traps.crossbow.usesLeft--;
-    pushLog(state, `Crossbow boosted ${top.source} ${top.value} -> ${Math.min(6, top.value + 2)}!`, 'trap');
+    pushLog(state, `Crossbow boosted ${top.source} ${baseVal} -> ${Math.min(6, baseVal + 2)}!`, 'trap');
   }
   if (useCop) {
     state.copUsedThisTurn = true;
@@ -3971,18 +5009,23 @@ function markPendingDieInLocation(
     state.traps.can_swing.usesLeft--;
     pushLog(state, 'Can Swing: skipped a space to land next to an enemy!', 'trap');
   }
+  if (useBmxKid) {
+    state.bmxKidUsedThisTurn = true;
+    pushLog(state, 'The BMX Kid: jumped over 1 square!', 'ally');
+  }
   if (useSilverBullet) {
     state.traps.silver_bullet.usesLeft--;
     pushLog(state, `Silver Bullet fired! Mark a ${Math.max(1, effVal - 1)} next to (${r + 1},${c + 1}).`, 'trap');
   }
-  if (useNewWave) {
+  const fireNewWave = useNewWave && effVal === 3;
+  if (fireNewWave) {
     state.traps.new_wave.usesLeft--;
   }
 
   state.pending.shift();
   applySpaceMark(state, r, c, effVal, 'reward');
 
-  if (useNewWave && state.phase !== 'game_over') {
+  if (fireNewWave && state.phase !== 'game_over') {
     applyNewWaveColumn(state, r, c);
   }
 
@@ -4068,7 +5111,9 @@ function skipPending(state) {
     top.type === 'abduct_ally' ||
     top.type === 'imagining_things_discard' ||
     top.type === 'ask_crush_out_reduce' ||
-    top.type === 'dracula_dominate'
+    top.type === 'dracula_dominate' ||
+    top.type === 'smoldering_cross_out' ||
+    top.type === 'tick_tick_boom_time'
   ) {
     return { ok: false, error: 'This effect cannot be skipped' };
   }
@@ -4094,11 +5139,24 @@ function canAdvanceTime(state) {
   return state.dice.every((d) => d.used || d.discarded);
 }
 
+function maybeClearSmolderingCrash(state, loc) {
+  if (
+    isStoryActive(state, 'smoldering_crash') &&
+    state.stories.smoldering_crash.targetLocationId === loc.id
+  ) {
+    state.stories.smoldering_crash.cleared = true;
+    grantStoryReward(state, 'smoldering_crash', 'Cleared Smoldering Crash!');
+  }
+}
+
 function advanceTime(state, { useTripWire = false, useBonusTime = false } = {}) {
   if (!canAdvanceTime(state)) {
     return { ok: false, error: 'Finish marking all dice and resolving rewards first' };
   }
   if (useTripWire) {
+    if (areTrapsBlocked(state)) {
+      return { ok: false, error: 'Hack Alien Ship blocks Trap activations until cleared' };
+    }
     const tw = state.traps.trip_wire;
     if (state.extraTurn || !tw || !tw.built || tw.usesLeft <= 0) {
       return { ok: false, error: 'Trip Wire cannot be used right now' };
@@ -4149,6 +5207,7 @@ function advanceTime(state, { useTripWire = false, useBonusTime = false } = {}) 
       state.stories.home_before_dark.cleared = true;
       grantStoryReward(state, 'home_before_dark', 'Cleared Home Before Dark!');
     }
+    maybeClearSmolderingCrash(state, loc);
     transitionAfterStartingLocation(state);
     return { ok: true };
   }
@@ -4174,6 +5233,7 @@ function advanceTime(state, { useTripWire = false, useBonusTime = false } = {}) 
       loc.completed = true;
       state.locationsCompleted++;
       pushLog(state, `Time ran out at ${loc.name}. Moving on!`, 'location');
+      maybeClearSmolderingCrash(state, loc);
       transitionAfterStartingLocation(state);
       return { ok: true };
     }
@@ -4221,7 +5281,7 @@ function calculateScore(state) {
   return { total, items, victory: state.outcome === 'victory' };
 }
 
-Object.assign(M, { cloneState, serializeState, deserializeState, canUndo, undo, getResourceAvailable, getResourceTotal, getAvailablePlotIcons, createGame, getCurrentLocation, isAllyActive, isStoryActive, isAdjacentToUndefeatedEnemy, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, hasSequentialUniqueRun, getWolfmanProgress, getSelectableRolledDice, canDieBePlaced, chooseLocation, rollStory, resolveOnceBitten, resolveAbduct, resolveReporterChoice, rollDice, useSmokeBomb, usePopularGirlHealth, useStrobeLights, useOilSlick, confirmDamage, acceptFeedback, spendStamina, spendFocus, spendSong, useMonsterKid, usePumpUpTheJam, useSteelCage, activateFinalCountdown, markDieInLocation, markDieOnTrap, discardDie, resolveAskCrushOut, resolveImaginingThings, resolveDominate, resolveArcadeKid, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, canAdvanceTime, advanceTime, calculateScore });
+Object.assign(M, { cloneState, serializeState, deserializeState, canUndo, undo, getResourceAvailable, getResourceTotal, getAvailablePlotIcons, createGame, getCurrentLocation, isAllyActive, isStoryActive, areTrapsBlocked, getEffectiveEnemyDef, getEffectiveBossDef, isAdjacentToUndefeatedEnemy, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, hasSequentialUniqueRun, getWolfmanProgress, getSelectableRolledDice, canDieBePlaced, chooseLocation, useSmolderingCrossOut, rollStory, resolveOnceBitten, resolveAbduct, resolveReporterChoice, rollDice, useSmokeBomb, usePopularGirlHealth, useStrobeLights, useMarbles, useFlare, useOilSlick, confirmDamage, acceptFeedback, spendStamina, spendFocus, spendSong, useMonsterKid, useClerkAbility, useGrandma, useCheerleader, useZapPool, usePowerBallads, usePumpUpTheJam, useSteelCage, activateFinalCountdown, markDieInLocation, markDieOnTrap, discardDie, resolveAskCrushOut, resolveImaginingThings, resolveDominate, resolveArcadeKid, resolveMallrat, resolveJingleBells, resolveTickTickBoom, resolveTechUpgrade, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, canAdvanceTime, advanceTime, calculateScore });
 }
 {
 // Original 80s VHS / comic-zine inline SVG art & icons for The 80s vs Evil.
@@ -4405,6 +5465,55 @@ function iconSvg(name, cls = 'ico') {
          <circle cx="8" cy="13.5" r="2.5" fill="currentColor"/>
          <circle cx="16" cy="13.5" r="2.5" fill="currentColor"/>
          <path d="M7 5l2-2 1 3M17 5l-2-2-1 3M12 2.5v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
+    case 'spiderbot':
+      return s(
+        `<circle cx="12" cy="11" r="4.5" fill="currentColor"/>
+         <circle cx="10.4" cy="10.4" r="1.1" fill="#fff"/>
+         <circle cx="13.6" cy="10.4" r="1.1" fill="#fff"/>
+         <path d="M8 9L3.5 6.5M16 9l4.5-2.5M7.5 12L3 13M16.5 12l4.5 1M8.5 14.5L5 19.5M15.5 14.5L19 19.5M10.5 15.2L9 20.5M13.5 15.2L15 20.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`
+      );
+    case 'robot_hunter':
+      return s(
+        `<path d="M6 7l3-3h6l3 3v8l-3 4H9l-3-4V7z" fill="currentColor"/>
+         <rect x="7.5" y="9" width="9" height="3" rx="1.2" fill="#fff"/>
+         <path d="M9.5 15h5M5 10H3M21 10h-2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`
+      );
+    case 'mecha_doom':
+      return s(
+        `<path d="M2 12C5.2 6.5 9.2 4.5 12 4.5s6.8 2 10 7.5c-3.2 5.5-7.2 7.5-10 7.5S5.2 17.5 2 12z" fill="currentColor"/>
+         <polygon points="12,7.2 16.5,12 12,16.8 7.5,12" fill="#fff"/>
+         <circle cx="12" cy="12" r="2.2" fill="currentColor"/>`
+      );
+    case 'jingle_bells':
+      return s(
+        `<path d="M12 4a6 6 0 0 1 6 6v4.5l2 2.5H4l2-2.5V10a6 6 0 0 1 6-6z" fill="currentColor"/>
+         <circle cx="12" cy="19.5" r="2" fill="currentColor"/>
+         <path d="M9.5 3.5c1-1 4-1 5 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`
+      );
+    case 'marbles':
+      return s(
+        `<circle cx="8.5" cy="14.5" r="4.5" fill="none" stroke="currentColor" stroke-width="2.1"/>
+         <path d="M6.5 13c1.5-1.5 3-1 4 1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+         <circle cx="16" cy="9.5" r="4.2" fill="currentColor"/>
+         <path d="M14.2 8.2c1-.8 2.2-.6 3 .6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>`
+      );
+    case 'zap_pool':
+      return s(
+        `<ellipse cx="12" cy="17.5" rx="9" ry="3.5" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="1.9"/>
+         <path d="M12.5 3L7.5 11.5h4.2L10.5 17.5l6.5-8.5h-4.2L12.5 3z" fill="currentColor"/>`
+      );
+    case 'power_ballads':
+      return s(
+        `<rect x="3" y="9" width="18" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2"/>
+         <circle cx="8" cy="14.5" r="2.4" fill="currentColor"/>
+         <circle cx="16" cy="14.5" r="2.4" fill="currentColor"/>
+         <path d="M12 7.5c-1.8-2-4.5-1-4.5 1 0 1.4 1.5 2.4 4.5 4.2 3-1.8 4.5-2.8 4.5-4.2 0-2-2.7-3-4.5-1z" fill="currentColor"/>`
+      );
+    case 'flare':
+      return s(
+        `<path d="M5 19l9-9 2.5 2.5-9 9H5v-2.5z" fill="currentColor"/>
+         <path d="M15 3v4M21 9h-4M19.5 4.5l-2.8 2.8M11 4.5l1.8 2.2M19.5 13l-2.2-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
       );
     case 'undo':
       return s(
@@ -4619,6 +5728,95 @@ function portraitSvg(id, cls = 'portrait') {
          <path d="M25 36.5h14" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>
          <path d="M27.5 36.5l1.3 3.5 1.3-3.5M33.9 36.5l1.3 3.5 1.3-3.5" fill="#fff" stroke="#16141f" stroke-width="1"/>`
       );
+    case 'lil_sister':
+      return wrap(
+        '#ec4899',
+        `<circle cx="15" cy="22" r="8" fill="#ea580c" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="49" cy="22" r="8" fill="#ea580c" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="20" cy="20" r="3" fill="#2dd4bf" stroke="#16141f" stroke-width="1.5"/>
+         <circle cx="44" cy="20" r="3" fill="#2dd4bf" stroke="#16141f" stroke-width="1.5"/>
+         <path d="M12 64c2-11 9-16 20-16s18 5 20 16z" fill="#2dd4bf" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M22 48h20v16H22z" fill="#fde047" stroke="#16141f" stroke-width="2"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#fde2c8" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M20 26c2-9 7-13 12-13s10 4 12 13c-4-3-8-4-12-4s-8 1-12 4z" fill="#ea580c" stroke="#16141f" stroke-width="2.1"/>
+         <circle cx="27.5" cy="30" r="1.8" fill="#16141f"/>
+         <circle cx="36.5" cy="30" r="1.8" fill="#16141f"/>
+         <path d="M26.5 36.5c2.5 3 8.5 3 11 0" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'bmx_kid':
+      return wrap(
+        '#06b6d4',
+        `<path d="M11 64c2-12 9-17 21-17s19 5 21 17z" fill="#7c3aed" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M18 52h28l-2 5H20z" fill="#a3e635" stroke="#16141f" stroke-width="1.8"/>
+         <path d="M18 28c-1-12 6-19 14-19s15 7 14 19l4 6-6-2H20l-6 2z" fill="#18181b" stroke="#16141f" stroke-width="2.2" stroke-linejoin="round"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#fbd7b5" stroke="#16141f" stroke-width="2.3"/>
+         <rect x="20" y="18" width="24" height="4.5" rx="2" fill="#e11d74" stroke="#16141f" stroke-width="1.8"/>
+         <circle cx="27.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <path d="M27.5 37c2.8 2 6.8 1.5 9.5-.5" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'clerk':
+      return wrap(
+        '#14b8a6',
+        `<path d="M10 64c2-12 9-17 22-17s20 5 22 17z" fill="#1e293b" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M26 47h12v17H26z" fill="#f8fafc" stroke="#16141f" stroke-width="2"/>
+         <rect x="39" y="52" width="11" height="6" rx="1.5" fill="#facc15" stroke="#16141f" stroke-width="1.6"/>
+         <path d="M17 34c-2-14 5-23 15-23s17 9 15 23l3 8H14z" fill="#18181b" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#f3c6a5" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M21 25c4-4 10-5 17-3 3 1 5 2 6 4-5-2-10-2-16-1-3 .5-5 1-7 0z" fill="#18181b" stroke="#16141f" stroke-width="1.8"/>
+         <circle cx="27.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <path d="M27.5 37h9" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'grandma':
+      return wrap(
+        '#a855f7',
+        `<path d="M10 64c2-12 9-17 22-17s20 5 22 17z" fill="#6366f1" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M26 48l6 12 6-12z" fill="#f472b6" stroke="#16141f" stroke-width="1.8"/>
+         <circle cx="32" cy="14" r="7" fill="#cbd5e1" stroke="#16141f" stroke-width="2.1"/>
+         <path d="M18 30c0-11 6-17 14-17s14 6 14 17c-4-4-9-6-14-6s-10 2-14 6z" fill="#e2e8f0" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="32" rx="11.5" ry="12" fill="#fde2c8" stroke="#16141f" stroke-width="2.3"/>
+         <circle cx="27" cy="31" r="4.2" fill="#fff" opacity=".7" stroke="#e11d74" stroke-width="2"/>
+         <circle cx="37" cy="31" r="4.2" fill="#fff" opacity=".7" stroke="#e11d74" stroke-width="2"/>
+         <path d="M31.2 31h1.6" stroke="#e11d74" stroke-width="2"/>
+         <circle cx="27" cy="31" r="1.4" fill="#16141f"/>
+         <circle cx="37" cy="31" r="1.4" fill="#16141f"/>
+         <path d="M28 38c2.2 2 5.8 2 8 0" fill="none" stroke="#16141f" stroke-width="2.1" stroke-linecap="round"/>`
+      );
+    case 'cheerleader':
+      return wrap(
+        '#f59e0b',
+        `<path d="M11 64c2-12 9-17 21-17s19 5 21 17z" fill="#0f766e" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M24 47l8 10 8-10" fill="none" stroke="#facc15" stroke-width="3" stroke-linejoin="round"/>
+         <circle cx="11" cy="54" r="6" fill="#facc15" stroke="#16141f" stroke-width="2"/>
+         <circle cx="53" cy="54" r="6" fill="#facc15" stroke="#16141f" stroke-width="2"/>
+         <path d="M16 32c-2-13 5-21 16-21s18 8 16 21l2 6H14z" fill="#92400e" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="31" rx="11" ry="12" fill="#fde2c8" stroke="#16141f" stroke-width="2.3"/>
+         <circle cx="27.5" cy="30" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30" r="1.7" fill="#16141f"/>
+         <path d="M26.5 36.5c2.8 2.8 8.2 2.8 11 0" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'mallrat':
+      return wrap(
+        '#84cc16',
+        `<path d="M10 64c2-12 9-17 22-17s20 5 22 17z" fill="#16a34a" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M20 52h24M24 57h16" stroke="#fde047" stroke-width="2.6" stroke-linecap="round"/>
+         <path d="M20 24c0-9 5-14 12-14s12 5 12 14l2-4-4-8-10-3-10 3-4 8z" fill="#18181b" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#8d5524" stroke="#16141f" stroke-width="2.3"/>
+         <circle cx="27.5" cy="30" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30" r="1.7" fill="#16141f"/>
+         <path d="M26.5 36.5c2.8 2.6 8.2 2.6 11 0" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>`
+      );
+    case 'mecha_doom':
+      return wrap(
+        '#312e81',
+        `<path d="M10 64l4-18 18-6 18 6 4 18z" fill="#475569" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M22 48h20l-3 16H25z" fill="#6366f1" stroke="#16141f" stroke-width="2"/>
+         <path d="M15 24l6-14 6 8h10l6-8 6 14-3 16-14 6-14-6z" fill="#64748b" stroke="#16141f" stroke-width="2.4" stroke-linejoin="round"/>
+         <polygon points="21,27 43,27 39,34 25,34" fill="#16141f"/>
+         <polygon points="24,29 40,29 37,32 27,32" fill="#a3e635"/>
+         <path d="M25 39h14" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
     default:
       return wrap('#94a3b8', `<circle cx="32" cy="32" r="14" fill="#fff"/>`);
   }
@@ -4651,7 +5849,7 @@ function logoSvg() {
 Object.assign(M, { iconSvg, dieSvg, portraitSvg, logoSvg });
 }
 {
-const { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES, createGame, serializeState, deserializeState, canUndo, undo, chooseLocation, rollStory, rollDice, useSmokeBomb, usePopularGirlHealth, useStrobeLights, useOilSlick, confirmDamage, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, getWolfmanProgress, getAvailablePlotIcons, getSelectableRolledDice, getCurrentLocation, getResourceAvailable, isAllyActive, isStoryActive, canDieBePlaced, spendStamina, spendFocus, spendSong, useMonsterKid, usePumpUpTheJam, useSteelCage, acceptFeedback, resolveAbduct, resolveAskCrushOut, resolveImaginingThings, resolveDominate, resolveArcadeKid, markDieInLocation, markDieOnTrap, discardDie, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, activateFinalCountdown, resolveOnceBitten, resolveReporterChoice, canAdvanceTime, advanceTime, calculateScore, iconSvg, dieSvg, portraitSvg, logoSvg } = M;
+const { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES, createGame, serializeState, deserializeState, canUndo, undo, chooseLocation, rollStory, rollDice, useSmokeBomb, usePopularGirlHealth, useStrobeLights, useMarbles, useFlare, useOilSlick, confirmDamage, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, getWolfmanProgress, getAvailablePlotIcons, getSelectableRolledDice, getCurrentLocation, getResourceAvailable, getEffectiveEnemyDef, getEffectiveBossDef, areTrapsBlocked, isAllyActive, isStoryActive, canDieBePlaced, spendStamina, spendFocus, spendSong, useMonsterKid, useClerkAbility, useGrandma, useCheerleader, useZapPool, usePowerBallads, useSmolderingCrossOut, usePumpUpTheJam, useSteelCage, acceptFeedback, resolveAbduct, resolveAskCrushOut, resolveImaginingThings, resolveDominate, resolveArcadeKid, resolveMallrat, resolveJingleBells, resolveTickTickBoom, resolveTechUpgrade, markDieInLocation, markDieOnTrap, discardDie, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, activateFinalCountdown, resolveOnceBitten, resolveReporterChoice, canAdvanceTime, advanceTime, calculateScore, iconSvg, dieSvg, portraitSvg, logoSvg } = M;
 // Mobile-first 80s VHS / comic-zine UI for The 80s vs Evil.
 
 
@@ -4669,6 +5867,7 @@ let mixOpen = false;
 let mixConfig = {
   heroId: 'weird_guy',
   bossId: 'wolfman',
+  showdownId: 'secret_lab',
   locationIds: ['quickstop', 'kxtv', 'records_reels'],
   trapSetId: 'weird_guy_traps',
   storySetId: 'weird_guy_stories',
@@ -4679,14 +5878,23 @@ let crossbowArmed = false;
 let silverBulletArmed = false;
 let copArmed = false;
 let canSwingArmed = false;
+let bmxKidArmed = false;
 let newWaveArmed = false;
 let staminaMode = false;
 let staminaPicks = new Set();
+let grandmaMode = false;
+let grandmaPicks = new Set();
 let songMode = false;
 let songPicks = new Set();
 let monsterKidMode = false;
 let mkGoodIdx = null;
 let mkEvilIdx = null;
+let clerkMode = false;
+let clerkGoodIdx = null;
+let clerkEvilIdx = null;
+let flareMode = false;
+let flareEvilId = null;
+let flareGoodId = null;
 let useSongAsFocus = false;
 let inspectingEndBoard = false;
 let scoreSavedThisRun = false;
@@ -4809,14 +6017,23 @@ function clearTransientUi() {
   silverBulletArmed = false;
   copArmed = false;
   canSwingArmed = false;
+  bmxKidArmed = false;
   newWaveArmed = false;
   staminaMode = false;
   staminaPicks.clear();
+  grandmaMode = false;
+  grandmaPicks.clear();
   songMode = false;
   songPicks.clear();
   monsterKidMode = false;
   mkGoodIdx = null;
   mkEvilIdx = null;
+  clerkMode = false;
+  clerkGoodIdx = null;
+  clerkEvilIdx = null;
+  flareMode = false;
+  flareEvilId = null;
+  flareGoodId = null;
   useSongAsFocus = false;
 }
 
@@ -4842,7 +6059,7 @@ function renderTopBar(inGame) {
       }).join('');
       const bonusHtml =
         (state.bonusTime || 0) > 0
-          ? ` <span class="pill pill-lime" title="Bonus Time icons from Home Before Dark (+3 pts each if unused)">+${state.bonusTime} Bonus</span>`
+          ? ` <span class="pill pill-lime" title="Bonus Time icons (+3 pts each if unused)">+${state.bonusTime} Bonus</span>`
           : '';
       subHtml = `<span>${esc(loc.name)}</span> <span class="time-row" aria-label="${loc.timeLeft} of ${loc.timeMax} Time left">${clocks}</span>${bonusHtml}`;
     } else if (state.phase === 'roll_story') {
@@ -4877,7 +6094,7 @@ function renderTopBar(inGame) {
 function renderMixPanel() {
   const locCount = mixConfig.locationIds.length;
   return `<div class="mix-panel" role="region" aria-label="Mix and Match setup">
-    <div style="font-size:12.5px;color:var(--mute)">Mix any Hero, 3 Starting Locations, Trap Set, Story Set, and Boss (Showdown cards A &amp; B stay paired with their Boss).</div>
+    <div style="font-size:12.5px;color:var(--mute)">Mix any Hero, 3 Starting Locations, Trap Set, Story Set, Boss, and Final Showdown pair (Cards A &amp; B stay paired).</div>
     <div class="mix-row">
       <span class="mix-row-lbl">Hero</span>
       <div class="mix-pills">
@@ -4890,12 +6107,23 @@ function renderMixPanel() {
       </div>
     </div>
     <div class="mix-row">
-      <span class="mix-row-lbl">Boss &amp; Final Showdown</span>
+      <span class="mix-row-lbl">Boss</span>
       <div class="mix-pills">
         ${Object.values(BOSSES)
           .map(
             (b) =>
               `<button class="mix-pill ${mixConfig.bossId === b.id ? 'selected' : ''}" data-act="mix-boss" data-id="${b.id}">${esc(b.name)}</button>`
+          )
+          .join('')}
+      </div>
+    </div>
+    <div class="mix-row">
+      <span class="mix-row-lbl">Final Showdown Map (Cards A + B)</span>
+      <div class="mix-pills">
+        ${Object.values(SHOWDOWNS)
+          .map(
+            (sd) =>
+              `<button class="mix-pill ${mixConfig.showdownId === sd.id ? 'selected' : ''}" data-act="mix-showdown" data-id="${sd.id}">${esc(sd.name)}</button>`
           )
           .join('')}
       </div>
@@ -5167,13 +6395,26 @@ function renderBossStrip() {
           : 'Marking Boss columns discards 1 Good Die or deals 1 dmg (collect 3 Plot Icons to ignore)'
       }</span>
     </div>`;
+  } else if (boss.reconfigure || boss.weakspot) {
+    const effBossDef = getEffectiveBossDef(state);
+    extraRow = `<div class="boss-silver-row">
+      <span class="pill pill-lime">Weakspot: DEF ${effBossDef} (base ${boss.def} − ${wp.plotIcons} Plots)</span>
+      <span style="font-size:12px;color:var(--mute)">Reconfigure: ${
+        state.mechaReconfigureUsedThisTurn
+          ? 'Triggered this turn — further adjacent marks will not reroll!'
+          : '1st die marked adjacent each turn rerolls before marking'
+      }</span>
+    </div>`;
   }
+
+  const effBossDef = getEffectiveBossDef(state);
+  const defText = effBossDef !== boss.def ? `${effBossDef} (base ${boss.def})` : `${boss.def}`;
 
   return `<section class="boss-strip" aria-label="Boss status: ${esc(boss.name)}">
     ${portraitSvg(boss.id)}
     <div class="boss-meters">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
-        <strong style="font-family:var(--font-display);font-size:16px;text-transform:uppercase">${esc(boss.name)} · TRG ${boss.trg}+${boss.deadly ? ' (Deadly)' : ''} · DEF ${boss.def}</strong>
+        <strong style="font-family:var(--font-display);font-size:16px;text-transform:uppercase">${esc(boss.name)} · TRG ${boss.trg}+${boss.deadly ? ' (Deadly)' : ''} · DEF ${defText}</strong>
         <span class="pill pill-magenta">Plot Icons: ${wp.plotIcons}</span>
       </div>
       <div class="boss-hp-row">
@@ -5190,6 +6431,83 @@ function renderPromptBar() {
 
   // 1. Start-of-Showdown / Pending triggers
   if (top) {
+    if (top.type === 'smoldering_cross_out') {
+      return `<div class="prompt-bar story" role="region" aria-label="Smoldering Crash penalty">
+        <div class="prompt-head">
+          <span class="prompt-title">Smoldering Crash! Tap ${top.remaining} empty space${top.remaining > 1 ? 's' : ''} on the map to cross out (✕)</span>
+          <span class="pill pill-magenta">${top.remaining} left</span>
+        </div>
+        <div class="prompt-sub">Crossed-out spaces become blocked for this Location. Complete this Location to clear and earn +1 Plot Icon!</div>
+      </div>`;
+    }
+
+    if (top.type === 'tick_tick_boom_time') {
+      return `<div class="prompt-bar danger" role="region" aria-label="Tick. Tick. Boom! penalty">
+        <div class="prompt-head">
+          <span class="prompt-title">Tick. Tick. Boom! You marked a 6 — cross out 1 Time at an unfinished location:</span>
+          <span class="pill pill-magenta">Clear: Defeat all enemies here</span>
+        </div>
+        <div class="prompt-actions">
+          ${top.locationIds
+            .map((lid) => {
+              const l = state.locations[lid];
+              return `<button class="btn btn-danger btn-sm" data-act="resolve-ttb" data-loc="${lid}">${esc(l.name)} (${l.timeLeft} Time)</button>`;
+            })
+            .join('')}
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'jingle_bells_choice') {
+      return `<div class="prompt-bar reward" role="region" aria-label="Jingle Bells target">
+        <div class="prompt-head">
+          <span class="prompt-title">Jingle Bells Built! Choose an enemy type to permanently reduce DEF by 1:</span>
+          <span class="pill pill-teal">Permanent ∞</span>
+        </div>
+        <div class="prompt-actions">
+          ${top.enemyIds
+            .map((eid) => {
+              const isBoss = eid === state.bossId;
+              const name = isBoss ? state.boss.name : ENEMIES[eid].name;
+              const curDef = isBoss ? getEffectiveBossDef(state) : getEffectiveEnemyDef(state, eid);
+              return `<button class="btn btn-teal btn-sm" data-act="resolve-jingle-bells" data-enemy="${eid}">${iconSvg(eid)} ${esc(name)} (DEF ${curDef} → ${Math.max(1, curDef - 1)})</button>`;
+            })
+            .join('')}
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'mallrat_choice') {
+      return `<div class="prompt-bar reward" role="region" aria-label="The Mallrat upgrade">
+        <div class="prompt-head">
+          <span class="prompt-title">The Mallrat Rescued! Choose your immediate upgrade:</span>
+          <span class="pill pill-lime">Mall Haul</span>
+        </div>
+        <div class="prompt-actions">
+          <button class="btn btn-amber btn-sm" data-act="resolve-mallrat" data-res="stamina">${iconSvg('stamina')} Stamina (+2)</button>
+          <button class="btn btn-teal btn-sm" data-act="resolve-mallrat" data-res="focus">${iconSvg('focus')} Focus (+2)</button>
+          <button class="btn btn-sm" style="background:var(--purple);color:#fff" data-act="resolve-mallrat" data-res="song">${iconSvg('song')} Song (+1)</button>
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'tech_upgrade_choice') {
+      return `<div class="prompt-bar reward" role="region" aria-label="Tech Upgrade reward">
+        <div class="prompt-head">
+          <span class="prompt-title">Tech Upgrade! Choose a Trap to gain +1 use checkbox:</span>
+          <span class="pill pill-lime">+5 pts</span>
+        </div>
+        <div class="prompt-actions">
+          ${top.trapIds
+            .map((tid) => {
+              const tr = state.traps[tid];
+              return `<button class="btn btn-teal btn-sm" data-act="resolve-tech-upgrade" data-trap="${tid}">${iconSvg(tid)} ${esc(tr.name)} (${tr.usesLeft}/${tr.usesMax} → +1)</button>`;
+            })
+            .join('')}
+        </div>
+      </div>`;
+    }
+
     if (top.type === 'once_bitten_sacrifice') {
       return `<div class="prompt-bar danger" role="region" aria-label="Once Bitten penalty">
         <div class="prompt-head">
@@ -5372,7 +6690,7 @@ function renderPromptBar() {
             )
             .join('')}
           ${
-            canCage
+            canCage && !areTrapsBlocked(state)
               ? `<button class="btn btn-teal btn-sm" data-act="use-steel-cage">${iconSvg('steel_cage')} Steel Cage: Double Reward (${sc.usesLeft})</button>`
               : ''
           }
@@ -5395,24 +6713,26 @@ function renderPromptBar() {
     }
 
     if (top.type === 'free_die') {
+      const trapsBlocked = areTrapsBlocked(state);
       const cb = state.traps.crossbow;
-      const canCb = cb && cb.built && cb.usesLeft > 0;
+      const canCb = !trapsBlocked && cb && cb.built && cb.usesLeft > 0;
       const sb = state.traps.silver_bullet;
-      const canSb = sb && sb.built && sb.usesLeft > 0 && !top.adjacentTo;
+      const canSb = !trapsBlocked && sb && sb.built && sb.usesLeft > 0 && !top.adjacentTo;
       const canCop = isAllyActive(state, 'cop') && !state.copUsedThisTurn;
+      const canBmx = isAllyActive(state, 'bmx_kid') && !state.bmxKidUsedThisTurn && !top.adjacentTo;
       const cs = state.traps.can_swing;
-      const canCs = cs && cs.built && cs.usesLeft > 0 && !top.adjacentTo;
+      const canCs = !trapsBlocked && cs && cs.built && cs.usesLeft > 0 && !top.adjacentTo;
       let eff = top.value;
       if (crossbowArmed) eff = Math.min(6, eff + 2);
       if (copArmed) eff = Math.min(6, eff + 1);
       const nw = state.traps.new_wave;
-      const canNw = nw && nw.built && nw.usesLeft > 0 && eff === 3;
+      const canNw = !trapsBlocked && nw && nw.built && nw.usesLeft > 0 && eff === 3;
       const trapMatches = top.noTrap ? 0 : getLegalTrapSlots(state, top.value).length;
       return `<div class="prompt-bar reward" role="region" aria-label="Mark free reward die">
         <div class="prompt-head">
           <span class="prompt-title" style="display:flex;align-items:center;gap:8px">
             ${dieSvg(top.value, 'reward', 'ico-lg')}
-            <span>${esc(top.source)}: Tap a highlighted space${top.adjacentTo ? ' next to your mark' : trapMatches ? ' or matching Trap slot' : ''} to mark ${eff !== top.value ? `${top.value} → ${eff}` : top.value}${newWaveArmed ? ' (New Wave: fill column!)' : ''}</span>
+            <span>${esc(top.source)}: Tap a highlighted space${top.adjacentTo ? ' next to your mark' : trapMatches ? ' or matching Trap slot' : ''} to mark ${eff !== top.value ? `${top.value} → ${eff}` : top.value}${bmxKidArmed ? ' (BMX Jump)' : ''}${newWaveArmed ? ' (New Wave: fill column!)' : ''}</span>
           </span>
         </div>
         <div class="prompt-actions">
@@ -5424,6 +6744,11 @@ function renderPromptBar() {
           ${
             canCop
               ? `<button class="btn btn-sm ${copArmed ? 'btn-teal' : ''}" data-act="toggle-cop">The Cop +1 vs Enemy</button>`
+              : ''
+          }
+          ${
+            canBmx
+              ? `<button class="btn btn-sm ${bmxKidArmed ? 'btn-teal' : ''}" data-act="toggle-bmx-kid">BMX Kid: Jump 1</button>`
               : ''
           }
           ${
@@ -5472,25 +6797,61 @@ function renderPromptBar() {
   // 3. Resolve damage phase
   if (state.phase === 'resolve_damage' && state.pendingDamage) {
     const pd = state.pendingDamage;
+    const trapsBlocked = areTrapsBlocked(state);
     const sb = state.traps.smoke_bomb;
-    const canSmoke = sb && sb.built && sb.usesLeft > 0 && pd.remaining > 0;
+    const canSmoke = !trapsBlocked && sb && sb.built && sb.usesLeft > 0 && pd.remaining > 0;
     const os = state.traps.oil_slick;
     const canOil =
+      !trapsBlocked &&
       os &&
       os.built &&
       os.usesLeft > 0 &&
       state.dice.some((d) => d.kind === 'evil' && d.value > 1);
     const sl = state.traps.strobe_lights;
     const strobeEvilDice =
-      sl && sl.built && sl.usesLeft > 0
+      !trapsBlocked && sl && sl.built && sl.usesLeft > 0
         ? state.dice.filter(
             (d) => d.kind === 'evil' && !(state.strobeIgnoredEvilIds || []).includes(d.id)
           )
         : [];
+    const mb = state.traps.marbles;
+    const marblesEvilDice =
+      !trapsBlocked && mb && mb.built && mb.usesLeft > 0
+        ? state.dice.filter((d) => d.kind === 'evil')
+        : [];
+    const fl = state.traps.flare;
+    const canFlare = !trapsBlocked && fl && fl.built && fl.usesLeft > 0;
     const canPopGirl =
       isAllyActive(state, 'popular_girl') &&
       getResourceAvailable(state.hero.tracks.song) > 0 &&
       pd.remaining > 0;
+
+    let flareBar = '';
+    if (canFlare && flareMode) {
+      const evilDice = state.dice.filter((d) => d.kind === 'evil');
+      const goodDice = state.dice.filter((d) => d.kind === 'good');
+      const eObj = evilDice.find((d) => d.id === flareEvilId);
+      const gObj = goodDice.find((d) => d.id === flareGoodId);
+      const canConfirmFlare = eObj && gObj && eObj.value !== gObj.value;
+      flareBar = `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--line-soft);display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <span style="font-size:12px;font-weight:800">Flare — Pick Evil:</span>
+        ${evilDice
+          .map(
+            (d) =>
+              `<button class="btn btn-sm ${flareEvilId === d.id ? 'btn-primary' : ''}" data-act="pick-flare-evil" data-id="${d.id}">Evil ${d.value}</button>`
+          )
+          .join('')}
+        <span style="font-size:12px;font-weight:800">→ Match Good:</span>
+        ${goodDice
+          .map(
+            (d) =>
+              `<button class="btn btn-sm ${flareGoodId === d.id ? 'btn-teal' : ''}" data-act="pick-flare-good" data-id="${d.id}">Good ${d.value}</button>`
+          )
+          .join('')}
+        <button class="btn btn-lime btn-sm" data-act="confirm-flare" ${canConfirmFlare ? '' : 'disabled'}>Apply Flare</button>
+        <button class="btn btn-ghost btn-sm" data-act="toggle-flare">Cancel</button>
+      </div>`;
+    }
 
     return `<div class="prompt-bar danger" role="region" aria-label="Step 2: Resolve Evil Damage">
       <div class="prompt-head">
@@ -5498,9 +6859,11 @@ function renderPromptBar() {
         <span class="pill pill-magenta">${pd.sources.length ? pd.sources.map((s) => `${s.label} (-${s.amount})`).join(' · ') : 'All triggers dodged!'}</span>
       </div>
       ${
-        pd.mitigated.length
-          ? `<div class="prompt-sub">Used: ${esc(pd.mitigated.join(', '))}</div>`
-          : `<div class="prompt-sub">Resolve all enemy attacks and Bad Luck before marking dice.</div>`
+        trapsBlocked
+          ? `<div class="prompt-sub">🚫 Hack Alien Ship: Traps cannot be activated in Final Showdown until you mark 3 even numbers in a turn.</div>`
+          : pd.mitigated.length
+            ? `<div class="prompt-sub">Used: ${esc(pd.mitigated.join(', '))}</div>`
+            : `<div class="prompt-sub">Resolve all enemy attacks and Bad Luck before marking dice.</div>`
       }
       <div class="prompt-actions">
         ${strobeEvilDice
@@ -5509,6 +6872,17 @@ function renderPromptBar() {
               `<button class="btn btn-amber btn-sm" data-act="use-strobe" data-id="${d.id}">${iconSvg('strobe_lights')} Strobe: Mute Evil ${d.value} (${sl.usesLeft})</button>`
           )
           .join('')}
+        ${marblesEvilDice
+          .map(
+            (d) =>
+              `<button class="btn btn-amber btn-sm" data-act="use-marbles" data-id="${d.id}">${iconSvg('marbles')} Marbles: Reroll Evil ${d.value} (${mb.usesLeft})</button>`
+          )
+          .join('')}
+        ${
+          canFlare
+            ? `<button class="btn btn-sm ${flareMode ? 'btn-primary' : 'btn-amber'}" data-act="toggle-flare">${iconSvg('flare')} Flare: Evil → Good (${fl.usesLeft})</button>`
+            : ''
+        }
         ${
           canOil
             ? `<button class="btn btn-amber btn-sm" data-act="use-oil-slick">${iconSvg('oil_slick')} Oil Slick: Evil -1 (${os.usesLeft} left)</button>`
@@ -5528,22 +6902,25 @@ function renderPromptBar() {
           ${pd.remaining > 0 ? `Take ${pd.remaining} Damage` : 'Continue (0 Damage)'}
         </button>
       </div>
+      ${flareBar}
     </div>`;
   }
 
   // 4. Mark dice phase
   if (state.phase === 'mark') {
+    const trapsBlocked = areTrapsBlocked(state);
     if (canAdvanceTime(state)) {
       const loc = getCurrentLocation(state);
       const fc = state.traps.final_countdown;
       const canFc =
+        !trapsBlocked &&
         fc &&
         fc.built &&
         fc.usesLeft > 0 &&
         !state.finalCountdownQueued &&
         !(loc && !loc.isShowdown && loc.allyRescued);
       const tw = state.traps.trip_wire;
-      const canTripWire = !state.extraTurn && tw && tw.built && tw.usesLeft > 0;
+      const canTripWire = !trapsBlocked && !state.extraTurn && tw && tw.built && tw.usesLeft > 0;
       const canBonusTime = !state.extraTurn && (state.bonusTime || 0) > 0;
       const isRocker = state.hero.abilityId === 'turn_it_up';
       const hasSong =
@@ -5596,17 +6973,24 @@ function renderPromptBar() {
     const groundedActive = isStoryActive(state, 'grounded');
     const homeworkActive = isStoryActive(state, 'homework_first');
     const homeBeforeDarkActive = isStoryActive(state, 'home_before_dark');
+    const bullyBrigadeActive = isStoryActive(state, 'bully_brigade');
+    const tickTickBoomActive = isStoryActive(state, 'tick_tick_boom');
+    const hackActive = isStoryActive(state, 'hack_alien_ship');
     const loc = getCurrentLocation(state);
     const isRocker = state.hero.abilityId === 'turn_it_up';
     let hint = 'Step 3: Tap a die below, then tap a highlighted grid space (or a matching Trap circle for Good Dice).';
     if (staminaMode) {
       hint = 'Stamina Reroll: Tap 1–3 unused Good Dice below, then hit Reroll Selected.';
+    } else if (grandmaMode) {
+      hint = 'The Grandma (Free Reroll): Tap 1–3 unused Good Dice below, then hit Reroll Selected!';
     } else if (songMode) {
       hint = isRocker
         ? 'Turn It Up (Song): Tap 1 or 2 USED (faded) dice below, then hit Roll Selected!'
         : 'Song Bonus Die: Tap any USED (faded) Good Die below to roll it fresh!';
     } else if (monsterKidMode) {
       hint = 'The Monster Kid: Tap 1 unused Good Die to discard AND 1 Evil Die to duplicate!';
+    } else if (clerkMode) {
+      hint = 'The Clerk (But Have You Seen This?): Tap 1 unused Good Die AND 1 Evil Die to match its value!';
     } else if (selectedDieIdx !== null) {
       const d = state.dice[selectedDieIdx];
       let eff = d.value;
@@ -5617,8 +7001,10 @@ function renderPromptBar() {
       if (copArmed) mods.push('The Cop +1');
       if (silverBulletArmed) mods.push('Silver Bullet');
       if (canSwingArmed) mods.push('Can Swing');
+      if (bmxKidArmed) mods.push('BMX Kid Jump');
       if (newWaveArmed) mods.push('New Wave Column');
-      const noTrapMod = crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || newWaveArmed;
+      const noTrapMod =
+        crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || bmxKidArmed || newWaveArmed;
       hint = `Selected ${d.kind === 'good' ? 'Good' : 'Evil'} ${d.value}${eff !== d.value ? ` → ${eff}` : ''}${mods.length ? ` (${mods.join(', ')})` : ''}: tap a highlighted space${d.kind === 'good' && !noTrapMod && !homeworkActive ? ' or matching Trap slot' : ''}.`;
     }
 
@@ -5627,8 +7013,11 @@ function renderPromptBar() {
     if (groundedActive) storyNotes.push('🚫 Grounded: Cannot collect Songs until you collect ⚡.');
     if (homeworkActive) storyNotes.push('📚 Homework First!: No dice on Traps until you mark a 3-number sequence.');
     if (homeBeforeDarkActive) storyNotes.push('🌙 Home Before Dark: Finish a Location with 1+ Time left to clear & gain +3 Bonus Time.');
+    if (bullyBrigadeActive) storyNotes.push('💪 Bully Brigade: Enemies are +1 DEF (max 6) until all enemies in a location are defeated.');
+    if (tickTickBoomActive) storyNotes.push('⏱️ Tick. Tick. Boom!: Marking a 6 costs 1 Time until all enemies here are defeated.');
+    if (hackActive) storyNotes.push(`🛸 Hack Alien Ship: ${trapsBlocked ? 'Traps blocked in Showdown! ' : ''}Mark 3 even numbers in a turn (${state.evenMarkedThisTurn || 0}/3) to clear.`);
 
-    return `<div class="prompt-bar ${cleanActive || homeworkActive ? 'story' : ''}">
+    return `<div class="prompt-bar ${cleanActive || homeworkActive || tickTickBoomActive || trapsBlocked ? 'story' : ''}">
       <div class="prompt-head">
         <span class="prompt-title">${esc(hint)}</span>
         ${loc && loc.allyRescued && !loc.isShowdown ? `<span class="pill pill-lime">Ally Rescued! Finish remaining dice</span>` : ''}
@@ -5646,7 +7035,8 @@ function getActivePlacementInfo() {
     let val = top.value;
     if (crossbowArmed) val = Math.min(6, val + 2);
     if (copArmed) val = Math.min(6, val + 1);
-    const noTrapMod = crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || newWaveArmed;
+    const noTrapMod =
+      crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || bmxKidArmed || newWaveArmed;
     return {
       mode: 'pending_die',
       rawValue: top.value,
@@ -5657,6 +7047,7 @@ function getActivePlacementInfo() {
         useSilverBullet: silverBulletArmed,
         useCop: copArmed,
         useCanSwing: canSwingArmed,
+        useBmxKid: bmxKidArmed,
         adjacentTo: top.adjacentTo || null,
       }),
     };
@@ -5666,15 +7057,18 @@ function getActivePlacementInfo() {
     !top &&
     selectedDieIdx !== null &&
     !staminaMode &&
+    !grandmaMode &&
     !songMode &&
-    !monsterKidMode
+    !monsterKidMode &&
+    !clerkMode
   ) {
     const die = state.dice[selectedDieIdx];
     if (die && !die.used && !die.discarded) {
       let val = die.value;
       if (crossbowArmed) val = Math.min(6, val + 2);
       if (copArmed) val = Math.min(6, val + 1);
-      const noTrapMod = crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || newWaveArmed;
+      const noTrapMod =
+        crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || bmxKidArmed || newWaveArmed;
       return {
         mode: 'rolled_die',
         dieIdx: selectedDieIdx,
@@ -5690,6 +7084,7 @@ function getActivePlacementInfo() {
           useSilverBullet: silverBulletArmed,
           useCop: copArmed,
           useCanSwing: canSwingArmed,
+          useBmxKid: bmxKidArmed,
         }),
       };
     }
@@ -5702,6 +7097,7 @@ function renderBoard() {
   if (!loc) return '';
   const placement = getActivePlacementInfo();
   const legalSet = new Set((placement ? placement.legalSpaces : []).map((p) => `${p.r},${p.c}`));
+  const smolderingMode = state.pending[0] && state.pending[0].type === 'smoldering_cross_out';
   const seqInfo = !loc.isShowdown ? getSequentialPathInfo(loc) : { reached: new Set() };
   const cellPx = loc.isShowdown ? 44 : loc.cols >= 5 ? 54 : 58;
   const renderedBoss = new Set();
@@ -5724,7 +7120,7 @@ function renderBoard() {
       if (renderedBoss.has(key)) {
         if (key === bossTopLeft) {
           const bName = state.boss.name.toUpperCase();
-          cellsHtml += `<div class="cell-boss-merged" style="grid-row:${r + 1} / span 2;grid-column:${c + 1} / span 2" title="${esc(state.boss.name)} (Boss): DEF ${state.boss.def}, LIFE ${state.boss.life}">
+          cellsHtml += `<div class="cell-boss-merged" style="grid-row:${r + 1} / span 2;grid-column:${c + 1} / span 2" title="${esc(state.boss.name)} (Boss): DEF ${getEffectiveBossDef(state)}, LIFE ${state.boss.life}">
             ${iconSvg(state.boss.id)}
             <span style="text-align:center;line-height:1">${esc(bName)}</span>
           </div>`;
@@ -5740,7 +7136,7 @@ function renderBoard() {
       }
 
       if (cell.type === 'blocked') {
-        cellsHtml += `<div class="cell cell-blocked ${seamCls}" style="${gridPos}" title="Blocked obstacle space — cannot be marked (Can Swing can skip over it)" aria-label="Blocked obstacle space"></div>`;
+        cellsHtml += `<div class="cell cell-blocked ${seamCls}" style="${gridPos}" title="${cell.crossedOut ? 'Crossed out (Smoldering Crash) — cannot be marked' : 'Blocked obstacle space — cannot be marked (Can Swing / BMX Kid can skip over it)'}" aria-label="${cell.crossedOut ? 'Crossed out space' : 'Blocked obstacle space'}">${cell.crossedOut ? '✕' : ''}</div>`;
         continue;
       }
 
@@ -5779,11 +7175,12 @@ function renderBoard() {
       if (cell.type === 'enemy') {
         const e = loc.enemies[cell.enemyIdx];
         const eDef = ENEMIES[e.typeId];
+        const effDef = getEffectiveEnemyDef(state, e.typeId);
         const pips = Array.from(
           { length: e.life },
           (_, i) => `<span class="enemy-pip ${i < e.damage ? 'dmg' : ''}"></span>`
         ).join('');
-        cellsHtml += `<div class="cell cell-enemy ${e.defeated ? 'defeated' : ''} ${seamCls}" style="${gridPos}" title="${esc(eDef.name)} — TRG ${eDef.trg}+, DEF ${eDef.def}, LIFE ${e.damage}/${e.life}">
+        cellsHtml += `<div class="cell cell-enemy ${e.defeated ? 'defeated' : ''} ${seamCls}" style="${gridPos}" title="${esc(eDef.name)} — TRG ${eDef.trg}+, DMG ${eDef.dmgLabel || eDef.dmg}, DEF ${effDef}, LIFE ${e.damage}/${e.life}">
           ${iconSvg(e.typeId, 'ico-lg')}
           <div class="enemy-hp" aria-label="${e.damage} of ${e.life} damage">${pips}</div>
         </div>`;
@@ -5795,6 +7192,8 @@ function renderBoard() {
         cellsHtml += `<div class="cell cell-marked by-${cell.markedBy || 'good'} ${inSeq ? 'seq-chain' : ''} ${seamCls}" style="${gridPos}" aria-label="Row ${r + 1} Col ${c + 1}: marked ${cell.value}${inSeq ? ', on sequential path from Door' : ''}">
           ${cell.value}
         </div>`;
+      } else if (smolderingMode) {
+        cellsHtml += `<button class="cell cell-crossout ${seamCls}" style="${gridPos}" data-act="cross-out-cell" data-r="${r}" data-c="${c}" aria-label="Cross out row ${r + 1} column ${c + 1}">✕</button>`;
       } else if (legalSet.has(key)) {
         cellsHtml += `<button class="cell cell-legal ${seamCls}" style="${gridPos}" data-act="mark-cell" data-r="${r}" data-c="${c}" aria-label="Mark ${placement.effValue} at row ${r + 1} column ${c + 1}">
           <span class="ghost-num">${placement.effValue}</span>
@@ -5838,7 +7237,9 @@ function renderBoard() {
             ? '<span>Mark 5+ adjacent to Wolfman for damage, or unique numbers for Silver Shavings</span>'
             : state.boss.dominate
               ? '<span>Mark 6 adjacent to Dracula for damage; collect 3 Plot Icons to neutralize Dominate</span>'
-              : '<span>Mark 5+ adjacent to Alien Invader for damage, or use Feedback (Song + Plot Icon)</span>'
+              : state.boss.weakspot
+                ? `<span>Collect Plot Icons to reduce Mecha-Doom DEF (currently ${getEffectiveBossDef(state)}); 1st adjacent mark/turn rerolls</span>`
+                : '<span>Mark 5+ adjacent to Alien Invader for damage, or use Feedback (Song + Plot Icon)</span>'
       }
       <span>Match 2 adjacent numbers around an icon to collect it</span>
     </div>
@@ -5856,24 +7257,29 @@ function renderDiceTray() {
   const isRocker = state.hero.abilityId === 'turn_it_up';
 
   const renderDieBtn = (d) => {
-    const isSel = selectedDieIdx === d.id || (monsterKidMode && (mkGoodIdx === d.id || mkEvilIdx === d.id));
-    const isRerollPick = staminaMode && staminaPicks.has(d.id);
+    const isSel =
+      selectedDieIdx === d.id ||
+      (monsterKidMode && (mkGoodIdx === d.id || mkEvilIdx === d.id)) ||
+      (clerkMode && (clerkGoodIdx === d.id || clerkEvilIdx === d.id));
+    const isRerollPick = (staminaMode && staminaPicks.has(d.id)) || (grandmaMode && grandmaPicks.has(d.id));
     const isSongPick = songMode && (songPicks.has(d.id) || (d.used && (isRocker || d.kind === 'good')));
     const canClick =
       state.phase === 'mark' &&
       state.pending.length === 0 &&
-      (staminaMode
+      (staminaMode || grandmaMode
         ? d.kind === 'good' && !d.used && !d.discarded
         : songMode
           ? d.used && (isRocker || d.kind === 'good')
-          : monsterKidMode
+          : monsterKidMode || clerkMode
             ? (d.kind === 'good' && !d.used && !d.discarded) || d.kind === 'evil'
             : selectable.has(d.id));
     const orderLocked =
       state.phase === 'mark' &&
       !staminaMode &&
+      !grandmaMode &&
       !songMode &&
       !monsterKidMode &&
+      !clerkMode &&
       !d.used &&
       !d.discarded &&
       !selectable.has(d.id);
@@ -5888,9 +7294,15 @@ function renderDiceTray() {
 
   let toolsHtml = '';
   if (state.phase === 'mark' && state.pending.length === 0) {
+    const trapsBlocked = areTrapsBlocked(state);
     if (staminaMode) {
       toolsHtml = `<div class="tray-tools">
         <button class="btn btn-amber btn-sm" data-act="confirm-stamina" ${staminaPicks.size ? '' : 'disabled'}>Reroll ${staminaPicks.size} Good ${staminaPicks.size === 1 ? 'Die' : 'Dice'} (1 ⚡)</button>
+        <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
+      </div>`;
+    } else if (grandmaMode) {
+      toolsHtml = `<div class="tray-tools">
+        <button class="btn btn-teal btn-sm" data-act="confirm-grandma" ${grandmaPicks.size ? '' : 'disabled'}>The Grandma: Reroll ${grandmaPicks.size} Good ${grandmaPicks.size === 1 ? 'Die' : 'Dice'} (Free)</button>
         <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
       </div>`;
     } else if (songMode) {
@@ -5912,6 +7324,17 @@ function renderDiceTray() {
         </button>
         <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
       </div>`;
+    } else if (clerkMode) {
+      const canConfirmClerk =
+        clerkGoodIdx !== null &&
+        clerkEvilIdx !== null &&
+        state.dice[clerkGoodIdx].value !== state.dice[clerkEvilIdx].value;
+      toolsHtml = `<div class="tray-tools">
+        <button class="btn btn-teal btn-sm" data-act="confirm-clerk" ${canConfirmClerk ? '' : 'disabled'}>
+          The Clerk: Good ${clerkGoodIdx !== null ? state.dice[clerkGoodIdx].value : '?'} → Evil ${clerkEvilIdx !== null ? state.dice[clerkEvilIdx].value : '?'}
+        </button>
+        <button class="btn btn-ghost btn-sm" data-act="cancel-mode">Cancel</button>
+      </div>`;
     } else {
       const btns = [];
       if (selectedDieIdx !== null) {
@@ -5925,17 +7348,23 @@ function renderDiceTray() {
         const canFocusPay =
           freeFocus > 0 || (useSongAsFocus ? popActive && soAvail > 0 : foAvail > 0);
         const cb = state.traps.crossbow;
-        const canCb = cb && cb.built && cb.usesLeft > 0;
+        const canCb = !trapsBlocked && cb && cb.built && cb.usesLeft > 0;
         const sb = state.traps.silver_bullet;
-        const canSb = sb && sb.built && sb.usesLeft > 0;
+        const canSb = !trapsBlocked && sb && sb.built && sb.usesLeft > 0;
         const canCop = isAllyActive(state, 'cop') && !state.copUsedThisTurn;
+        const canBmx = isAllyActive(state, 'bmx_kid') && !state.bmxKidUsedThisTurn;
+        const canCheer =
+          die.kind === 'good' &&
+          die.value !== 3 &&
+          isAllyActive(state, 'cheerleader') &&
+          !state.cheerleaderUsedThisTurn;
         const cs = state.traps.can_swing;
-        const canCs = cs && cs.built && cs.usesLeft > 0;
+        const canCs = !trapsBlocked && cs && cs.built && cs.usesLeft > 0;
         let eff = die.value;
         if (crossbowArmed) eff = Math.min(6, eff + 2);
         if (copArmed) eff = Math.min(6, eff + 1);
         const nw = state.traps.new_wave;
-        const canNw = nw && nw.built && nw.usesLeft > 0 && eff === 3;
+        const canNw = !trapsBlocked && nw && nw.built && nw.usesLeft > 0 && eff === 3;
         const unplaceable = !canDieBePlaced(state, die);
 
         if (die.kind === 'good' && (freeFocus > 0 || foAvail > 0 || (popActive && soAvail > 0))) {
@@ -5957,11 +7386,17 @@ function renderDiceTray() {
             btns.push(`<button class="btn btn-sm btn-primary" data-act="focus-mod" data-delta="-5" ${canFocusPay ? '' : 'disabled'}>${costSym} 6 → 1 (Rebel)</button>`);
           }
         }
+        if (canCheer) {
+          btns.push(`<button class="btn btn-sm btn-lime" data-act="use-cheerleader">Cheerleader: Set to 3</button>`);
+        }
         if (canCb) {
           btns.push(`<button class="btn btn-sm ${crossbowArmed ? 'btn-amber' : ''}" data-act="toggle-crossbow">${iconSvg('crossbow')} Crossbow +2 (${cb.usesLeft})</button>`);
         }
         if (canCop) {
           btns.push(`<button class="btn btn-sm ${copArmed ? 'btn-teal' : ''}" data-act="toggle-cop">The Cop +1 vs Enemy</button>`);
+        }
+        if (canBmx) {
+          btns.push(`<button class="btn btn-sm ${bmxKidArmed ? 'btn-teal' : ''}" data-act="toggle-bmx-kid">BMX Kid: Jump 1</button>`);
         }
         if (canSb) {
           btns.push(`<button class="btn btn-sm ${silverBulletArmed ? 'btn-amber' : ''}" data-act="toggle-silver-bullet">${iconSvg('silver_bullet')} Silver Bullet (${sb.usesLeft})</button>`);
@@ -5978,21 +7413,26 @@ function renderDiceTray() {
       }
 
       // Quick-access global abilities usable in Step 3
+      const hasUnusedGood = state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded);
+      if (state.hero.abilityId === 'have_you_seen_this' && !state.clerkUsedThisTurn && hasUnusedGood) {
+        btns.push(`<button class="btn btn-sm btn-teal" data-act="toggle-clerk">The Clerk: Good → Evil</button>`);
+      }
+      if (isAllyActive(state, 'grandma') && !state.grandmaUsedThisTurn && hasUnusedGood) {
+        btns.push(`<button class="btn btn-sm btn-ghost" data-act="toggle-grandma">The Grandma: Free Reroll</button>`);
+      }
       const canMk =
-        isAllyActive(state, 'monster_kid') &&
-        !state.monsterKidUsedThisTurn &&
-        state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded);
+        isAllyActive(state, 'monster_kid') && !state.monsterKidUsedThisTurn && hasUnusedGood;
       if (canMk) {
         btns.push(`<button class="btn btn-sm btn-ghost" data-act="toggle-monster-kid">Monster Kid: Swap Good → 2× Evil</button>`);
       }
 
       const pj = state.traps.pump_up_the_jam;
-      if (pj && pj.built && pj.usesLeft > 0 && state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded && d.value < 6)) {
+      if (!trapsBlocked && pj && pj.built && pj.usesLeft > 0 && state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded && d.value < 6)) {
         btns.push(`<button class="btn btn-sm btn-lime" data-act="use-pump-up">${iconSvg('pump_up_the_jam')} Pump Up The Jam (+2 Good)</button>`);
       }
 
       const os = state.traps.oil_slick;
-      if (os && os.built && os.usesLeft > 0 && state.dice.some((d) => d.kind === 'evil' && !d.used && !d.discarded && d.value > 1)) {
+      if (!trapsBlocked && os && os.built && os.usesLeft > 0 && state.dice.some((d) => d.kind === 'evil' && !d.used && !d.discarded && d.value > 1)) {
         btns.push(`<button class="btn btn-sm btn-amber" data-act="use-oil-slick">${iconSvg('oil_slick')} Oil Slick (Evil -1)</button>`);
       }
 
@@ -6070,7 +7510,13 @@ function renderTabsSection() {
 }
 
 function renderTrapsPanel(placement, freeTrapMode) {
+  const trapsBlocked = areTrapsBlocked(state);
   return `<div class="traps-grid">
+    ${
+      trapsBlocked
+        ? `<div class="pill pill-magenta" style="justify-self:start">Hack Alien Ship: Traps cannot be activated in Final Showdown until cleared!</div>`
+        : ''
+    }
     ${state.trapOrder
       .map((tid) => {
         const trap = state.traps[tid];
@@ -6091,48 +7537,89 @@ function renderTrapsPanel(placement, freeTrapMode) {
           })
           .join('');
 
-        const usesHtml = Array.from({ length: trap.usesMax }, (_, i) => {
-          const spent = i >= trap.usesLeft;
-          return `<span class="use-box ${spent ? 'spent' : ''}" title="${spent ? 'Used' : 'Available use'}">${spent ? '✕' : ''}</span>`;
-        }).join('');
+        const usesHtml = trap.permanent
+          ? `<span class="pill pill-teal" title="Permanent once built">∞</span>`
+          : Array.from({ length: trap.usesMax }, (_, i) => {
+              const spent = i >= trap.usesLeft;
+              return `<span class="use-box ${spent ? 'spent' : ''}" title="${spent ? 'Used' : 'Available use'}">${spent ? '✕' : ''}</span>`;
+            }).join('');
 
         let extraBtn = '';
-        if (
-          tid === 'final_countdown' &&
-          trap.built &&
-          trap.usesLeft > 0 &&
-          state.phase === 'mark' &&
-          !state.finalCountdownQueued
-        ) {
-          extraBtn = `<button class="btn btn-amber btn-sm" data-act="activate-fc">Arm Final Countdown Extra Turn</button>`;
-        } else if (
-          tid === 'pump_up_the_jam' &&
-          trap.built &&
-          trap.usesLeft > 0 &&
-          state.phase === 'mark' &&
-          state.pending.length === 0 &&
-          state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded && d.value < 6)
-        ) {
-          extraBtn = `<button class="btn btn-lime btn-sm" data-act="use-pump-up">Pump Up The Jam (+2 Good Dice)</button>`;
-        } else if (
-          tid === 'oil_slick' &&
-          trap.built &&
-          trap.usesLeft > 0 &&
-          ((state.phase === 'resolve_damage' && state.dice.some((d) => d.kind === 'evil' && d.value > 1)) ||
-            (state.phase === 'mark' && state.pending.length === 0 && state.dice.some((d) => d.kind === 'evil' && !d.used && !d.discarded && d.value > 1)))
-        ) {
-          extraBtn = `<button class="btn btn-amber btn-sm" data-act="use-oil-slick">Use Oil Slick (Evil Dice -1)</button>`;
+        if (!trapsBlocked && trap.built && trap.usesLeft > 0) {
+          if (tid === 'final_countdown' && state.phase === 'mark' && !state.finalCountdownQueued) {
+            extraBtn = `<button class="btn btn-amber btn-sm" data-act="activate-fc">Arm Final Countdown Extra Turn</button>`;
+          } else if (
+            tid === 'pump_up_the_jam' &&
+            state.phase === 'mark' &&
+            state.pending.length === 0 &&
+            state.dice.some((d) => d.kind === 'good' && !d.used && !d.discarded && d.value < 6)
+          ) {
+            extraBtn = `<button class="btn btn-lime btn-sm" data-act="use-pump-up">Pump Up The Jam (+2 Good Dice)</button>`;
+          } else if (
+            tid === 'oil_slick' &&
+            ((state.phase === 'resolve_damage' && state.dice.some((d) => d.kind === 'evil' && d.value > 1)) ||
+              (state.phase === 'mark' && state.pending.length === 0 && state.dice.some((d) => d.kind === 'evil' && !d.used && !d.discarded && d.value > 1)))
+          ) {
+            extraBtn = `<button class="btn btn-amber btn-sm" data-act="use-oil-slick">Use Oil Slick (Evil Dice -1)</button>`;
+          } else if (
+            tid === 'zap_pool' &&
+            state.phase === 'mark' &&
+            state.pending.length === 0 &&
+            getResourceAvailable(state.hero.tracks.stamina) > 0
+          ) {
+            const seenVals = new Set();
+            const uniqueGood = state.dice.filter((d) => {
+              if (d.kind !== 'good' || seenVals.has(d.value)) return false;
+              seenVals.add(d.value);
+              return true;
+            });
+            if (uniqueGood.length) {
+              extraBtn = `<div style="display:flex;flex-wrap:wrap;gap:6px">${uniqueGood
+                .map(
+                  (d) =>
+                    `<button class="btn btn-amber btn-sm" data-act="use-zap-pool" data-id="${d.id}">Zap Pool: Copy ${d.value} (1 ⚡)</button>`
+                )
+                .join('')}</div>`;
+            }
+          } else if (tid === 'power_ballads' && state.phase === 'mark' && state.pending.length === 0) {
+            const unlockable = ['health', 'stamina', 'focus'].filter((r) =>
+              state.hero.tracks[r].groups.some((g) => !g.unlocked)
+            );
+            if (unlockable.length) {
+              const lbls = { health: 'Health', stamina: 'Stamina', focus: 'Focus' };
+              extraBtn = `<div style="display:flex;flex-wrap:wrap;gap:6px">${unlockable
+                .map(
+                  (r) =>
+                    `<button class="btn btn-lime btn-sm" data-act="use-power-ballads" data-res="${r}">Unlock All ${lbls[r]}</button>`
+                )
+                .join('')}</div>`;
+            }
+          }
         }
+
+        const jingleTargetName =
+          tid === 'jingle_bells' && state.jingleBellsTargetId
+            ? state.jingleBellsTargetId === state.bossId
+              ? state.boss.name
+              : ENEMIES[state.jingleBellsTargetId].name
+            : null;
+        const statusBadge = !trap.built
+          ? 'Build w/ Good Dice'
+          : trap.permanent
+            ? `Active (∞${jingleTargetName ? ` · ${jingleTargetName} -1 DEF` : ''})`
+            : trapsBlocked
+              ? `Blocked (${trap.usesLeft}/${trap.usesMax})`
+              : `Active (${trap.usesLeft}/${trap.usesMax})`;
 
         return `<div class="trap-card ${trap.built ? 'built' : ''}">
           <div class="trap-head">
             <span class="trap-name">${iconSvg(tid)} ${esc(def.name)}</span>
-            <span class="pill ${trap.built ? 'pill-teal' : ''}">${trap.built ? `Active (${trap.usesLeft}/${trap.usesMax})` : 'Build w/ Good Dice'}</span>
+            <span class="pill ${trap.built ? (trapsBlocked && !trap.permanent ? 'pill-magenta' : 'pill-teal') : ''}">${esc(statusBadge)}</span>
           </div>
           <div style="font-size:12.5px;color:var(--mute)">${esc(def.text)}</div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
             <div class="trap-slots">${slotsHtml}</div>
-            <div class="trap-uses" aria-label="${trap.usesLeft} of ${trap.usesMax} uses left">${usesHtml}</div>
+            <div class="trap-uses" aria-label="${trap.permanent ? 'Permanent effect' : `${trap.usesLeft} of ${trap.usesMax} uses left`}">${usesHtml}</div>
           </div>
           ${extraBtn}
         </div>`;
@@ -6216,6 +7703,7 @@ function renderHeroAlliesPanel() {
 
 function renderEnemiesPanel() {
   const boss = BOSSES[state.bossId];
+  const effBossDef = getEffectiveBossDef(state);
   const seen = new Set();
   for (const loc of Object.values(state.locations)) {
     for (const tid of loc.enemyTypes) seen.add(tid);
@@ -6225,6 +7713,7 @@ function renderEnemiesPanel() {
     ${enemyIds
       .map((id) => {
         const e = ENEMIES[id];
+        const effDef = getEffectiveEnemyDef(state, id);
         return `<div class="trap-card">
           <div class="trap-head">
             <span class="trap-name">${iconSvg(id)} ${esc(e.name)}</span>
@@ -6232,11 +7721,12 @@ function renderEnemiesPanel() {
           </div>
           <div class="stat-table">
             <div class="stat-cell"><small>TRG</small><strong>${e.trg}+</strong></div>
-            <div class="stat-cell"><small>DMG</small><strong>${e.dmg}</strong></div>
-            <div class="stat-cell"><small>DEF</small><strong>${e.def}</strong></div>
+            <div class="stat-cell"><small>DMG</small><strong>${esc(e.dmgLabel || String(e.dmg))}</strong></div>
+            <div class="stat-cell"><small>DEF</small><strong>${effDef}${effDef !== e.def ? `<small style="font-size:10px;color:var(--magenta)"> (${e.def})</small>` : ''}</strong></div>
             <div class="stat-cell"><small>LIFE</small><strong>${e.life}</strong></div>
             <div class="stat-cell"><small>REWARD</small><strong>${e.rewardChoice.join('/')}</strong></div>
           </div>
+          ${e.note ? `<div style="font-size:12px;color:var(--mute)">${esc(e.note)}</div>` : ''}
         </div>`;
       })
       .join('')}
@@ -6248,7 +7738,7 @@ function renderEnemiesPanel() {
       <div class="stat-table">
         <div class="stat-cell"><small>TRG</small><strong>${boss.trg}+</strong></div>
         <div class="stat-cell"><small>DMG</small><strong>${boss.dmg}</strong></div>
-        <div class="stat-cell"><small>DEF</small><strong>${boss.def}</strong></div>
+        <div class="stat-cell"><small>DEF</small><strong>${effBossDef}${effBossDef !== boss.def ? `<small style="font-size:10px;color:var(--teal)"> (${boss.def})</small>` : ''}</strong></div>
         <div class="stat-cell"><small>LIFE</small><strong>${boss.life}</strong></div>
         <div class="stat-cell"><small>REWARD</small><strong>WIN</strong></div>
       </div>
@@ -6400,19 +7890,19 @@ function openRulesModal(tab = modalTab) {
       <h3>Each Turn</h3>
       <ul>
         <li><strong>1. Roll Dice:</strong> Roll 3 Good Dice (teal) and 2 Evil Dice (magenta).</li>
-        <li><strong>2. Activate Enemies &amp; Bad Luck:</strong> Compare Evil Dice to undefeated enemies in your current Location (each enemy type triggers once per matching die up to the number undefeated). Evil doubles trigger <strong>Bad Luck</strong> (1 damage).</li>
+        <li><strong>2. Activate Enemies &amp; Bad Luck:</strong> Compare Evil Dice to undefeated enemies in your current Location (each enemy type triggers once per matching die up to the number undefeated; Spiderbot deals 1/2 damage rounded down). Evil doubles trigger <strong>Bad Luck</strong> (1 damage).</li>
         <li><strong>3. Mark Dice:</strong> Place all 5 dice in any order. Good Dice go in your Location or circle a matching Trap number; Evil Dice go in your Location only. Discard any die with no legal spot. Use Hero resources, Allies, and Traps before or after marking.</li>
         <li><strong>4. Advance Time:</strong> Cross out 1 Time. If you rescued the Ally or hit 0 Time, finish the Location. Rescued Allies activate on the next turn.</li>
       </ul>
       <h3>Adventure Packs &amp; Mix &amp; Match</h3>
-      <p>Play complete packs (<strong>The Weird Guy vs Wolfman</strong>, <strong>The Rocker vs Alien Invader</strong>, or <strong>The Rebel vs Dracula</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, 3 Locations, Traps, Stories, and Boss.</p>
+      <p>Play any of the 5 complete packs (<strong>The Weird Guy vs Wolfman</strong>, <strong>The Rocker vs Alien Invader</strong>, <strong>The Rebel vs Dracula</strong>, <strong>The Lil' Sister vs Wolfman</strong>, or <strong>The Clerk vs Mecha-Doom</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, 3 Locations, Traps, Stories, Boss, and Final Showdown map pair.</p>
     `;
   } else if (tab === 'board') {
     content = `
       <h3>Marking Spaces</h3>
       <ul>
         <li>Every marked space must be <strong>orthogonally adjacent</strong> (up/down/left/right — no diagonals) to the Door or any previously marked space.</li>
-        <li><strong>Blocked spaces</strong> (hatched obstacles) cannot be marked, though <em>Can Swing</em> can skip over one to mark next to an enemy.</li>
+        <li><strong>Blocked spaces</strong> (hatched obstacles or crossed-out spaces) cannot be marked, though <em>Can Swing</em> and <em>The BMX Kid</em> can jump over them.</li>
         <li>Numbers do <em>not</em> need to be sequential unless rescuing an Ally (or clearing <em>Homework First!</em>).</li>
       </ul>
       <h3>Rescuing Allies</h3>
@@ -6422,10 +7912,11 @@ function openRulesModal(tab = modalTab) {
       <h3>Fighting Enemies &amp; Bosses</h3>
       <ul>
         <li>Mark a number <strong>≥ DEF</strong> orthogonally adjacent to an enemy to deal 1 damage.</li>
-        <li>Defeat minions when damage ≥ LIFE to immediately gain a choice between their two reward dice.</li>
+        <li>Defeat minions when damage ≥ LIFE to immediately gain a choice between their two reward dice. <strong>Spiderbot</strong> deals 1/2 damage per activation, rounded down (1 trigger = 0 DMG, 2 triggers = 1 DMG).</li>
         <li><strong>Wolfman:</strong> Defeat by 8 damage <em>or</em> Silver Shavings (6 unique adjacent numbers, −1 per Plot Icon). Attacks per Evil 5+.</li>
         <li><strong>Alien Invader:</strong> Defeat by 7 damage. Evil doubles abducts an Ally; once per turn when you spend a Song, spend a collected Plot Icon to deal 1 Boss damage.</li>
-        <li><strong>Dracula:</strong> Defeat by 7 damage (DEF 6). <strong>Dominate:</strong> marking any space in Dracula’s columns forces you to discard an unused Good Die or take 1 damage — collect all 3 Plot Icons in the Gymnasium to neutralize Dominate!</li>
+        <li><strong>Dracula:</strong> Defeat by 7 damage (DEF 6). <strong>Dominate:</strong> marking any space in Dracula’s columns forces you to discard an unused Good Die or take 1 damage — collect all 3 Plot Icons to neutralize Dominate!</li>
+        <li><strong>Mecha-Doom:</strong> Defeat by 8 damage (DEF 8). <strong>Weakspot:</strong> each collected Plot Icon reduces Mecha-Doom’s DEF by 1 (down to 5). <strong>Reconfigure:</strong> cannot be damaged by the same number twice in a row.</li>
       </ul>
       <h3>Hero Resources</h3>
       <ul>
@@ -6453,15 +7944,17 @@ function openRulesModal(tab = modalTab) {
     content = `<dl class="glossary-dl">
       <dt>Adjacent</dt><dd>Directly above, below, left, or right. Diagonals never count.</dd>
       <dt>Bad Luck</dt><dd>Rolling doubles on Evil Dice deals 1 damage during Step 2.</dd>
-      <dt>Blocked Space</dt><dd>Hatched obstacle square that cannot be marked; Can Swing can skip across it.</dd>
+      <dt>Blocked Space</dt><dd>Hatched obstacle or crossed-out square that cannot be marked; Can Swing or BMX Kid can jump across it.</dd>
       <dt>Clear</dt><dd>Fulfill a Story's clear condition to end its penalty and earn its reward (+5 pts).</dd>
       <dt>Collect</dt><dd>Mark two matching numbers orthogonally adjacent to an Upgrade or Plot icon.</dd>
       <dt>Dice Clamp</dt><dd>Modified dice cannot go below 1 or above 6 (except The Rebel’s Rule Breaker 1↔6 Focus wrap).</dd>
       <dt>Dominate (Dracula)</dt><dd>When marking in Dracula’s columns, discard 1 unused Good Die or take 1 damage. Collect all 3 Plot Icons to ignore.</dd>
       <dt>Feedback (Alien Invader)</dt><dd>Once per turn when you spend a Song, cross out 1 collected Plot Icon to deal 1 damage to Alien Invader.</dd>
+      <dt>Reconfigure (Mecha-Doom)</dt><dd>Mecha-Doom cannot be damaged by the same effective number twice in a row.</dd>
       <dt>Sequential Path</dt><dd>Orthogonal chain of marked numbers where each step is equal, +1, or −1 (1 and 6 do not connect).</dd>
       <dt>Silver Shavings (Wolfman)</dt><dd>Defeat Wolfman by marking 6 unique numbers adjacent to his 2×2 space (−1 per collected Plot Icon).</dd>
-      <dt>Trap</dt><dd>Circle all required numbers using Good Dice or eligible rewards; usable immediately once built.</dd>
+      <dt>Trap</dt><dd>Circle all required numbers using Good Dice or eligible rewards; usable immediately once built (∞ Traps stay active permanently).</dd>
+      <dt>Weakspot (Mecha-Doom)</dt><dd>Each collected Plot Icon permanently reduces Mecha-Doom’s DEF by 1.</dd>
     </dl>`;
   }
 
@@ -6540,6 +8033,12 @@ function handleAction(btn) {
   }
   if (act === 'mix-boss') {
     mixConfig.bossId = btn.dataset.id;
+    if (BOSSES[mixConfig.bossId]) mixConfig.showdownId = BOSSES[mixConfig.bossId].showdownId;
+    render();
+    return;
+  }
+  if (act === 'mix-showdown') {
+    mixConfig.showdownId = btn.dataset.id;
     render();
     return;
   }
@@ -6575,6 +8074,7 @@ function handleAction(btn) {
       customMix: true,
       heroId: mixConfig.heroId,
       bossId: mixConfig.bossId,
+      showdownId: mixConfig.showdownId,
       locationIds: [...mixConfig.locationIds],
       trapIds: [...TRAP_SETS[mixConfig.trapSetId].trapIds],
       storyIds: [...STORY_SETS[mixConfig.storySetId].storyIds],
@@ -6591,6 +8091,7 @@ function handleAction(btn) {
         customMix: true,
         heroId: state.heroId,
         bossId: state.bossId,
+        showdownId: state.showdownId,
         locationIds: [...state.locationOrder],
         trapIds: [...state.trapOrder],
         storyIds: [...state.storyOrder],
@@ -6704,6 +8205,59 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'use-marbles') {
+    const r = useMarbles(state, Number(btn.dataset.id));
+    if (!r.ok) showToast(r.error);
+    else {
+      flareMode = false;
+      flareEvilId = null;
+      flareGoodId = null;
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'toggle-flare') {
+    flareMode = !flareMode;
+    flareEvilId = null;
+    flareGoodId = null;
+    if (flareMode) {
+      const evilDice = state.dice.filter((d) => d.kind === 'evil');
+      if (evilDice.length) {
+        evilDice.sort((a, b) => b.value - a.value);
+        flareEvilId = evilDice[0].id;
+      }
+    }
+    render();
+    return;
+  }
+
+  if (act === 'pick-flare-evil') {
+    flareEvilId = Number(btn.dataset.id);
+    render();
+    return;
+  }
+
+  if (act === 'pick-flare-good') {
+    flareGoodId = Number(btn.dataset.id);
+    render();
+    return;
+  }
+
+  if (act === 'confirm-flare') {
+    const r = useFlare(state, flareEvilId, flareGoodId);
+    if (!r.ok) showToast(r.error);
+    else {
+      flareMode = false;
+      flareEvilId = null;
+      flareGoodId = null;
+      persistState();
+      render();
+    }
+    return;
+  }
+
   if (act === 'use-smoke-bomb') {
     const r = useSmokeBomb(state);
     if (!r.ok) showToast(r.error);
@@ -6729,6 +8283,56 @@ function handleAction(btn) {
     if (!r.ok) showToast(r.error);
     else {
       clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'cross-out-cell') {
+    const r = useSmolderingCrossOut(state, Number(btn.dataset.r), Number(btn.dataset.c));
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-ttb') {
+    const r = resolveTickTickBoom(state, btn.dataset.loc);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-jingle-bells') {
+    const r = resolveJingleBells(state, btn.dataset.enemy);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-mallrat') {
+    const r = resolveMallrat(state, btn.dataset.res);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-tech-upgrade') {
+    const r = resolveTechUpgrade(state, btn.dataset.trap);
+    if (!r.ok) showToast(r.error);
+    else {
       persistState();
       render();
     }
@@ -6857,6 +8461,28 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'use-zap-pool') {
+    const r = useZapPool(state, Number(btn.dataset.id));
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'use-power-ballads') {
+    const r = usePowerBallads(state, btn.dataset.res);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
   if (act === 'resolve-reporter') {
     const sid = btn.dataset.story || null;
     const r = resolveReporterChoice(state, sid);
@@ -6910,6 +8536,14 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'toggle-grandma') {
+    const next = !grandmaMode;
+    clearTransientUi();
+    grandmaMode = next;
+    render();
+    return;
+  }
+
   if (act === 'toggle-song') {
     const next = !songMode;
     clearTransientUi();
@@ -6922,6 +8556,14 @@ function handleAction(btn) {
     const next = !monsterKidMode;
     clearTransientUi();
     monsterKidMode = next;
+    render();
+    return;
+  }
+
+  if (act === 'toggle-clerk') {
+    const next = !clerkMode;
+    clearTransientUi();
+    clerkMode = next;
     render();
     return;
   }
@@ -6939,6 +8581,17 @@ function handleAction(btn) {
 
   if (act === 'confirm-stamina') {
     const r = spendStamina(state, [...staminaPicks]);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'confirm-grandma') {
+    const r = useGrandma(state, [...grandmaPicks]);
     if (!r.ok) showToast(r.error);
     else {
       clearTransientUi();
@@ -6970,12 +8623,29 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'confirm-clerk') {
+    const r = useClerkAbility(state, clerkGoodIdx, clerkEvilIdx);
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      persistState();
+      render();
+    }
+    return;
+  }
+
   if (act === 'click-die') {
     const idx = Number(btn.dataset.idx);
     const die = state.dice[idx];
     if (staminaMode) {
       if (staminaPicks.has(idx)) staminaPicks.delete(idx);
       else staminaPicks.add(idx);
+      render();
+      return;
+    }
+    if (grandmaMode) {
+      if (grandmaPicks.has(idx)) grandmaPicks.delete(idx);
+      else grandmaPicks.add(idx);
       render();
       return;
     }
@@ -7002,12 +8672,19 @@ function handleAction(btn) {
       render();
       return;
     }
+    if (clerkMode) {
+      if (die.kind === 'good') clerkGoodIdx = clerkGoodIdx === idx ? null : idx;
+      else if (die.kind === 'evil') clerkEvilIdx = clerkEvilIdx === idx ? null : idx;
+      render();
+      return;
+    }
     selectedDieIdx = selectedDieIdx === idx ? null : idx;
     crossbowArmed = false;
     silverBulletArmed = false;
     copArmed = false;
     canSwingArmed = false;
     newWaveArmed = false;
+    bmxKidArmed = false;
     useSongAsFocus = false;
     render();
     return;
@@ -7032,6 +8709,18 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'use-cheerleader') {
+    if (selectedDieIdx === null) return;
+    const r = useCheerleader(state, selectedDieIdx);
+    if (!r.ok) showToast(r.error);
+    else {
+      newWaveArmed = false;
+      persistState();
+      render();
+    }
+    return;
+  }
+
   if (act === 'toggle-crossbow') {
     crossbowArmed = !crossbowArmed;
     if (crossbowArmed) silverBulletArmed = false;
@@ -7045,6 +8734,7 @@ function handleAction(btn) {
     if (silverBulletArmed) {
       crossbowArmed = false;
       canSwingArmed = false;
+      bmxKidArmed = false;
     }
     render();
     return;
@@ -7057,9 +8747,22 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'toggle-bmx-kid') {
+    bmxKidArmed = !bmxKidArmed;
+    if (bmxKidArmed) {
+      silverBulletArmed = false;
+      canSwingArmed = false;
+    }
+    render();
+    return;
+  }
+
   if (act === 'toggle-can-swing') {
     canSwingArmed = !canSwingArmed;
-    if (canSwingArmed) silverBulletArmed = false;
+    if (canSwingArmed) {
+      silverBulletArmed = false;
+      bmxKidArmed = false;
+    }
     render();
     return;
   }
@@ -7094,6 +8797,7 @@ function handleAction(btn) {
         useCop: copArmed,
         useCanSwing: canSwingArmed,
         useNewWave: newWaveArmed,
+        useBmxKid: bmxKidArmed,
       });
     } else if (selectedDieIdx !== null) {
       res = markDieInLocation(state, selectedDieIdx, rIdx, cIdx, {
@@ -7102,6 +8806,7 @@ function handleAction(btn) {
         useCop: copArmed,
         useCanSwing: canSwingArmed,
         useNewWave: newWaveArmed,
+        useBmxKid: bmxKidArmed,
       });
     } else {
       return;
