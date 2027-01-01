@@ -606,21 +606,40 @@ test('Alien Invader Abduct crosses out Ally (keeping 10 pts) and Feedback deals 
   assert.equal(sc.items.find((i) => i.label === 'Allies rescued').pts, 10);
 });
 
-test('Mix & Match custom setup combines Hero, Locations, Traps, Stories, and Boss cleanly', () => {
+test('Mix & Match custom setup combines Hero, Boss, Traps, and bundled Location Set cleanly', () => {
+  // Rebel and Dracula separated: Lil' Sister vs Dracula at Gymnasium (Brooks, Pharmacy, Q-Mart + Rebel Stories)
   const s = createGame({
     customMix: true,
-    heroId: 'rocker',
-    locationIds: ['quickstop', 'biker_bar', 'records_reels_rocker'],
-    trapIds: ['crossbow', 'oil_slick', 'bear_trap', 'pump_up_the_jam'],
-    storyIds: ['grounded', 'once_bitten', 'homework_first'],
-    bossId: 'wolfman',
+    heroId: 'lil_sister',
+    bossId: 'dracula',
+    locationSetId: 'gymnasium',
+    trapSetId: 'clerk_traps',
     seed: 106,
   });
-  assert.equal(s.hero.name, 'The Rocker');
-  assert.equal(s.boss.name, 'Wolfman');
-  assert.equal(s.showdownId, 'secret_lab');
-  assert.deepEqual(s.locationOrder, ['quickstop', 'biker_bar', 'records_reels_rocker']);
-  assert.deepEqual(s.trapOrder, ['crossbow', 'oil_slick', 'bear_trap', 'pump_up_the_jam']);
+  assert.equal(s.hero.name, "The Lil' Sister");
+  assert.equal(s.boss.name, 'Dracula');
+  assert.equal(s.showdownId, 'gymnasium');
+  assert.deepEqual(s.locationOrder, ['the_brooks', 'pharmacy', 'q_mart']);
+  assert.equal(s.locations.the_brooks.allyId, 'weird_guy_ally');
+  assert.equal(s.locations.pharmacy.allyId, 'cop');
+  assert.equal(s.locations.q_mart.allyId, 'brain');
+  assert.deepEqual(s.storyOrder, ['ask_crush_out', 'once_bitten', 'home_before_dark']);
+  assert.deepEqual(s.trapOrder, ['silver_bullet', 'flare', 'steel_cage', 'pump_up_the_jam']);
+
+  // Any Hero against any Boss at any other Location Set (Rebel vs Wolfman at Power Plant)
+  const s2 = createGame({
+    customMix: true,
+    heroId: 'rebel',
+    bossId: 'wolfman',
+    locationSetId: 'power_plant',
+    trapSetId: 'weird_guy_traps',
+    seed: 107,
+  });
+  assert.equal(s2.hero.name, 'The Rebel');
+  assert.equal(s2.boss.name, 'Wolfman');
+  assert.equal(s2.showdownId, 'power_plant');
+  assert.deepEqual(s2.locationOrder, ['fair_diner', 'mechanic', 'furniture_store']);
+  assert.deepEqual(s2.storyOrder, ['tick_tick_boom', 'hack_alien_ship', 'smoldering_crash']);
 });
 
 test('The Rebel Rule Breaker (1<->6), The Brain (2x Focus), The Cop (+1), and Weird Guy Ally', () => {

@@ -342,6 +342,20 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   background: var(--teal-soft);
   color: var(--ink);
 }
+.mix-summary {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--panel-2);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mute);
+  display: grid;
+  gap: 3px;
+}
+.mix-summary strong {
+  color: var(--ink);
+}
 
 /* --- Location Picker & Story Roll --- */
 .loc-grid {

@@ -354,6 +354,20 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   background: var(--teal-soft);
   color: var(--ink);
 }
+.mix-summary {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--panel-2);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--mute);
+  display: grid;
+  gap: 3px;
+}
+.mix-summary strong {
+  color: var(--ink);
+}
 
 /* --- Location Picker & Story Roll --- */
 .loc-grid {
@@ -2158,12 +2172,56 @@ const SHOWDOWNS = {
   },
 };
 
+const LOCATION_SETS = {
+  secret_lab_wolfman: {
+    id: 'secret_lab_wolfman',
+    name: 'Secret Lab (Wolfman Set)',
+    shortName: 'Secret Lab (Wolfman)',
+    locationIds: ['quickstop', 'kxtv', 'records_reels'],
+    showdownId: 'secret_lab',
+    storySetId: 'weird_guy_stories',
+  },
+  secret_lab_alien: {
+    id: 'secret_lab_alien',
+    name: 'Secret Lab (Alien Set)',
+    shortName: 'Secret Lab (Alien)',
+    locationIds: ['quickstop_rocker', 'biker_bar', 'records_reels_rocker'],
+    showdownId: 'secret_lab_alien',
+    storySetId: 'rocker_stories',
+  },
+  gymnasium: {
+    id: 'gymnasium',
+    name: 'Gymnasium',
+    shortName: 'Gymnasium',
+    locationIds: ['the_brooks', 'pharmacy', 'q_mart'],
+    showdownId: 'gymnasium',
+    storySetId: 'rebel_stories',
+  },
+  drive_in: {
+    id: 'drive_in',
+    name: 'The Drive-In',
+    shortName: 'The Drive-In',
+    locationIds: ['skate_rink', 'fitness_gym', 'police_station'],
+    showdownId: 'drive_in',
+    storySetId: 'lil_sister_stories',
+  },
+  power_plant: {
+    id: 'power_plant',
+    name: 'Power Plant',
+    shortName: 'Power Plant',
+    locationIds: ['fair_diner', 'mechanic', 'furniture_store'],
+    showdownId: 'power_plant',
+    storySetId: 'clerk_stories',
+  },
+};
+
 const ADVENTURES = {
   weird_guy_wolfman: {
     id: 'weird_guy_wolfman',
     name: 'The Weird Guy vs Wolfman',
     description: 'Explore Quickstop, KXTV, and Records + Reels before confronting Wolfman in the Secret Lab.',
     heroId: 'weird_guy',
+    locationSetId: 'secret_lab_wolfman',
     locationIds: ['quickstop', 'kxtv', 'records_reels'],
     trapSetId: 'weird_guy_traps',
     trapIds: ['crossbow', 'smoke_bomb', 'bear_trap', 'final_countdown'],
@@ -2177,6 +2235,7 @@ const ADVENTURES = {
     name: 'The Rocker vs Alien Invader',
     description: 'Tear through Quickstop, Biker Bar, and Records + Reels, then bring Feedback to Alien Invader in the Secret Lab.',
     heroId: 'rocker',
+    locationSetId: 'secret_lab_alien',
     locationIds: ['quickstop_rocker', 'biker_bar', 'records_reels_rocker'],
     trapSetId: 'rocker_traps',
     trapIds: ['silver_bullet', 'oil_slick', 'steel_cage', 'pump_up_the_jam'],
@@ -2190,6 +2249,7 @@ const ADVENTURES = {
     name: 'The Rebel vs Dracula',
     description: 'Scout The Brooks, Pharmacy, and Q-Mart, then face Principal Dulcara (Dracula) in the Hellenburg High Gymnasium.',
     heroId: 'rebel',
+    locationSetId: 'gymnasium',
     locationIds: ['the_brooks', 'pharmacy', 'q_mart'],
     trapSetId: 'rebel_traps',
     trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
@@ -2203,6 +2263,7 @@ const ADVENTURES = {
     name: "The Lil' Sister vs Wolfman",
     description: 'Hit the Skate Rink, Fitness Gym, and Police Station, then survive Night Terrors against Wolfman at The Drive-In.',
     heroId: 'lil_sister',
+    locationSetId: 'drive_in',
     locationIds: ['skate_rink', 'fitness_gym', 'police_station'],
     trapSetId: 'lil_sister_traps',
     trapIds: ['jingle_bells', 'marbles', 'zap_pool', 'power_ballads'],
@@ -2216,6 +2277,7 @@ const ADVENTURES = {
     name: 'The Clerk vs Mecha-Doom',
     description: 'Defend Fair Diner, Mechanic, and Furniture Store from Spiderbots before cracking Mecha-Doom at the Power Plant.',
     heroId: 'clerk',
+    locationSetId: 'power_plant',
     locationIds: ['fair_diner', 'mechanic', 'furniture_store'],
     trapSetId: 'clerk_traps',
     trapIds: ['silver_bullet', 'flare', 'steel_cage', 'pump_up_the_jam'],
@@ -2226,10 +2288,10 @@ const ADVENTURES = {
   },
 };
 
-Object.assign(M, { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES });
+Object.assign(M, { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, LOCATION_SETS, ADVENTURES });
 }
 {
-const { ENEMIES, ALLIES, HEROES, TRAPS, STORIES, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES } = M;
+const { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, LOCATION_SETS, ADVENTURES } = M;
 // Headless rules engine for The 80s vs Evil.
 // Pure JSON state with deterministic PRNG and snapshot-based mid-turn undo.
 
@@ -2444,13 +2506,20 @@ function createGame(options = {}) {
   const adv = ADVENTURES[options.adventureId || 'weird_guy_wolfman'] || ADVENTURES.weird_guy_wolfman;
   const heroDef = HEROES[options.heroId || adv.heroId];
   const bossDef = BOSSES[options.bossId || adv.bossId];
+  const locSet = options.locationSetId ? LOCATION_SETS[options.locationSetId] : null;
+  const trapSet = options.trapSetId ? TRAP_SETS[options.trapSetId] : null;
   const showdownDef =
     SHOWDOWNS[
-      options.showdownId || (options.customMix ? bossDef.showdownId : adv.showdownId) || bossDef.showdownId
+      options.showdownId ||
+        (locSet ? locSet.showdownId : null) ||
+        (options.customMix ? bossDef.showdownId : adv.showdownId) ||
+        bossDef.showdownId
     ];
-  const locationIds = options.locationIds || adv.locationIds;
-  const trapIds = options.trapIds || adv.trapIds;
-  const storyIds = options.storyIds || adv.storyIds;
+  const locationIds = options.locationIds || (locSet ? locSet.locationIds : adv.locationIds);
+  const trapIds = options.trapIds || (trapSet ? trapSet.trapIds : adv.trapIds);
+  const storyIds =
+    options.storyIds ||
+    (locSet && STORY_SETS[locSet.storySetId] ? STORY_SETS[locSet.storySetId].storyIds : adv.storyIds);
 
   const seed = options.seed !== undefined
     ? (options.seed >>> 0)
@@ -5849,7 +5918,7 @@ function logoSvg() {
 Object.assign(M, { iconSvg, dieSvg, portraitSvg, logoSvg });
 }
 {
-const { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES, createGame, serializeState, deserializeState, canUndo, undo, chooseLocation, rollStory, rollDice, useSmokeBomb, usePopularGirlHealth, useStrobeLights, useMarbles, useFlare, useOilSlick, confirmDamage, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, getWolfmanProgress, getAvailablePlotIcons, getSelectableRolledDice, getCurrentLocation, getResourceAvailable, getEffectiveEnemyDef, getEffectiveBossDef, areTrapsBlocked, isAllyActive, isStoryActive, canDieBePlaced, spendStamina, spendFocus, spendSong, useMonsterKid, useClerkAbility, useGrandma, useCheerleader, useZapPool, usePowerBallads, useSmolderingCrossOut, usePumpUpTheJam, useSteelCage, acceptFeedback, resolveAbduct, resolveAskCrushOut, resolveImaginingThings, resolveDominate, resolveArcadeKid, resolveMallrat, resolveJingleBells, resolveTickTickBoom, resolveTechUpgrade, markDieInLocation, markDieOnTrap, discardDie, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, activateFinalCountdown, resolveOnceBitten, resolveReporterChoice, canAdvanceTime, advanceTime, calculateScore, iconSvg, dieSvg, portraitSvg, logoSvg } = M;
+const { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, LOCATION_SETS, ADVENTURES, createGame, serializeState, deserializeState, canUndo, undo, chooseLocation, rollStory, rollDice, useSmokeBomb, usePopularGirlHealth, useStrobeLights, useMarbles, useFlare, useOilSlick, confirmDamage, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, getWolfmanProgress, getAvailablePlotIcons, getSelectableRolledDice, getCurrentLocation, getResourceAvailable, getEffectiveEnemyDef, getEffectiveBossDef, areTrapsBlocked, isAllyActive, isStoryActive, canDieBePlaced, spendStamina, spendFocus, spendSong, useMonsterKid, useClerkAbility, useGrandma, useCheerleader, useZapPool, usePowerBallads, useSmolderingCrossOut, usePumpUpTheJam, useSteelCage, acceptFeedback, resolveAbduct, resolveAskCrushOut, resolveImaginingThings, resolveDominate, resolveArcadeKid, resolveMallrat, resolveJingleBells, resolveTickTickBoom, resolveTechUpgrade, markDieInLocation, markDieOnTrap, discardDie, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, activateFinalCountdown, resolveOnceBitten, resolveReporterChoice, canAdvanceTime, advanceTime, calculateScore, iconSvg, dieSvg, portraitSvg, logoSvg } = M;
 // Mobile-first 80s VHS / comic-zine UI for The 80s vs Evil.
 
 
@@ -5867,10 +5936,8 @@ let mixOpen = false;
 let mixConfig = {
   heroId: 'weird_guy',
   bossId: 'wolfman',
-  showdownId: 'secret_lab',
-  locationIds: ['quickstop', 'kxtv', 'records_reels'],
+  locationSetId: 'secret_lab_wolfman',
   trapSetId: 'weird_guy_traps',
-  storySetId: 'weird_guy_stories',
 };
 
 let selectedDieIdx = null;
@@ -6092,9 +6159,18 @@ function renderTopBar(inGame) {
 }
 
 function renderMixPanel() {
-  const locCount = mixConfig.locationIds.length;
+  const locSet = LOCATION_SETS[mixConfig.locationSetId] || LOCATION_SETS.secret_lab_wolfman;
+  const showdownDef = SHOWDOWNS[locSet.showdownId];
+  const storySet = STORY_SETS[locSet.storySetId];
+  const locAlliesText = locSet.locationIds
+    .map((lid) => `${LOCATIONS[lid].name} (${ALLIES[LOCATIONS[lid].allyId].name})`)
+    .join(' · ');
+  const storiesText = storySet.storyIds.map((sid) => STORIES[sid].name).join(' · ');
+  const heroName = HEROES[mixConfig.heroId].name;
+  const bossName = BOSSES[mixConfig.bossId].name;
+
   return `<div class="mix-panel" role="region" aria-label="Mix and Match setup">
-    <div style="font-size:12.5px;color:var(--mute)">Mix any Hero, 3 Starting Locations, Trap Set, Story Set, Boss, and Final Showdown pair (Cards A &amp; B stay paired).</div>
+    <div style="font-size:12.5px;color:var(--mute)">Mix any Hero, any Boss, any Location Set, and any Traps Card. Each Location Set keeps its 3 starting locations, Allies, Final Showdown map, and Stories card together.</div>
     <div class="mix-row">
       <span class="mix-row-lbl">Hero</span>
       <div class="mix-pills">
@@ -6118,26 +6194,19 @@ function renderMixPanel() {
       </div>
     </div>
     <div class="mix-row">
-      <span class="mix-row-lbl">Final Showdown Map (Cards A + B)</span>
+      <span class="mix-row-lbl">Location Set (3 Locations, Allies, Showdown &amp; Stories)</span>
       <div class="mix-pills">
-        ${Object.values(SHOWDOWNS)
+        ${Object.values(LOCATION_SETS)
           .map(
-            (sd) =>
-              `<button class="mix-pill ${mixConfig.showdownId === sd.id ? 'selected' : ''}" data-act="mix-showdown" data-id="${sd.id}">${esc(sd.name)}</button>`
+            (ls) =>
+              `<button class="mix-pill ${mixConfig.locationSetId === ls.id ? 'selected' : ''}" data-act="mix-loc-set" data-id="${ls.id}">${esc(ls.shortName)}</button>`
           )
           .join('')}
       </div>
-    </div>
-    <div class="mix-row">
-      <span class="mix-row-lbl">3 Starting Locations (${locCount}/3 selected)</span>
-      <div class="mix-pills">
-        ${Object.values(LOCATIONS)
-          .map((l) => {
-            const on = mixConfig.locationIds.includes(l.id);
-            const ally = ALLIES[l.allyId];
-            return `<button class="mix-pill ${on ? 'selected' : ''}" data-act="mix-loc" data-id="${l.id}">${esc(l.name)} · ${esc(ally.name)}</button>`;
-          })
-          .join('')}
+      <div class="mix-summary">
+        <div><strong>Locations &amp; Allies:</strong> ${esc(locAlliesText)}</div>
+        <div><strong>Final Showdown:</strong> ${esc(showdownDef.name)}</div>
+        <div><strong>Stories:</strong> ${esc(storiesText)}</div>
       </div>
     </div>
     <div class="mix-row">
@@ -6151,19 +6220,8 @@ function renderMixPanel() {
           .join('')}
       </div>
     </div>
-    <div class="mix-row">
-      <span class="mix-row-lbl">Stories Card</span>
-      <div class="mix-pills">
-        ${Object.values(STORY_SETS)
-          .map(
-            (ss) =>
-              `<button class="mix-pill ${mixConfig.storySetId === ss.id ? 'selected' : ''}" data-act="mix-stories" data-id="${ss.id}">${esc(ss.name)}</button>`
-          )
-          .join('')}
-      </div>
-    </div>
     <div style="display:flex;justify-content:flex-end">
-      <button class="btn btn-teal" data-act="start-mix" ${locCount === 3 ? '' : 'disabled'}>Play Custom Mix (${locCount}/3 Locations)</button>
+      <button class="btn btn-teal" data-act="start-mix">Play ${esc(heroName)} vs ${esc(bossName)} (${esc(locSet.shortName)})</button>
     </div>
   </div>`;
 }
@@ -7895,7 +7953,7 @@ function openRulesModal(tab = modalTab) {
         <li><strong>4. Advance Time:</strong> Cross out 1 Time. If you rescued the Ally or hit 0 Time, finish the Location. Rescued Allies activate on the next turn.</li>
       </ul>
       <h3>Adventure Packs &amp; Mix &amp; Match</h3>
-      <p>Play any of the 5 complete packs (<strong>The Weird Guy vs Wolfman</strong>, <strong>The Rocker vs Alien Invader</strong>, <strong>The Rebel vs Dracula</strong>, <strong>The Lil' Sister vs Wolfman</strong>, or <strong>The Clerk vs Mecha-Doom</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, 3 Locations, Traps, Stories, Boss, and Final Showdown map pair.</p>
+      <p>Play any of the 5 complete packs (<strong>The Weird Guy vs Wolfman</strong>, <strong>The Rocker vs Alien Invader</strong>, <strong>The Rebel vs Dracula</strong>, <strong>The Lil' Sister vs Wolfman</strong>, or <strong>The Clerk vs Mecha-Doom</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, any Boss, any Traps card, and any Location Set (each Location Set keeps its 3 starting locations, Allies, Final Showdown map, and Stories card together).</p>
     `;
   } else if (tab === 'board') {
     content = `
@@ -8033,12 +8091,11 @@ function handleAction(btn) {
   }
   if (act === 'mix-boss') {
     mixConfig.bossId = btn.dataset.id;
-    if (BOSSES[mixConfig.bossId]) mixConfig.showdownId = BOSSES[mixConfig.bossId].showdownId;
     render();
     return;
   }
-  if (act === 'mix-showdown') {
-    mixConfig.showdownId = btn.dataset.id;
+  if (act === 'mix-loc-set') {
+    mixConfig.locationSetId = btn.dataset.id;
     render();
     return;
   }
@@ -8047,37 +8104,13 @@ function handleAction(btn) {
     render();
     return;
   }
-  if (act === 'mix-stories') {
-    mixConfig.storySetId = btn.dataset.id;
-    render();
-    return;
-  }
-  if (act === 'mix-loc') {
-    const id = btn.dataset.id;
-    if (mixConfig.locationIds.includes(id)) {
-      mixConfig.locationIds = mixConfig.locationIds.filter((x) => x !== id);
-    } else if (mixConfig.locationIds.length < 3) {
-      mixConfig.locationIds = [...mixConfig.locationIds, id];
-    } else {
-      showToast('Pick exactly 3 starting locations (tap one to deselect first).');
-      return;
-    }
-    render();
-    return;
-  }
   if (act === 'start-mix') {
-    if (mixConfig.locationIds.length !== 3) {
-      showToast('Select exactly 3 starting locations.');
-      return;
-    }
     startGameWithOptions({
       customMix: true,
       heroId: mixConfig.heroId,
       bossId: mixConfig.bossId,
-      showdownId: mixConfig.showdownId,
-      locationIds: [...mixConfig.locationIds],
-      trapIds: [...TRAP_SETS[mixConfig.trapSetId].trapIds],
-      storyIds: [...STORY_SETS[mixConfig.storySetId].storyIds],
+      locationSetId: mixConfig.locationSetId,
+      trapSetId: mixConfig.trapSetId,
     });
     return;
   }

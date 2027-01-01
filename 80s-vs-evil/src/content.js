@@ -991,12 +991,56 @@ export const SHOWDOWNS = {
   },
 };
 
+export const LOCATION_SETS = {
+  secret_lab_wolfman: {
+    id: 'secret_lab_wolfman',
+    name: 'Secret Lab (Wolfman Set)',
+    shortName: 'Secret Lab (Wolfman)',
+    locationIds: ['quickstop', 'kxtv', 'records_reels'],
+    showdownId: 'secret_lab',
+    storySetId: 'weird_guy_stories',
+  },
+  secret_lab_alien: {
+    id: 'secret_lab_alien',
+    name: 'Secret Lab (Alien Set)',
+    shortName: 'Secret Lab (Alien)',
+    locationIds: ['quickstop_rocker', 'biker_bar', 'records_reels_rocker'],
+    showdownId: 'secret_lab_alien',
+    storySetId: 'rocker_stories',
+  },
+  gymnasium: {
+    id: 'gymnasium',
+    name: 'Gymnasium',
+    shortName: 'Gymnasium',
+    locationIds: ['the_brooks', 'pharmacy', 'q_mart'],
+    showdownId: 'gymnasium',
+    storySetId: 'rebel_stories',
+  },
+  drive_in: {
+    id: 'drive_in',
+    name: 'The Drive-In',
+    shortName: 'The Drive-In',
+    locationIds: ['skate_rink', 'fitness_gym', 'police_station'],
+    showdownId: 'drive_in',
+    storySetId: 'lil_sister_stories',
+  },
+  power_plant: {
+    id: 'power_plant',
+    name: 'Power Plant',
+    shortName: 'Power Plant',
+    locationIds: ['fair_diner', 'mechanic', 'furniture_store'],
+    showdownId: 'power_plant',
+    storySetId: 'clerk_stories',
+  },
+};
+
 export const ADVENTURES = {
   weird_guy_wolfman: {
     id: 'weird_guy_wolfman',
     name: 'The Weird Guy vs Wolfman',
     description: 'Explore Quickstop, KXTV, and Records + Reels before confronting Wolfman in the Secret Lab.',
     heroId: 'weird_guy',
+    locationSetId: 'secret_lab_wolfman',
     locationIds: ['quickstop', 'kxtv', 'records_reels'],
     trapSetId: 'weird_guy_traps',
     trapIds: ['crossbow', 'smoke_bomb', 'bear_trap', 'final_countdown'],
@@ -1010,6 +1054,7 @@ export const ADVENTURES = {
     name: 'The Rocker vs Alien Invader',
     description: 'Tear through Quickstop, Biker Bar, and Records + Reels, then bring Feedback to Alien Invader in the Secret Lab.',
     heroId: 'rocker',
+    locationSetId: 'secret_lab_alien',
     locationIds: ['quickstop_rocker', 'biker_bar', 'records_reels_rocker'],
     trapSetId: 'rocker_traps',
     trapIds: ['silver_bullet', 'oil_slick', 'steel_cage', 'pump_up_the_jam'],
@@ -1023,6 +1068,7 @@ export const ADVENTURES = {
     name: 'The Rebel vs Dracula',
     description: 'Scout The Brooks, Pharmacy, and Q-Mart, then face Principal Dulcara (Dracula) in the Hellenburg High Gymnasium.',
     heroId: 'rebel',
+    locationSetId: 'gymnasium',
     locationIds: ['the_brooks', 'pharmacy', 'q_mart'],
     trapSetId: 'rebel_traps',
     trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
@@ -1036,6 +1082,7 @@ export const ADVENTURES = {
     name: "The Lil' Sister vs Wolfman",
     description: 'Hit the Skate Rink, Fitness Gym, and Police Station, then survive Night Terrors against Wolfman at The Drive-In.',
     heroId: 'lil_sister',
+    locationSetId: 'drive_in',
     locationIds: ['skate_rink', 'fitness_gym', 'police_station'],
     trapSetId: 'lil_sister_traps',
     trapIds: ['jingle_bells', 'marbles', 'zap_pool', 'power_ballads'],
@@ -1049,6 +1096,7 @@ export const ADVENTURES = {
     name: 'The Clerk vs Mecha-Doom',
     description: 'Defend Fair Diner, Mechanic, and Furniture Store from Spiderbots before cracking Mecha-Doom at the Power Plant.',
     heroId: 'clerk',
+    locationSetId: 'power_plant',
     locationIds: ['fair_diner', 'mechanic', 'furniture_store'],
     trapSetId: 'clerk_traps',
     trapIds: ['silver_bullet', 'flare', 'steel_cage', 'pump_up_the_jam'],

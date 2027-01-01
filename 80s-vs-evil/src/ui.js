@@ -11,6 +11,7 @@ import {
   BOSSES,
   LOCATIONS,
   SHOWDOWNS,
+  LOCATION_SETS,
   ADVENTURES,
 } from './content.js';
 import {
@@ -96,10 +97,8 @@ let mixOpen = false;
 let mixConfig = {
   heroId: 'weird_guy',
   bossId: 'wolfman',
-  showdownId: 'secret_lab',
-  locationIds: ['quickstop', 'kxtv', 'records_reels'],
+  locationSetId: 'secret_lab_wolfman',
   trapSetId: 'weird_guy_traps',
-  storySetId: 'weird_guy_stories',
 };
 
 let selectedDieIdx = null;
@@ -321,9 +320,18 @@ function renderTopBar(inGame) {
 }
 
 function renderMixPanel() {
-  const locCount = mixConfig.locationIds.length;
+  const locSet = LOCATION_SETS[mixConfig.locationSetId] || LOCATION_SETS.secret_lab_wolfman;
+  const showdownDef = SHOWDOWNS[locSet.showdownId];
+  const storySet = STORY_SETS[locSet.storySetId];
+  const locAlliesText = locSet.locationIds
+    .map((lid) => `${LOCATIONS[lid].name} (${ALLIES[LOCATIONS[lid].allyId].name})`)
+    .join(' · ');
+  const storiesText = storySet.storyIds.map((sid) => STORIES[sid].name).join(' · ');
+  const heroName = HEROES[mixConfig.heroId].name;
+  const bossName = BOSSES[mixConfig.bossId].name;
+
   return `<div class="mix-panel" role="region" aria-label="Mix and Match setup">
-    <div style="font-size:12.5px;color:var(--mute)">Mix any Hero, 3 Starting Locations, Trap Set, Story Set, Boss, and Final Showdown pair (Cards A &amp; B stay paired).</div>
+    <div style="font-size:12.5px;color:var(--mute)">Mix any Hero, any Boss, any Location Set, and any Traps Card. Each Location Set keeps its 3 starting locations, Allies, Final Showdown map, and Stories card together.</div>
     <div class="mix-row">
       <span class="mix-row-lbl">Hero</span>
       <div class="mix-pills">
@@ -347,26 +355,19 @@ function renderMixPanel() {
       </div>
     </div>
     <div class="mix-row">
-      <span class="mix-row-lbl">Final Showdown Map (Cards A + B)</span>
+      <span class="mix-row-lbl">Location Set (3 Locations, Allies, Showdown &amp; Stories)</span>
       <div class="mix-pills">
-        ${Object.values(SHOWDOWNS)
+        ${Object.values(LOCATION_SETS)
           .map(
-            (sd) =>
-              `<button class="mix-pill ${mixConfig.showdownId === sd.id ? 'selected' : ''}" data-act="mix-showdown" data-id="${sd.id}">${esc(sd.name)}</button>`
+            (ls) =>
+              `<button class="mix-pill ${mixConfig.locationSetId === ls.id ? 'selected' : ''}" data-act="mix-loc-set" data-id="${ls.id}">${esc(ls.shortName)}</button>`
           )
           .join('')}
       </div>
-    </div>
-    <div class="mix-row">
-      <span class="mix-row-lbl">3 Starting Locations (${locCount}/3 selected)</span>
-      <div class="mix-pills">
-        ${Object.values(LOCATIONS)
-          .map((l) => {
-            const on = mixConfig.locationIds.includes(l.id);
-            const ally = ALLIES[l.allyId];
-            return `<button class="mix-pill ${on ? 'selected' : ''}" data-act="mix-loc" data-id="${l.id}">${esc(l.name)} · ${esc(ally.name)}</button>`;
-          })
-          .join('')}
+      <div class="mix-summary">
+        <div><strong>Locations &amp; Allies:</strong> ${esc(locAlliesText)}</div>
+        <div><strong>Final Showdown:</strong> ${esc(showdownDef.name)}</div>
+        <div><strong>Stories:</strong> ${esc(storiesText)}</div>
       </div>
     </div>
     <div class="mix-row">
@@ -380,19 +381,8 @@ function renderMixPanel() {
           .join('')}
       </div>
     </div>
-    <div class="mix-row">
-      <span class="mix-row-lbl">Stories Card</span>
-      <div class="mix-pills">
-        ${Object.values(STORY_SETS)
-          .map(
-            (ss) =>
-              `<button class="mix-pill ${mixConfig.storySetId === ss.id ? 'selected' : ''}" data-act="mix-stories" data-id="${ss.id}">${esc(ss.name)}</button>`
-          )
-          .join('')}
-      </div>
-    </div>
     <div style="display:flex;justify-content:flex-end">
-      <button class="btn btn-teal" data-act="start-mix" ${locCount === 3 ? '' : 'disabled'}>Play Custom Mix (${locCount}/3 Locations)</button>
+      <button class="btn btn-teal" data-act="start-mix">Play ${esc(heroName)} vs ${esc(bossName)} (${esc(locSet.shortName)})</button>
     </div>
   </div>`;
 }
@@ -2124,7 +2114,7 @@ function openRulesModal(tab = modalTab) {
         <li><strong>4. Advance Time:</strong> Cross out 1 Time. If you rescued the Ally or hit 0 Time, finish the Location. Rescued Allies activate on the next turn.</li>
       </ul>
       <h3>Adventure Packs &amp; Mix &amp; Match</h3>
-      <p>Play any of the 5 complete packs (<strong>The Weird Guy vs Wolfman</strong>, <strong>The Rocker vs Alien Invader</strong>, <strong>The Rebel vs Dracula</strong>, <strong>The Lil' Sister vs Wolfman</strong>, or <strong>The Clerk vs Mecha-Doom</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, 3 Locations, Traps, Stories, Boss, and Final Showdown map pair.</p>
+      <p>Play any of the 5 complete packs (<strong>The Weird Guy vs Wolfman</strong>, <strong>The Rocker vs Alien Invader</strong>, <strong>The Rebel vs Dracula</strong>, <strong>The Lil' Sister vs Wolfman</strong>, or <strong>The Clerk vs Mecha-Doom</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, any Boss, any Traps card, and any Location Set (each Location Set keeps its 3 starting locations, Allies, Final Showdown map, and Stories card together).</p>
     `;
   } else if (tab === 'board') {
     content = `
@@ -2262,12 +2252,11 @@ function handleAction(btn) {
   }
   if (act === 'mix-boss') {
     mixConfig.bossId = btn.dataset.id;
-    if (BOSSES[mixConfig.bossId]) mixConfig.showdownId = BOSSES[mixConfig.bossId].showdownId;
     render();
     return;
   }
-  if (act === 'mix-showdown') {
-    mixConfig.showdownId = btn.dataset.id;
+  if (act === 'mix-loc-set') {
+    mixConfig.locationSetId = btn.dataset.id;
     render();
     return;
   }
@@ -2276,37 +2265,13 @@ function handleAction(btn) {
     render();
     return;
   }
-  if (act === 'mix-stories') {
-    mixConfig.storySetId = btn.dataset.id;
-    render();
-    return;
-  }
-  if (act === 'mix-loc') {
-    const id = btn.dataset.id;
-    if (mixConfig.locationIds.includes(id)) {
-      mixConfig.locationIds = mixConfig.locationIds.filter((x) => x !== id);
-    } else if (mixConfig.locationIds.length < 3) {
-      mixConfig.locationIds = [...mixConfig.locationIds, id];
-    } else {
-      showToast('Pick exactly 3 starting locations (tap one to deselect first).');
-      return;
-    }
-    render();
-    return;
-  }
   if (act === 'start-mix') {
-    if (mixConfig.locationIds.length !== 3) {
-      showToast('Select exactly 3 starting locations.');
-      return;
-    }
     startGameWithOptions({
       customMix: true,
       heroId: mixConfig.heroId,
       bossId: mixConfig.bossId,
-      showdownId: mixConfig.showdownId,
-      locationIds: [...mixConfig.locationIds],
-      trapIds: [...TRAP_SETS[mixConfig.trapSetId].trapIds],
-      storyIds: [...STORY_SETS[mixConfig.storySetId].storyIds],
+      locationSetId: mixConfig.locationSetId,
+      trapSetId: mixConfig.trapSetId,
     });
     return;
   }
