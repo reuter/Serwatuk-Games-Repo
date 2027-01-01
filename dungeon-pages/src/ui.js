@@ -879,7 +879,7 @@ function renderDiceTray(state) {
     const canCoinDown = state.items.coin > 0 && selDie && selDie.val > 1;
     const canCoinUp = state.items.coin > 0 && selDie && selDie.val < 6;
     const hasUnusedGood = state.dice.some((d) => d.kind === 'good' && d.status === 'unused');
-    const canAbility = hero.ability.id === 'finesse' ? (!state.turn.finesseUsed && hasUnusedGood) : hasUnusedGood;
+    const canAbility = canUseHeroAbilityNow(state);
     const canRerollGood = state.hasRerollGood && !state.turn.xpRerollGoodUsed && hasUnusedGood;
     const canRerollEvil = state.hasRerollEvil && !state.turn.xpRerollEvilUsed && state.dice.some((d) => d.kind === 'evil' && d.status === 'unused');
     const canRerollAll = state.hasRerollAll && !state.turn.xpRerollAllUsed && state.dice.some((d) => d.status === 'unused');
@@ -1339,7 +1339,7 @@ function renderHeroSheet(state) {
           <h3 style="font-size:18px">${esc(hero.name)}</h3>
           <div style="font-size:12.5px;color:var(--mute);font-weight:600">${esc(hero.title)}</div>
         </div>
-        ${state.dungeon && (state.phase === 'explore' || state.phase === 'monster_phase') ? `<button class="btn btn-xs btn-ghost" data-act="open-ability">Use Ability</button>` : ''}
+        ${state.dungeon && state.turn.pending.length === 0 && (state.phase === 'explore' || state.phase === 'monster_phase') ? `<button class="btn btn-xs btn-ghost" data-act="open-ability" ${!canUseHeroAbilityNow(state) ? 'disabled' : ''}>Use Ability</button>` : ''}
       </div>
       <div style="font-size:12.5px;padding:7px 9px;border-radius:8px;background:var(--sheet-2);border:1px solid var(--line-soft);margin-bottom:10px">
         <strong>${esc(hero.ability.name)}:</strong> ${esc(hero.ability.desc)}
@@ -1443,7 +1443,28 @@ function render() {
 
 // --- Modal Builders ---
 
-function openAbilityModal() {
+function getAbilityTargetsForSacrifice(abId, sacDie, unusedAll) {
+  const others = unusedAll.filter((d) => d.id !== sacDie.id);
+  if (abId === 'beam_of_energy') return others.filter((d) => d.val <= 3);
+  if (abId === 'channeled_rage' || abId === 'beacon_of_light') return others.filter((d) => d.val < 6);
+  if (abId === 'blade_and_claw') return others.filter((d) => d.val < 6 || d.val > 1);
+  return others;
+}
+
+function canUseHeroAbilityNow(state) {
+  if (!state || !state.dungeon || state.turn.pending.length > 0) return false;
+  if (state.phase !== 'monster_phase' && state.phase !== 'explore') return false;
+  const hero = getHero(state);
+  const abId = hero.ability.id;
+  const unusedGood = state.dice.filter((d) => d.kind === 'good' && d.status === 'unused');
+  if (unusedGood.length === 0) return false;
+  if (abId === 'finesse') return !state.turn.finesseUsed;
+  if (abId === 'trick_shot') return true;
+  const unusedAll = state.dice.filter((d) => d.status === 'unused');
+  return unusedGood.some((sac) => getAbilityTargetsForSacrifice(abId, sac, unusedAll).length > 0);
+}
+
+function openAbilityModal(sel = {}) {
   const s = ui.state;
   const hero = getHero(s);
   const ab = hero.ability;
@@ -1476,25 +1497,38 @@ function openAbilityModal() {
     return;
   }
 
-  // Abilities that sacrifice a Good Die to modify another die
-  const optsSac = unusedGood.map((d) => `<option value="${d.id}">Good [${d.val}]</option>`).join('');
-  const optsAll = unusedAll.map((d) => `<option value="${d.id}">${d.kind === 'good' ? 'Good' : 'Evil'} [${d.val}]</option>`).join('');
+  // Abilities that sacrifice a Good Die to modify a DIFFERENT unused die
+  const defaultSac =
+    unusedGood.find((d) => d.id === sel.sacId) ||
+    unusedGood.find((d) => getAbilityTargetsForSacrifice(ab.id, d, unusedAll).length > 0) ||
+    unusedGood[0];
+  if (!defaultSac) return;
+
+  const sacId = defaultSac.id;
+  const optsSac = unusedGood
+    .map((d) => `<option value="${d.id}" ${d.id === sacId ? 'selected' : ''}>Good [${d.val}]</option>`)
+    .join('');
+  const selectStyle = 'padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)';
 
   if (ab.id === 'beam_of_energy') {
-    const lowOpts = unusedAll.filter((d) => d.val <= 3).map((d) => `<option value="${d.id}">${d.kind === 'good' ? 'Good' : 'Evil'} [${d.val} → ${d.val * 2}]</option>`).join('');
+    const targets = getAbilityTargetsForSacrifice(ab.id, defaultSac, unusedAll);
+    const chosenTgt = targets.find((d) => d.id === sel.tgtId)?.id || targets[0]?.id || '';
+    const lowOpts = targets
+      .map((d) => `<option value="${d.id}" ${d.id === chosenTgt ? 'selected' : ''}>${d.kind === 'good' ? 'Good' : 'Evil'} [${d.val} → ${d.val * 2}]</option>`)
+      .join('');
     openModal(`
       <div class="modal-head"><h3>${esc(ab.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
       <form id="abilityForm" class="modal-body">
         <p>${esc(ab.desc)}</p>
-        ${!lowOpts ? `<p style="color:var(--crimson)">No unused dice with value 3 or less to double.</p>` : `
-          <div style="display:grid;gap:10px">
-            <label>Sacrifice Good Die: <select name="sac" style="padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)">${optsSac}</select></label>
-            <label>Double Die (≤ 3): <select name="tgt" style="padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)">${lowOpts}</select></label>
-          </div>
-        `}
+        <div style="display:grid;gap:10px">
+          <label>Sacrifice Good Die: <select name="sac" style="${selectStyle}">${optsSac}</select></label>
+          ${targets.length
+            ? `<label>Double Die (≤ 3): <select name="tgt" style="${selectStyle}">${lowOpts}</select></label>`
+            : `<p style="color:var(--crimson);margin:0">No other unused die with value 3 or less to double.</p>`}
+        </div>
         <div class="modal-foot" style="margin:14px -14px -14px">
           <button type="button" class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
-          ${lowOpts ? `<button type="submit" class="btn btn-sm btn-primary">Activate</button>` : ''}
+          <button type="submit" class="btn btn-sm btn-primary" ${targets.length ? '' : 'disabled'}>Activate</button>
         </div>
       </form>
     `);
@@ -1502,18 +1536,26 @@ function openAbilityModal() {
   }
 
   if (ab.id === 'channeled_rage' || ab.id === 'beacon_of_light') {
+    const delta = ab.id === 'channeled_rage' ? (sel.delta === 1 ? 1 : 2) : defaultSac.val;
+    const targets = getAbilityTargetsForSacrifice(ab.id, defaultSac, unusedAll);
+    const chosenTgt = targets.find((d) => d.id === sel.tgtId)?.id || targets[0]?.id || '';
+    const tgtOpts = targets
+      .map((d) => `<option value="${d.id}" ${d.id === chosenTgt ? 'selected' : ''}>${d.kind === 'good' ? 'Good' : 'Evil'} [${d.val} → ${Math.min(6, d.val + delta)}]</option>`)
+      .join('');
     openModal(`
       <div class="modal-head"><h3>${esc(ab.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
       <form id="abilityForm" class="modal-body">
         <p>${esc(ab.desc)}</p>
         <div style="display:grid;gap:10px">
-          <label>Sacrifice Good Die: <select name="sac" style="padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)">${optsSac}</select></label>
-          <label>Target Die: <select name="tgt" style="padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)">${optsAll}</select></label>
-          ${ab.id === 'channeled_rage' ? `<label>Increase by: <select name="delta" style="padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)"><option value="2">+2</option><option value="1">+1</option></select></label>` : ''}
+          <label>Sacrifice Good Die: <select name="sac" style="${selectStyle}">${optsSac}</select></label>
+          ${ab.id === 'channeled_rage' ? `<label>Increase by: <select name="delta" style="${selectStyle}"><option value="2" ${delta === 2 ? 'selected' : ''}>+2</option><option value="1" ${delta === 1 ? 'selected' : ''}>+1</option></select></label>` : ''}
+          ${targets.length
+            ? `<label>Target Die: <select name="tgt" style="${selectStyle}">${tgtOpts}</select></label>`
+            : `<p style="color:var(--crimson);margin:0">No other unused die below 6 to increase.</p>`}
         </div>
         <div class="modal-foot" style="margin:14px -14px -14px">
           <button type="button" class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
-          <button type="submit" class="btn btn-sm btn-primary">Activate</button>
+          <button type="submit" class="btn btn-sm btn-primary" ${targets.length ? '' : 'disabled'}>Activate</button>
         </div>
       </form>
     `);
@@ -1521,18 +1563,38 @@ function openAbilityModal() {
   }
 
   if (ab.id === 'blade_and_claw') {
+    const others = unusedAll.filter((d) => d.id !== sacId);
+    const upCands = others.filter((d) => d.val < 6 && d.id !== sel.downId);
+    const downCands = others.filter((d) => d.val > 1 && d.id !== sel.upId);
+    let chosenUp = upCands.some((d) => d.id === sel.upId) ? sel.upId : '';
+    let chosenDown = downCands.some((d) => d.id === sel.downId) ? sel.downId : '';
+    // On first open, preselect one sensible target if none specified yet
+    if (sel.upId === undefined && sel.downId === undefined) {
+      if (upCands.length > 0) chosenUp = upCands[0].id;
+      else if (downCands.length > 0) chosenDown = downCands[0].id;
+    }
+    const upOpts = others
+      .filter((d) => d.val < 6 && d.id !== chosenDown)
+      .map((d) => `<option value="${d.id}" ${d.id === chosenUp ? 'selected' : ''}>${d.kind === 'good' ? 'Good' : 'Evil'} [${d.val} → ${d.val + 1}]</option>`)
+      .join('');
+    const downOpts = others
+      .filter((d) => d.val > 1 && d.id !== chosenUp)
+      .map((d) => `<option value="${d.id}" ${d.id === chosenDown ? 'selected' : ''}>${d.kind === 'good' ? 'Good' : 'Evil'} [${d.val} → ${d.val - 1}]</option>`)
+      .join('');
+    const canSubmit = Boolean(chosenUp || chosenDown);
     openModal(`
       <div class="modal-head"><h3>${esc(ab.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
       <form id="abilityForm" class="modal-body">
         <p>${esc(ab.desc)}</p>
         <div style="display:grid;gap:10px">
-          <label>Sacrifice Good Die: <select name="sac" style="padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)">${optsSac}</select></label>
-          <label>Increase (+1): <select name="up" style="padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)"><option value="">— None —</option>${optsAll}</select></label>
-          <label>Decrease (-1): <select name="down" style="padding:6px;border-radius:6px;border:1.5px solid var(--line);background:var(--sheet-2)"><option value="">— None —</option>${optsAll}</select></label>
+          <label>Sacrifice Good Die: <select name="sac" style="${selectStyle}">${optsSac}</select></label>
+          <label>Increase (+1): <select name="up" style="${selectStyle}"><option value="" ${!chosenUp ? 'selected' : ''}>— None —</option>${upOpts}</select></label>
+          <label>Decrease (-1): <select name="down" style="${selectStyle}"><option value="" ${!chosenDown ? 'selected' : ''}>— None —</option>${downOpts}</select></label>
+          ${!canSubmit ? `<p style="color:var(--crimson);margin:0">Pick at least one other die to increase or decrease.</p>` : ''}
         </div>
         <div class="modal-foot" style="margin:14px -14px -14px">
           <button type="button" class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
-          <button type="submit" class="btn btn-sm btn-primary">Activate</button>
+          <button type="submit" class="btn btn-sm btn-primary" ${canSubmit ? '' : 'disabled'}>Activate</button>
         </div>
       </form>
     `);
@@ -2074,6 +2136,19 @@ dlg.addEventListener('click', (e) => {
     closeModal();
     setState(useXpReroll(ui.state, el.dataset.kind, [el.dataset.did]));
   }
+});
+
+dlg.addEventListener('change', (e) => {
+  const form = e.target.closest('#abilityForm');
+  if (!form || !ui.state) return;
+  const fd = new FormData(form);
+  openAbilityModal({
+    sacId: fd.get('sac') || undefined,
+    tgtId: fd.get('tgt') || undefined,
+    delta: fd.get('delta') ? Number(fd.get('delta')) : undefined,
+    upId: form.querySelector('select[name="up"]') ? String(fd.get('up') || '') : undefined,
+    downId: form.querySelector('select[name="down"]') ? String(fd.get('down') || '') : undefined,
+  });
 });
 
 dlg.addEventListener('submit', (e) => {
