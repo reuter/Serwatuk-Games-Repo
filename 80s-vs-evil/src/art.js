@@ -135,6 +135,51 @@ export function iconSvg(name, cls = 'ico') {
          <path d="M7 7V4.5h10V7M11 10.5h2v5h-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
          <path d="M1 10c-.6 1.8-.6 4.2 0 6M23 10c.6 1.8.6 4.2 0 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`
       );
+    case 'bully':
+      return s(
+        `<path d="M5 9.5L7.5 4l2.5 3.2L12 3.5l2 3.7L16.5 4 19 9.5v4c0 4-3.2 7-7 7s-7-3-7-7v-4z" fill="currentColor"/>
+         <path d="M7.5 11.5l3 1.2-3 .8zM16.5 11.5l-3 1.2 3 .8z" fill="#fff"/>
+         <path d="M8.5 16.5c2-1.4 5-1.4 7 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`
+      );
+    case 'ghoul':
+      return s(
+        `<path d="M4 9.5L6.5 5l3 2.5h5l3-2.5L20 9.5l-1.5 2.5c0 4.5-3 8-6.5 9-3.5-1-6.5-4.5-6.5-9L4 9.5z" fill="currentColor"/>
+         <circle cx="9.2" cy="11.5" r="1.6" fill="#fff"/>
+         <circle cx="14.8" cy="11.5" r="1.6" fill="#fff"/>
+         <path d="M8.8 15.6h6.4M9.8 15.6l.8 2.2.8-2.2M12.6 15.6l.8 2.2.8-2.2" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>`
+      );
+    case 'dracula':
+      return s(
+        `<path d="M2 12C5.2 6.5 9.2 4.5 12 4.5s6.8 2 10 7.5c-3.2 5.5-7.2 7.5-10 7.5S5.2 17.5 2 12z" fill="currentColor"/>
+         <circle cx="12" cy="12" r="4.6" fill="#fff"/>
+         <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+         <path d="M7.5 19.5l1.5 2.5 1.5-2.5M13.5 19.5l1.5 2.5 1.5-2.5" fill="currentColor"/>`
+      );
+    case 'can_swing':
+      return s(
+        `<path d="M6 8h10l-1.2 12H7.2L6 8z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+         <path d="M5 8h12M9 8V5.5a2 2 0 0 1 4 0V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+         <path d="M16 4c3 1 5 4 5 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.5 2.5"/>`
+      );
+    case 'strobe_lights':
+      return s(
+        `<path d="M7 18h10l-1.2-7.5a3.8 3.8 0 0 0-7.6 0L7 18z" fill="currentColor"/>
+         <rect x="5" y="18" width="14" height="3" rx="1" fill="currentColor"/>
+         <path d="M12 2.5v3M4.5 6.5l2.2 1.8M19.5 6.5l-2.2 1.8M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+      );
+    case 'trip_wire':
+      return s(
+        `<path d="M5 5v15M19 5v15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+         <path d="M5 13h14" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
+         <circle cx="12" cy="13" r="2.2" fill="currentColor"/>`
+      );
+    case 'new_wave':
+      return s(
+        `<rect x="3" y="8" width="18" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+         <circle cx="8" cy="13.5" r="2.5" fill="currentColor"/>
+         <circle cx="16" cy="13.5" r="2.5" fill="currentColor"/>
+         <path d="M7 5l2-2 1 3M17 5l-2-2-1 3M12 2.5v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      );
     case 'undo':
       return s(
         `<path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
@@ -293,6 +338,60 @@ export function portraitSvg(id, cls = 'portrait') {
          <circle cx="24.5" cy="26" r="1.2" fill="#fff"/>
          <circle cx="37.5" cy="26" r="1.2" fill="#fff"/>
          <path d="M28.5 37c2 1.2 5 1.2 7 0" fill="none" stroke="#16141f" stroke-width="2" stroke-linecap="round"/>`
+      );
+    case 'rebel':
+      return wrap(
+        '#f43f5e',
+        `<path d="M10 64c2-13 9-18 22-18s20 5 22 18z" fill="#18181b" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M23 46l9 14 9-14z" fill="#f8fafc" stroke="#16141f" stroke-width="2"/>
+         <path d="M16 49l5 6M48 49l-5 6" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+         <path d="M16 25L12 12l9 5 4-10 7 8 7-8 4 10 9-5-4 13z" fill="#84cc16" stroke="#16141f" stroke-width="2.3" stroke-linejoin="round"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12.5" fill="#fbd7b5" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M24 27l5 2M40 27l-5 2" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>
+         <circle cx="27.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <path d="M27.5 37.5c3 1.5 6.5 1 9.5-1" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'brain':
+      return wrap(
+        '#38bdf8',
+        `<path d="M11 64c2-12 9-17 21-17s19 5 21 17z" fill="#2563eb" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M24 47h16v17H24z" fill="#f59e0b" stroke="#16141f" stroke-width="2"/>
+         <circle cx="20" cy="24" r="9" fill="#3b261d" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="44" cy="24" r="9" fill="#3b261d" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="32" cy="17" r="10" fill="#3b261d" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#8d5524" stroke="#16141f" stroke-width="2.3"/>
+         <rect x="21" y="20" width="22" height="4" rx="2" fill="#fde047" stroke="#16141f" stroke-width="1.6"/>
+         <circle cx="27.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <path d="M28 36.5c2.2 2 5.8 2 8 0" fill="none" stroke="#16141f" stroke-width="2.1" stroke-linecap="round"/>`
+      );
+    case 'cop':
+      return wrap(
+        '#60a5fa',
+        `<path d="M10 64c2-12 9-17 22-17s20 5 22 17z" fill="#d6c6a5" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M29 47h6v17h-6z" fill="#475569"/>
+         <circle cx="41" cy="54" r="3.4" fill="#facc15" stroke="#16141f" stroke-width="1.6"/>
+         <ellipse cx="32" cy="32" rx="11.5" ry="12" fill="#7c4a27" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M12 22c6-2 34-2 40 0l-3 3c-9-1.5-25-1.5-34 0l-3-3z" fill="#8c7853" stroke="#16141f" stroke-width="2.2"/>
+         <path d="M20 21l3-10h18l3 10z" fill="#8c7853" stroke="#16141f" stroke-width="2.2"/>
+         <rect x="22" y="27" width="8.5" height="5" rx="1.5" fill="#16141f"/>
+         <rect x="33.5" y="27" width="8.5" height="5" rx="1.5" fill="#16141f"/>
+         <path d="M27.5 37.5h9" stroke="#16141f" stroke-width="2.4" stroke-linecap="round"/>`
+      );
+    case 'weird_guy_ally':
+      return portraitSvg('weird_guy', cls);
+    case 'dracula':
+      return wrap(
+        '#450a0a',
+        `<path d="M8 64L16 36l16 14 16-14 8 28z" fill="#18181b" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M18 44l14 20 14-20z" fill="#dc2626" stroke="#16141f" stroke-width="2"/>
+         <ellipse cx="32" cy="30" rx="11.5" ry="13" fill="#e2e8f0" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M20 24c1-10 7-14 12-14s11 4 12 14l-6-4-6 5-6-5-6 4z" fill="#18181b" stroke="#16141f" stroke-width="2.1" stroke-linejoin="round"/>
+         <circle cx="27.5" cy="29" r="2" fill="#dc2626"/>
+         <circle cx="36.5" cy="29" r="2" fill="#dc2626"/>
+         <path d="M25 36.5h14" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>
+         <path d="M27.5 36.5l1.3 3.5 1.3-3.5M33.9 36.5l1.3 3.5 1.3-3.5" fill="#fff" stroke="#16141f" stroke-width="1"/>`
       );
     default:
       return wrap('#94a3b8', `<circle cx="32" cy="32" r="14" fill="#fff"/>`);

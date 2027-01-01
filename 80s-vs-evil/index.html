@@ -555,6 +555,20 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   border: none;
   pointer-events: none;
 }
+.cell-blocked {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--line-soft),
+    var(--line-soft) 5px,
+    var(--bg-accent) 5px,
+    var(--bg-accent) 10px
+  );
+  border: 2px solid var(--line);
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 900;
+  pointer-events: none;
+}
 .cell-empty {
   background: var(--panel-2);
   border: 2px solid var(--line-soft);
@@ -1176,6 +1190,26 @@ const ENEMIES = {
     rewardChoice: [1, 2],
     desc: 'Triggers on Evil 4+. Deals 1 damage. Defeat with one 3+ adjacent mark for a free 1 or 2.',
   },
+  bully: {
+    id: 'bully',
+    name: 'Bully',
+    trg: 5,
+    dmg: 1,
+    def: 3,
+    life: 2,
+    rewardChoice: [1, 2],
+    desc: 'Triggers on Evil 5+. Deals 1 damage. Defeat with two 3+ adjacent marks for a free 1 or 2.',
+  },
+  ghoul: {
+    id: 'ghoul',
+    name: 'Ghoul',
+    trg: 5,
+    dmg: 1,
+    def: 5,
+    life: 2,
+    rewardChoice: [3, 4],
+    desc: 'Triggers on Evil 5+. Deals 1 damage. Defeat with two 5+ adjacent marks for a free 3 or 4.',
+  },
 };
 
 const ALLIES = {
@@ -1214,6 +1248,27 @@ const ALLIES = {
     abilityName: 'Double Take',
     abilityText: 'Once per turn you may discard an unused Good Die and use an Evil Die twice instead.',
   },
+  brain: {
+    id: 'brain',
+    name: 'The Brain',
+    quote: '"I built a device to detect paranormal activity. It hasn\'t stopped beeping since Tuesday."',
+    abilityName: 'Double Focus',
+    abilityText: 'When you use Focus, you do so twice per ★.',
+  },
+  cop: {
+    id: 'cop',
+    name: 'The Cop',
+    quote: '"Trust me. I\'ve seen a few things in this job that are... sort of... hard to explain."',
+    abilityName: 'Backup Shot',
+    abilityText: 'Add +1 to a die you mark next to an enemy (once per turn, max 6).',
+  },
+  weird_guy_ally: {
+    id: 'weird_guy_ally',
+    name: 'Weird Guy',
+    quote: '"It\'s Elvis my man. I\'m TELLING you! Ever since the aliens brought him back from Jupiter, he\'s been in charge of the invasion!"',
+    abilityName: 'Trap Tinkering',
+    abilityText: 'When you complete a Trap, gain a free 2 and 3 to mark immediately.',
+  },
 };
 
 const HEROES = {
@@ -1238,6 +1293,20 @@ const HEROES = {
     abilityId: 'turn_it_up',
     abilityName: 'Turn It Up',
     abilityText: 'When you use a Song, you may roll two used dice instead of one.',
+    tracks: {
+      health: [6, 2, 2, 2, 2],
+      stamina: [2, 2, 2, 2, 2, 2],
+      focus: [2, 2, 2, 2, 2, 2],
+      song: [1, 1, 1, 1, 1],
+    },
+  },
+  rebel: {
+    id: 'rebel',
+    name: 'The Rebel',
+    tagline: 'So are you going to just stand there?',
+    abilityId: 'rule_breaker',
+    abilityName: 'Rule Breaker',
+    abilityText: 'You may change a 1 to 6 or 6 to 1 when you spend Focus.',
     tracks: {
       health: [6, 2, 2, 2, 2],
       stamina: [2, 2, 2, 2, 2, 2],
@@ -1304,6 +1373,34 @@ const TRAPS = {
     uses: 1,
     text: 'Increase all unused Good Dice by 2 (max 6).',
   },
+  can_swing: {
+    id: 'can_swing',
+    name: 'Can Swing',
+    cost: [1, 1, 2],
+    uses: 3,
+    text: 'Skip a space when marking a space next to an enemy.',
+  },
+  strobe_lights: {
+    id: 'strobe_lights',
+    name: 'Strobe Lights',
+    cost: [2, 2, 3, 3],
+    uses: 2,
+    text: 'One Evil Die does not cause triggers this turn.',
+  },
+  trip_wire: {
+    id: 'trip_wire',
+    name: 'Trip Wire',
+    cost: [3, 3, 4],
+    uses: 1,
+    text: 'Mark this Trap instead of crossing out a Time icon.',
+  },
+  new_wave: {
+    id: 'new_wave',
+    name: 'New Wave',
+    cost: [4, 4, 5, 6],
+    uses: 2,
+    text: 'Mark a 3 as normal, then mark a 3 in every empty space in that column.',
+  },
 };
 
 const TRAP_SETS = {
@@ -1318,6 +1415,12 @@ const TRAP_SETS = {
     name: 'Rocker Traps',
     desc: 'Silver Bullet · Oil Slick · Steel Cage · Pump Up The Jam',
     trapIds: ['silver_bullet', 'oil_slick', 'steel_cage', 'pump_up_the_jam'],
+  },
+  rebel_traps: {
+    id: 'rebel_traps',
+    name: 'Rebel Traps',
+    desc: 'Can Swing · Strobe Lights · Trip Wire · New Wave',
+    trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
   },
 };
 
@@ -1378,6 +1481,28 @@ const STORIES = {
     rewardType: 'free_dice',
     rewardDice: [2, 4],
   },
+  ask_crush_out: {
+    id: 'ask_crush_out',
+    name: 'Ask Crush Out',
+    rolls: [1, 2],
+    penaltyText: 'Reduce one Good Die by 2 each turn.',
+    clearText: 'Rescue an Ally.',
+    rewardName: 'First kiss',
+    rewardText: 'Gain 2 Stamina.',
+    rewardType: 'gain_stamina',
+    rewardCount: 2,
+  },
+  home_before_dark: {
+    id: 'home_before_dark',
+    name: 'Home Before Dark',
+    rolls: [5, 6],
+    penaltyText: 'Cross out 1 Time in the Final Showdown.',
+    clearText: 'Finish a Location with 1+ Time icons remaining.',
+    rewardName: 'Foolproof Bed Dummy',
+    rewardText: 'Gain 3 bonus Time icons (spend instead of Time, or +3 pts each unused).',
+    rewardType: 'gain_time',
+    rewardCount: 3,
+  },
 };
 
 const STORY_SETS = {
@@ -1392,6 +1517,12 @@ const STORY_SETS = {
     name: 'Rocker Stories',
     desc: "You're Grounded! · Imagining Things · Homework First!",
     storyIds: ['grounded', 'imagining_things', 'homework_first'],
+  },
+  rebel_stories: {
+    id: 'rebel_stories',
+    name: 'Rebel Stories',
+    desc: 'Ask Crush Out · Once Bitten · Home Before Dark',
+    storyIds: ['ask_crush_out', 'once_bitten', 'home_before_dark'],
   },
 };
 
@@ -1440,10 +1571,28 @@ const BOSSES = {
       },
     ],
   },
+  dracula: {
+    id: 'dracula',
+    name: 'Dracula',
+    tagline: 'Principal Dulcara is actually...',
+    showdownId: 'gymnasium',
+    trg: 5,
+    dmg: 2,
+    def: 6,
+    life: 7,
+    dominate: true,
+    abilities: [
+      {
+        name: 'Dominate',
+        text: "Discard an unused Good Die when you mark a space in this enemy's column, otherwise take 1 damage. Ignore this effect if you've collected all three Plot Icons.",
+      },
+    ],
+  },
 };
 
 // Grid legend:
-// ' ' = wall / outside grid
+// ' ' = outside grid
+// '#' = blocked obstacle space (cannot be marked)
 // '.' = empty markable space
 // 'D' = Door
 // 'A' = Ally portrait
@@ -1559,6 +1708,57 @@ const LOCATIONS = {
       ' ..A ',
     ],
   },
+  the_brooks: {
+    id: 'the_brooks',
+    name: 'The Brooks',
+    packLabel: 'Rebel',
+    subtitle: 'Neighborhood creek & hangout',
+    time: 3,
+    allyId: 'weird_guy_ally',
+    enemies: ['bully'],
+    grid: [
+      ' D. ',
+      '....',
+      '.1.H',
+      'F...',
+      '..1.',
+      'M..A',
+    ],
+  },
+  pharmacy: {
+    id: 'pharmacy',
+    name: 'Pharmacy',
+    packLabel: 'Rebel',
+    subtitle: 'Corner drugstore & soda fountain',
+    time: 3,
+    allyId: 'cop',
+    enemies: ['bully'],
+    grid: [
+      '.D.. ',
+      'H... ',
+      ' 1.. ',
+      ' ..S ',
+      'M...1',
+      '..A..',
+    ],
+  },
+  q_mart: {
+    id: 'q_mart',
+    name: 'Q-Mart',
+    packLabel: 'Rebel',
+    subtitle: 'Discount department store',
+    time: 3,
+    allyId: 'brain',
+    enemies: ['ghoul'],
+    grid: [
+      '.D   ',
+      'F..  ',
+      '..S  ',
+      '1...H',
+      '..1..',
+      'F.S.A',
+    ],
+  },
 };
 
 const SHOWDOWNS = {
@@ -1592,6 +1792,21 @@ const SHOWDOWNS = {
       'D.  S......F....',
     ],
   },
+  gymnasium: {
+    id: 'gymnasium',
+    name: 'Gymnasium',
+    subtitle: 'The mascot is a hellhound. Probably should have been our first clue that not everything was ok in Hellenburg High.',
+    time: 7,
+    cardSplitCol: 7,
+    enemies: ['ghoul'],
+    grid: [
+      'S.P.........  ',
+      '..#..1..P.BB..',
+      'D..1...M..BB..',
+      '..#...........',
+      'F...P.1..H    ',
+    ],
+  },
 };
 
 const ADVENTURES = {
@@ -1620,6 +1835,19 @@ const ADVENTURES = {
     storyIds: ['grounded', 'imagining_things', 'homework_first'],
     bossId: 'alien_invader',
     showdownId: 'secret_lab_alien',
+  },
+  rebel_dracula: {
+    id: 'rebel_dracula',
+    name: 'The Rebel vs Dracula',
+    description: 'Scout The Brooks, Pharmacy, and Q-Mart, then face Principal Dulcara (Dracula) in the Hellenburg High Gymnasium.',
+    heroId: 'rebel',
+    locationIds: ['the_brooks', 'pharmacy', 'q_mart'],
+    trapSetId: 'rebel_traps',
+    trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
+    storySetId: 'rebel_stories',
+    storyIds: ['ask_crush_out', 'once_bitten', 'home_before_dark'],
+    bossId: 'dracula',
+    showdownId: 'gymnasium',
   },
 };
 
@@ -1663,10 +1891,13 @@ function deserializeState(json) {
   if (!s || s.version !== 1 || !s.hero || !s.locations) {
     throw new Error('Invalid saved game state');
   }
-  // Backfill newer fields gracefully for older saved runs
   if (typeof s.plotIconsSpent !== 'number') s.plotIconsSpent = 0;
+  if (typeof s.bonusTime !== 'number') s.bonusTime = 0;
+  if (typeof s.freeFocusCharges !== 'number') s.freeFocusCharges = 0;
   if (typeof s.monsterKidUsedThisTurn !== 'boolean') s.monsterKidUsedThisTurn = false;
   if (typeof s.feedbackUsedThisTurn !== 'boolean') s.feedbackUsedThisTurn = false;
+  if (typeof s.copUsedThisTurn !== 'boolean') s.copUsedThisTurn = false;
+  if (!Array.isArray(s.strobeIgnoredEvilIds)) s.strobeIgnoredEvilIds = [];
   return s;
 }
 
@@ -1714,6 +1945,8 @@ function parseLocationGrid(def, isShowdown, bossDef) {
       const ch = def.grid[r][c] || ' ';
       if (ch === ' ') {
         row.push(null);
+      } else if (ch === '#') {
+        row.push({ r, c, type: 'blocked' });
       } else if (ch === '.') {
         row.push({ r, c, type: 'empty', value: null, markedBy: null });
       } else if (ch === 'D') {
@@ -1912,6 +2145,7 @@ function createGame(options = {}) {
       deadly: !!bossDef.deadly,
       abduct: !!bossDef.abduct,
       feedback: !!bossDef.feedback,
+      dominate: !!bossDef.dominate,
       silverShavingsBase: bossDef.silverShavingsBase || null,
       damage: 0,
       defeated: false,
@@ -1920,32 +2154,35 @@ function createGame(options = {}) {
     locations,
     traps,
     stories,
-    // Allies rescued: { [allyId]: { rescued: true, active: boolean, crossedOut: boolean } }
     allies: {},
     currentLocationId: null,
     locationsCompleted: 0,
-    phase: 'choose_location', // choose_location | roll_story | showdown_setup | roll | resolve_damage | mark | game_over
+    phase: 'choose_location',
     turnNumber: 0,
     extraTurn: false,
     finalCountdownQueued: false,
     allyRescuedThisTurn: null,
     monsterKidUsedThisTurn: false,
     feedbackUsedThisTurn: false,
+    copUsedThisTurn: false,
+    freeFocusCharges: 0,
+    strobeIgnoredEvilIds: [],
+    bonusTime: 0,
     lastStoryRoll: null,
-    dice: [], // [{ id, kind: 'good'|'evil', value, used, discarded, fromSong, fromMonsterKid }]
-    pendingDamage: null, // { total, remaining, mitigatedCount, sources: [{ label, amount }], mitigated: [], triggersAbduct: boolean }
-    pending: [], // FIFO queue of immediate rewards / offers / choices
+    dice: [],
+    pendingDamage: null,
+    pending: [],
     plotIconsCollected: 0,
     plotIconsSpent: 0,
     stats: {
       enemiesDefeated: 0,
       songsCollected: 0,
-      upgradeGroupsUnlocked: 0, // health, stamina, focus groups unlocked (2 pts each)
+      upgradeGroupsUnlocked: 0,
       turnsPlayed: 0,
       trapsBuilt: 0,
       damageTaken: 0,
     },
-    outcome: null, // null | 'victory' | 'defeat'
+    outcome: null,
     endReason: null,
     log: [],
     undoStack: [],
@@ -2003,10 +2240,36 @@ function isAdjacentToUndefeatedEnemy(state, loc, r, c) {
   return false;
 }
 
-function getLegalSpaces(state, { useCrossbow = false, useSilverBullet = false, adjacentTo = null } = {}) {
+function isCanSwingReachable(loc, r, c) {
+  // Reachable by skipping 1 orthogonally adjacent grid space from Door or a marked space
+  for (const [dr, dc] of DIRS) {
+    const mid = getCell(loc, r + dr, c + dc);
+    const anchor = getCell(loc, r + 2 * dr, c + 2 * dc);
+    if (
+      mid &&
+      anchor &&
+      (anchor.type === 'door' || (anchor.type === 'empty' && anchor.value !== null))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function getLegalSpaces(
+  state,
+  {
+    useCrossbow = false,
+    useSilverBullet = false,
+    useCop = false,
+    useCanSwing = false,
+    adjacentTo = null,
+  } = {}
+) {
   const loc = getCurrentLocation(state);
   if (!loc) return [];
   const res = [];
+  const needEnemyAdj = useCrossbow || useSilverBullet || useCop || useCanSwing;
   for (let r = 0; r < loc.rows; r++) {
     for (let c = 0; c < loc.cols; c++) {
       const cell = loc.cells[r][c];
@@ -2017,13 +2280,16 @@ function getLegalSpaces(state, { useCrossbow = false, useSilverBullet = false, a
         continue;
       }
       const nbs = getNeighbors(loc, r, c);
-      const connected = nbs.some(
+      const normalConnected = nbs.some(
         (n) => n.type === 'door' || (n.type === 'empty' && n.value !== null)
       );
-      if (!connected) continue;
-      if ((useCrossbow || useSilverBullet) && !isAdjacentToUndefeatedEnemy(state, loc, r, c)) continue;
+      if (useCanSwing) {
+        if (!isCanSwingReachable(loc, r, c)) continue;
+      } else {
+        if (!normalConnected) continue;
+      }
+      if (needEnemyAdj && !isAdjacentToUndefeatedEnemy(state, loc, r, c)) continue;
       if (useSilverBullet) {
-        // Must have at least one empty orthogonal space next to (r, c) for the bonus number
         const hasEmptyNb = nbs.some((n) => n.type === 'empty' && n.value === null);
         if (!hasEmptyNb) continue;
       }
@@ -2084,7 +2350,6 @@ function getSequentialPathInfo(loc) {
       if (nb.type === 'ally') {
         allyRescued = true;
       } else if (nb.type === 'empty' && nb.value !== null) {
-        // Sequential path: equal, +1, or -1 (no 1 <-> 6 wrap)
         if (Math.abs(nb.value - cur.value) <= 1) {
           const k = `${nb.r},${nb.c}`;
           if (!reached.has(k)) {
@@ -2099,7 +2364,6 @@ function getSequentialPathInfo(loc) {
   return { reached, allyRescued };
 }
 
-// Checks whether the current Location has a connected sequential path containing >= target unique numbers
 function hasSequentialUniqueRun(loc, target = 3) {
   if (!loc) return false;
   const visited = new Set();
@@ -2209,7 +2473,6 @@ function rollStory(state) {
   clearUndo(state);
   let roll = 1;
   let chosen = null;
-  // Reroll until an unactivated story is rolled (Rules p.4)
   for (let tries = 0; tries < 50; tries++) {
     roll = rollD6(state);
     const match = state.storyOrder.find(
@@ -2239,9 +2502,16 @@ function enterFinalShowdown(state) {
   state.extraTurn = false;
   state.finalCountdownQueued = false;
   state.allyRescuedThisTurn = null;
+
+  // Home Before Dark penalty: cross out 1 Time in the Final Showdown if still active
+  if (isStoryActive(state, 'home_before_dark')) {
+    loc.timeLeft = Math.max(1, loc.timeLeft - 1);
+    state.stories.home_before_dark.cleared = true;
+    pushLog(state, `Home Before Dark: crossed out 1 Time in ${loc.name} (${loc.timeLeft} left).`, 'danger');
+  }
+
   pushLog(state, `Entered Final Showdown: ${loc.name} (${loc.timeLeft} Time)!`, 'boss');
 
-  // Check Start-of-Final-Showdown triggers:
   // 1. Once Bitten (if active and any rescued ally exists)
   const rescuedIds = Object.keys(state.allies).filter(
     (id) => state.allies[id].rescued && !state.allies[id].crossedOut
@@ -2361,19 +2631,30 @@ function checkBearTrapDoubles(state, sourceLabel) {
   }
 }
 
-function maybeQueueImaginingThings(state) {
-  if (!isStoryActive(state, 'imagining_things')) return;
-  if (state.pending.some((p) => p.type === 'imagining_things_discard')) return;
-  const lowGood = state.dice.filter((d) => d.kind === 'good' && !d.used && !d.discarded && d.value <= 3);
-  if (lowGood.length > 0) {
-    state.pending.unshift({ type: 'imagining_things_discard' });
+function maybeQueueStartOfMarkStories(state) {
+  if (isStoryActive(state, 'ask_crush_out')) {
+    if (!state.pending.some((p) => p.type === 'ask_crush_out_reduce')) {
+      const unusedGood = state.dice.filter((d) => d.kind === 'good' && !d.used && !d.discarded);
+      if (unusedGood.length > 0) {
+        state.pending.unshift({ type: 'ask_crush_out_reduce' });
+      }
+    }
+  }
+  if (isStoryActive(state, 'imagining_things')) {
+    if (!state.pending.some((p) => p.type === 'imagining_things_discard')) {
+      const lowGood = state.dice.filter((d) => d.kind === 'good' && !d.used && !d.discarded && d.value <= 3);
+      if (lowGood.length > 0) {
+        state.pending.unshift({ type: 'imagining_things_discard' });
+      }
+    }
   }
 }
 
 function evaluateEvilEffects(state) {
   const loc = getCurrentLocation(state);
-  const evilDice = state.dice.filter((d) => d.kind === 'evil');
-  const evilVals = evilDice.map((d) => d.value);
+  const ignored = new Set(state.strobeIgnoredEvilIds || []);
+  const activeEvilDice = state.dice.filter((d) => d.kind === 'evil' && !ignored.has(d.id));
+  const evilVals = activeEvilDice.map((d) => d.value);
   const sources = [];
   let totalDmg = 0;
 
@@ -2415,7 +2696,7 @@ function evaluateEvilEffects(state) {
     }
   }
 
-  // Bad Luck (Evil Dice doubles) + Alien Invader Abduct
+  // Bad Luck (two non-ignored Evil Dice showing same number) + Alien Invader Abduct
   const isDoubles = evilVals.length >= 2 && evilVals[0] === evilVals[1];
   let triggersAbduct = false;
   if (isDoubles) {
@@ -2447,6 +2728,9 @@ function rollDice(state) {
   state.allyRescuedThisTurn = null;
   state.monsterKidUsedThisTurn = false;
   state.feedbackUsedThisTurn = false;
+  state.copUsedThisTurn = false;
+  state.freeFocusCharges = 0;
+  state.strobeIgnoredEvilIds = [];
   state.pendingDamage = null;
 
   const g1 = rollD6(state);
@@ -2469,17 +2753,15 @@ function rollDice(state) {
     'roll'
   );
 
-  // Check Bear Trap doubles offer (resolved once Step 2 finishes, at start of Step 3)
   checkBearTrapDoubles(state, 'Good Dice doubles');
 
   if (state.extraTurn) {
     pushLog(state, 'Final Countdown: Evil effects skipped this turn!', 'trap');
     state.phase = 'mark';
-    maybeQueueImaginingThings(state);
+    maybeQueueStartOfMarkStories(state);
     return { ok: true };
   }
 
-  // Step 2: Activate Enemies & Bad Luck
   const ev = evaluateEvilEffects(state);
 
   if (ev.totalDmg > 0 || ev.triggersAbduct) {
@@ -2499,7 +2781,7 @@ function rollDice(state) {
     );
   } else {
     state.phase = 'mark';
-    maybeQueueImaginingThings(state);
+    maybeQueueStartOfMarkStories(state);
   }
 
   return { ok: true };
@@ -2539,6 +2821,37 @@ function usePopularGirlHealth(state) {
   state.pendingDamage.mitigated.push('Popular Girl: Song (-1)');
   pushLog(state, 'The Popular Girl: spent 1 Song as Health to absorb 1 damage.', 'ally');
   maybeQueueFeedback(state);
+  return { ok: true };
+}
+
+function useStrobeLights(state, evilDieId) {
+  if (state.phase !== 'resolve_damage' || !state.pendingDamage) {
+    return { ok: false, error: 'Use Strobe Lights during Step 2 before enemies strike' };
+  }
+  const sl = state.traps.strobe_lights;
+  if (!sl || !sl.built || sl.usesLeft <= 0) {
+    return { ok: false, error: 'Strobe Lights is not available' };
+  }
+  const d = state.dice.find((x) => x.id === evilDieId && x.kind === 'evil');
+  if (!d) return { ok: false, error: 'Select an Evil Die to suppress' };
+  if (state.strobeIgnoredEvilIds.includes(d.id)) {
+    return { ok: false, error: 'That Evil Die is already suppressed this turn' };
+  }
+  saveUndoSnapshot(state);
+  sl.usesLeft--;
+  state.strobeIgnoredEvilIds.push(d.id);
+  const ev = evaluateEvilEffects(state);
+  const alreadyMitigated = state.pendingDamage.mitigatedCount || 0;
+  state.pendingDamage.total = ev.totalDmg;
+  state.pendingDamage.remaining = Math.max(0, ev.totalDmg - alreadyMitigated);
+  state.pendingDamage.sources = ev.sources;
+  state.pendingDamage.triggersAbduct = ev.triggersAbduct;
+  state.pendingDamage.mitigated.push(`Strobe Lights (muted Evil ${d.value})`);
+  pushLog(
+    state,
+    `Strobe Lights muted Evil ${d.value}! (${state.pendingDamage.remaining} dmg remaining).`,
+    'trap'
+  );
   return { ok: true };
 }
 
@@ -2635,7 +2948,7 @@ function confirmDamage(state) {
       state.pending.unshift({ type: 'abduct_ally', allyIds: rescuedIds });
     }
   }
-  maybeQueueImaginingThings(state);
+  maybeQueueStartOfMarkStories(state);
   return { ok: true, defeated: false };
 }
 
@@ -2712,13 +3025,32 @@ function spendFocus(state, dieIndex, delta, { useSong = false } = {}) {
   if (!d || d.kind !== 'good' || d.used || d.discarded) {
     return { ok: false, error: 'Focus can only modify an unused Good Die' };
   }
+
+  const isRuleBreakerWrap =
+    state.hero.abilityId === 'rule_breaker' &&
+    ((d.value === 1 && delta === 5) || (d.value === 6 && delta === -5));
+
   const allowedDeltas = isAllyActive(state, 'jock') ? [-2, -1, 1] : [-2, -1];
-  if (!allowedDeltas.includes(delta)) {
+  if (!isRuleBreakerWrap && !allowedDeltas.includes(delta)) {
     return { ok: false, error: 'Invalid Focus adjustment' };
   }
   const nextVal = Math.max(1, Math.min(6, d.value + delta));
   if (nextVal === d.value) {
     return { ok: false, error: 'Die value would not change' };
+  }
+
+  // The Brain: if a free 2nd Focus charge is active, consume it without spending ★/🎵!
+  if ((state.freeFocusCharges || 0) > 0) {
+    saveUndoSnapshot(state);
+    state.freeFocusCharges--;
+    const oldVal = d.value;
+    d.value = nextVal;
+    pushLog(
+      state,
+      `The Brain (2nd Focus): ${oldVal} -> ${nextVal}${isRuleBreakerWrap ? ' (Rule Breaker!)' : ''}.`,
+      'ally'
+    );
+    return { ok: true };
   }
 
   if (useSong) {
@@ -2730,10 +3062,12 @@ function spendFocus(state, dieIndex, delta, { useSong = false } = {}) {
     }
     saveUndoSnapshot(state);
     spendOneResource(state.hero.tracks.song);
+    const oldVal = d.value;
     d.value = nextVal;
+    if (isAllyActive(state, 'brain')) state.freeFocusCharges = (state.freeFocusCharges || 0) + 1;
     pushLog(
       state,
-      `The Popular Girl: spent 1 Song as Focus (${delta > 0 ? '+' : ''}${delta} -> ${nextVal}).`,
+      `The Popular Girl: spent 1 Song as Focus (${oldVal} -> ${nextVal}${isRuleBreakerWrap ? ', Rule Breaker!' : ''}).`,
       'ally'
     );
     maybeQueueFeedback(state);
@@ -2743,17 +3077,18 @@ function spendFocus(state, dieIndex, delta, { useSong = false } = {}) {
     }
     saveUndoSnapshot(state);
     spendOneResource(state.hero.tracks.focus);
+    const oldVal = d.value;
     d.value = nextVal;
+    if (isAllyActive(state, 'brain')) state.freeFocusCharges = (state.freeFocusCharges || 0) + 1;
     pushLog(
       state,
-      `Spent 1 Focus${delta > 0 ? ' (The Jock)' : ''} on Good Die (${delta > 0 ? '+' : ''}${delta} -> ${nextVal}).`,
+      `Spent 1 Focus${isRuleBreakerWrap ? ' (Rule Breaker!)' : delta > 0 ? ' (The Jock)' : ''} on Good Die (${oldVal} -> ${nextVal}).`,
       'resource'
     );
   }
   return { ok: true };
 }
 
-// Accepts either a single dieIndex (number) or an array of up to 2 dieIndices (The Rocker: Turn It Up).
 function spendSong(state, dieIndices) {
   if (state.phase !== 'mark') return { ok: false, error: 'Songs can only be used while marking dice' };
   if (state.pending.length > 0) return { ok: false, error: 'Resolve pending reward first' };
@@ -2948,15 +3283,27 @@ function grantStoryReward(state, storyId, sourceLabel) {
       state.stats.songsCollected++;
     }
     pushLog(state, `Gained ${stDef.rewardCount} Song!`, 'good');
+  } else if (stDef.rewardType === 'gain_stamina') {
+    state.hero.tracks.stamina.bonus += stDef.rewardCount;
+    pushLog(state, `Gained ${stDef.rewardCount} bonus Stamina!`, 'good');
+  } else if (stDef.rewardType === 'gain_time') {
+    state.bonusTime = (state.bonusTime || 0) + stDef.rewardCount;
+    pushLog(state, `Gained ${stDef.rewardCount} bonus Time icons!`, 'good');
   }
 }
 
 function clearImaginingThings(state, reason) {
   if (!isStoryActive(state, 'imagining_things')) return;
   state.stories.imagining_things.cleared = true;
-  // Remove any leftover discard prompt if somehow still queued
   state.pending = state.pending.filter((p) => p.type !== 'imagining_things_discard');
   grantStoryReward(state, 'imagining_things', `Cleared Imagining Things (${reason})!`);
+}
+
+function clearAskCrushOut(state, reason) {
+  if (!isStoryActive(state, 'ask_crush_out')) return;
+  state.stories.ask_crush_out.cleared = true;
+  state.pending = state.pending.filter((p) => p.type !== 'ask_crush_out_reduce');
+  grantStoryReward(state, 'ask_crush_out', `Cleared Ask Crush Out (${reason})!`);
 }
 
 function collectIcon(state, cell) {
@@ -2986,7 +3333,6 @@ function collectIcon(state, cell) {
       );
     }
 
-    // Check Story clear triggers
     if (cell.resource === 'stamina' && isStoryActive(state, 'grounded')) {
       state.stories.grounded.cleared = true;
       grantStoryReward(state, 'grounded', "Cleared You're Grounded!");
@@ -3020,6 +3366,14 @@ function collectIcon(state, cell) {
       pushLog(
         state,
         `Collected Plot Icon! (${getAvailablePlotIcons(state)} ready for Alien Invader Feedback).`,
+        'good'
+      );
+    } else if (state.boss.dominate) {
+      pushLog(
+        state,
+        state.plotIconsCollected >= 3
+          ? 'Collected all 3 Plot Icons! Dracula Dominate is now neutralized!'
+          : `Collected Plot Icon (${state.plotIconsCollected}/3 to neutralize Dracula Dominate).`,
         'good'
       );
     } else {
@@ -3125,7 +3479,6 @@ function applySpaceMark(state, r, c, value, markedBy) {
               values: [...eDef.rewardChoice],
               source: eDef.name,
             });
-            // The Arcade Kid: first enemy defeated at each location grants Stamina, Focus, or Health upgrade
             if (isAllyActive(state, 'arcade_kid') && !loc.arcadeKidTriggered) {
               loc.arcadeKidTriggered = true;
               state.pending.push({
@@ -3156,13 +3509,32 @@ function applySpaceMark(state, r, c, value, markedBy) {
     if (checkBossVictory(state)) return;
   }
 
-  // 4. Check Homework First! clear condition (sequence of 3+ unique numbers)
+  // 4. Dracula Dominate: marking a space in Dracula's column unless all 3 Plot Icons collected
+  if (
+    loc.isShowdown &&
+    !state.boss.defeated &&
+    state.boss.dominate &&
+    state.plotIconsCollected < 3 &&
+    loc.bossCells.some((b) => b.c === c)
+  ) {
+    state.pending.push({
+      type: 'dracula_dominate',
+      source: 'Dracula: Dominate',
+    });
+    pushLog(
+      state,
+      "Dracula's Dominate triggered! Discard an unused Good Die or take 1 damage.",
+      'danger'
+    );
+  }
+
+  // 5. Homework First! clear condition (sequence of 3+ unique numbers)
   if (isStoryActive(state, 'homework_first') && hasSequentialUniqueRun(loc, 3)) {
     state.stories.homework_first.cleared = true;
     grantStoryReward(state, 'homework_first', 'Cleared Homework First!');
   }
 
-  // 5. Check Ally Rescue (sequential path from Door to Ally)
+  // 6. Ally Rescue (sequential path from Door to Ally)
   if (!loc.isShowdown && !loc.allyRescued && loc.allyId) {
     const seq = getSequentialPathInfo(loc);
     if (seq.allyRescued) {
@@ -3170,7 +3542,7 @@ function applySpaceMark(state, r, c, value, markedBy) {
       state.allyRescuedThisTurn = loc.allyId;
       state.allies[loc.allyId] = {
         rescued: true,
-        active: false, // Activates on the FOLLOWING turn (Rules p.3)
+        active: false,
         crossedOut: false,
       };
       pushLog(
@@ -3179,8 +3551,25 @@ function applySpaceMark(state, r, c, value, markedBy) {
         'ally'
       );
       clearImaginingThings(state, `rescued ${ALLIES[loc.allyId].name}`);
+      clearAskCrushOut(state, `rescued ${ALLIES[loc.allyId].name}`);
     }
   }
+}
+
+function applyNewWaveColumn(state, originR, col) {
+  const loc = getCurrentLocation(state);
+  if (!loc) return;
+  let filled = 0;
+  for (let r = 0; r < loc.rows; r++) {
+    if (r === originR) continue;
+    if (state.phase === 'game_over') break;
+    const cell = loc.cells[r][col];
+    if (cell && cell.type === 'empty' && cell.value === null) {
+      filled++;
+      applySpaceMark(state, r, col, 3, 'reward');
+    }
+  }
+  pushLog(state, `New Wave! Filled ${filled} additional empty space${filled === 1 ? '' : 's'} in column ${col + 1} with 3s!`, 'trap');
 }
 
 function applyTrapCircle(state, trapId, slotIndex) {
@@ -3195,11 +3584,28 @@ function applyTrapCircle(state, trapId, slotIndex) {
       state.pending.push({ type: 'free_die', value: 3, source: 'Connect the Dots' });
       pushLog(state, 'Connect the Dots: gained a free 2 and 3!', 'good');
     }
+    if (isAllyActive(state, 'weird_guy_ally')) {
+      state.pending.push({ type: 'free_die', value: 2, source: 'Weird Guy Ally' });
+      state.pending.push({ type: 'free_die', value: 3, source: 'Weird Guy Ally' });
+      pushLog(state, 'Weird Guy: gained a free 2 and 3 for completing a Trap!', 'ally');
+    }
   }
 }
 
 // --- Public Marking Actions ---
-function markDieInLocation(state, dieIndex, r, c, { useCrossbow = false, useSilverBullet = false } = {}) {
+function markDieInLocation(
+  state,
+  dieIndex,
+  r,
+  c,
+  {
+    useCrossbow = false,
+    useSilverBullet = false,
+    useCop = false,
+    useCanSwing = false,
+    useNewWave = false,
+  } = {}
+) {
   if (state.phase !== 'mark') return { ok: false, error: 'Not in marking phase' };
   if (state.pending.length > 0) return { ok: false, error: 'Resolve pending reward first' };
 
@@ -3216,49 +3622,80 @@ function markDieInLocation(state, dieIndex, r, c, { useCrossbow = false, useSilv
 
   if (useCrossbow) {
     const cb = state.traps.crossbow;
-    if (!cb || !cb.built || cb.usesLeft <= 0) {
-      return { ok: false, error: 'Crossbow is not available' };
-    }
+    if (!cb || !cb.built || cb.usesLeft <= 0) return { ok: false, error: 'Crossbow is not available' };
   }
   if (useSilverBullet) {
     const sb = state.traps.silver_bullet;
-    if (!sb || !sb.built || sb.usesLeft <= 0) {
-      return { ok: false, error: 'Silver Bullet is not available' };
+    if (!sb || !sb.built || sb.usesLeft <= 0) return { ok: false, error: 'Silver Bullet is not available' };
+  }
+  if (useCop) {
+    if (!isAllyActive(state, 'cop') || state.copUsedThisTurn) {
+      return { ok: false, error: 'The Cop is not available this turn' };
     }
   }
+  if (useCanSwing) {
+    const cs = state.traps.can_swing;
+    if (!cs || !cs.built || cs.usesLeft <= 0) return { ok: false, error: 'Can Swing is not available' };
+  }
 
-  const legal = getLegalSpaces(state, { useCrossbow, useSilverBullet });
+  let effVal = die.value;
+  if (useCrossbow) effVal = Math.min(6, effVal + 2);
+  if (useCop) effVal = Math.min(6, effVal + 1);
+
+  if (useNewWave) {
+    const nw = state.traps.new_wave;
+    if (!nw || !nw.built || nw.usesLeft <= 0) return { ok: false, error: 'New Wave is not available' };
+    if (effVal !== 3) return { ok: false, error: 'New Wave requires marking a 3' };
+  }
+
+  const legal = getLegalSpaces(state, { useCrossbow, useSilverBullet, useCop, useCanSwing });
   if (!legal.some((p) => p.r === r && p.c === c)) {
     return {
       ok: false,
-      error: useSilverBullet
-        ? 'Silver Bullet must be marked next to an enemy with an adjacent empty space'
-        : useCrossbow
-          ? 'Crossbow must be marked adjacent to an undefeated enemy'
-          : 'Space is not legally adjacent to the Door or a marked space',
+      error: useCanSwing
+        ? 'Can Swing skips 1 space to mark next to an enemy'
+        : useSilverBullet
+          ? 'Silver Bullet must be marked next to an enemy with an adjacent empty space'
+          : useCrossbow || useCop
+            ? 'Must be marked adjacent to an undefeated enemy'
+            : 'Space is not legally adjacent to the Door or a marked space',
     };
   }
 
   saveUndoSnapshot(state);
-  let val = die.value;
   if (useCrossbow) {
     state.traps.crossbow.usesLeft--;
-    val = Math.min(6, val + 2);
-    pushLog(state, `Crossbow boosted ${die.value} -> ${val} adjacent to an enemy!`, 'trap');
+    pushLog(state, `Crossbow boosted ${die.value} -> ${Math.min(6, die.value + 2)}!`, 'trap');
+  }
+  if (useCop) {
+    state.copUsedThisTurn = true;
+    pushLog(state, `The Cop added +1 adjacent to an enemy (-> ${effVal})!`, 'ally');
+  }
+  if (useCanSwing) {
+    state.traps.can_swing.usesLeft--;
+    pushLog(state, 'Can Swing: skipped a space to land next to an enemy!', 'trap');
   }
   if (useSilverBullet) {
     state.traps.silver_bullet.usesLeft--;
-    pushLog(state, `Silver Bullet fired! Mark a ${Math.max(1, val - 1)} next to (${r + 1},${c + 1}).`, 'trap');
+    pushLog(state, `Silver Bullet fired! Mark a ${Math.max(1, effVal - 1)} next to (${r + 1},${c + 1}).`, 'trap');
   }
+  if (useNewWave) {
+    state.traps.new_wave.usesLeft--;
+  }
+
   die.used = true;
-  applySpaceMark(state, r, c, val, die.kind);
+  applySpaceMark(state, r, c, effVal, die.kind);
+
+  if (useNewWave && state.phase !== 'game_over') {
+    applyNewWaveColumn(state, r, c);
+  }
 
   if (useSilverBullet && state.phase !== 'game_over') {
     const adjOpen = getLegalSpaces(state, { adjacentTo: { r, c } });
     if (adjOpen.length > 0) {
       state.pending.unshift({
         type: 'free_die',
-        value: Math.max(1, val - 1),
+        value: Math.max(1, effVal - 1),
         adjacentTo: { r, c },
         noTrap: true,
         source: 'Silver Bullet',
@@ -3317,7 +3754,24 @@ function discardDie(state, dieIndex) {
   return { ok: true };
 }
 
-// --- Pending Reward Resolution ---
+// --- Pending Reward & Penalty Resolution ---
+function resolveAskCrushOut(state, dieIndex) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'ask_crush_out_reduce') {
+    return { ok: false, error: 'Ask Crush Out penalty not pending' };
+  }
+  const d = state.dice[dieIndex];
+  if (!d || d.kind !== 'good' || d.used || d.discarded) {
+    return { ok: false, error: 'Choose an unused Good Die to reduce by 2' };
+  }
+  saveUndoSnapshot(state);
+  const oldVal = d.value;
+  d.value = Math.max(1, d.value - 2);
+  state.pending.shift();
+  pushLog(state, `Ask Crush Out: reduced Good ${oldVal} -> ${d.value}.`, 'story');
+  return { ok: true };
+}
+
 function resolveImaginingThings(state, dieIndex) {
   const top = state.pending[0];
   if (!top || top.type !== 'imagining_things_discard') {
@@ -3332,6 +3786,69 @@ function resolveImaginingThings(state, dieIndex) {
   state.pending.shift();
   pushLog(state, `Imagining Things: discarded Good ${d.value} unused.`, 'story');
   return { ok: true };
+}
+
+function resolveDominate(
+  state,
+  { dieIndex = null, takeDamage = false, useSmoke = false, usePopularGirl = false } = {}
+) {
+  const top = state.pending[0];
+  if (!top || top.type !== 'dracula_dominate') {
+    return { ok: false, error: 'Dracula Dominate not pending' };
+  }
+  if (dieIndex !== null) {
+    const d = state.dice[dieIndex];
+    if (!d || d.kind !== 'good' || d.used || d.discarded) {
+      return { ok: false, error: 'Choose an unused Good Die to discard' };
+    }
+    saveUndoSnapshot(state);
+    d.discarded = true;
+    state.pending.shift();
+    pushLog(state, `Dracula Dominate: discarded unused Good ${d.value}.`, 'danger');
+    return { ok: true };
+  }
+  if (useSmoke) {
+    const sb = state.traps.smoke_bomb;
+    if (!sb || !sb.built || sb.usesLeft <= 0) {
+      return { ok: false, error: 'Smoke Bomb not available' };
+    }
+    saveUndoSnapshot(state);
+    sb.usesLeft--;
+    state.pending.shift();
+    pushLog(state, 'Used Smoke Bomb to ignore Dracula Dominate damage!', 'trap');
+    return { ok: true };
+  }
+  if (usePopularGirl) {
+    if (!isAllyActive(state, 'popular_girl') || getResourceAvailable(state.hero.tracks.song) <= 0) {
+      return { ok: false, error: 'The Popular Girl Song-as-Health is not available' };
+    }
+    saveUndoSnapshot(state);
+    spendOneResource(state.hero.tracks.song);
+    state.pending.shift();
+    pushLog(state, 'The Popular Girl: spent 1 Song to absorb Dracula Dominate damage!', 'ally');
+    maybeQueueFeedback(state);
+    return { ok: true };
+  }
+  if (takeDamage) {
+    saveUndoSnapshot(state);
+    state.pending.shift();
+    spendOneResource(state.hero.tracks.health);
+    state.stats.damageTaken++;
+    pushLog(
+      state,
+      `Dracula Dominate: took 1 damage (${getResourceAvailable(state.hero.tracks.health)} Health left).`,
+      'danger'
+    );
+    if (getResourceAvailable(state.hero.tracks.health) <= 0) {
+      state.phase = 'game_over';
+      state.outcome = 'defeat';
+      state.endReason = 'health';
+      clearUndo(state);
+      pushLog(state, 'You ran out of Health! Dracula claims the night.', 'danger');
+    }
+    return { ok: true };
+  }
+  return { ok: false, error: 'Choose to discard an unused Good Die or take 1 damage' };
 }
 
 function resolveArcadeKid(state, resource) {
@@ -3386,26 +3903,55 @@ function resolvePendingChoice(state, chosenValue) {
   return { ok: true };
 }
 
-function markPendingDieInLocation(state, r, c, { useCrossbow = false, useSilverBullet = false } = {}) {
+function markPendingDieInLocation(
+  state,
+  r,
+  c,
+  {
+    useCrossbow = false,
+    useSilverBullet = false,
+    useCop = false,
+    useCanSwing = false,
+    useNewWave = false,
+  } = {}
+) {
   const top = state.pending[0];
   if (!top || top.type !== 'free_die') {
     return { ok: false, error: 'No free reward die pending' };
   }
   if (useCrossbow) {
     const cb = state.traps.crossbow;
-    if (!cb || !cb.built || cb.usesLeft <= 0) {
-      return { ok: false, error: 'Crossbow is not available' };
-    }
+    if (!cb || !cb.built || cb.usesLeft <= 0) return { ok: false, error: 'Crossbow is not available' };
   }
   if (useSilverBullet) {
     const sb = state.traps.silver_bullet;
-    if (!sb || !sb.built || sb.usesLeft <= 0) {
-      return { ok: false, error: 'Silver Bullet is not available' };
+    if (!sb || !sb.built || sb.usesLeft <= 0) return { ok: false, error: 'Silver Bullet is not available' };
+  }
+  if (useCop) {
+    if (!isAllyActive(state, 'cop') || state.copUsedThisTurn) {
+      return { ok: false, error: 'The Cop is not available this turn' };
     }
   }
+  if (useCanSwing) {
+    const cs = state.traps.can_swing;
+    if (!cs || !cs.built || cs.usesLeft <= 0) return { ok: false, error: 'Can Swing is not available' };
+  }
+
+  let effVal = top.value;
+  if (useCrossbow) effVal = Math.min(6, effVal + 2);
+  if (useCop) effVal = Math.min(6, effVal + 1);
+
+  if (useNewWave) {
+    const nw = state.traps.new_wave;
+    if (!nw || !nw.built || nw.usesLeft <= 0) return { ok: false, error: 'New Wave is not available' };
+    if (effVal !== 3) return { ok: false, error: 'New Wave requires marking a 3' };
+  }
+
   const legal = getLegalSpaces(state, {
     useCrossbow,
     useSilverBullet,
+    useCop,
+    useCanSwing,
     adjacentTo: top.adjacentTo || null,
   });
   if (!legal.some((p) => p.r === r && p.c === c)) {
@@ -3413,25 +3959,39 @@ function markPendingDieInLocation(state, r, c, { useCrossbow = false, useSilverB
   }
 
   saveUndoSnapshot(state);
-  let val = top.value;
   if (useCrossbow) {
     state.traps.crossbow.usesLeft--;
-    val = Math.min(6, val + 2);
-    pushLog(state, `Crossbow boosted ${top.source} ${top.value} -> ${val}!`, 'trap');
+    pushLog(state, `Crossbow boosted ${top.source} ${top.value} -> ${Math.min(6, top.value + 2)}!`, 'trap');
+  }
+  if (useCop) {
+    state.copUsedThisTurn = true;
+    pushLog(state, `The Cop added +1 to ${top.source} (-> ${effVal})!`, 'ally');
+  }
+  if (useCanSwing) {
+    state.traps.can_swing.usesLeft--;
+    pushLog(state, 'Can Swing: skipped a space to land next to an enemy!', 'trap');
   }
   if (useSilverBullet) {
     state.traps.silver_bullet.usesLeft--;
-    pushLog(state, `Silver Bullet fired! Mark a ${Math.max(1, val - 1)} next to (${r + 1},${c + 1}).`, 'trap');
+    pushLog(state, `Silver Bullet fired! Mark a ${Math.max(1, effVal - 1)} next to (${r + 1},${c + 1}).`, 'trap');
   }
+  if (useNewWave) {
+    state.traps.new_wave.usesLeft--;
+  }
+
   state.pending.shift();
-  applySpaceMark(state, r, c, val, 'reward');
+  applySpaceMark(state, r, c, effVal, 'reward');
+
+  if (useNewWave && state.phase !== 'game_over') {
+    applyNewWaveColumn(state, r, c);
+  }
 
   if (useSilverBullet && state.phase !== 'game_over') {
     const adjOpen = getLegalSpaces(state, { adjacentTo: { r, c } });
     if (adjOpen.length > 0) {
       state.pending.unshift({
         type: 'free_die',
-        value: Math.max(1, val - 1),
+        value: Math.max(1, effVal - 1),
         adjacentTo: { r, c },
         noTrap: true,
         source: 'Silver Bullet',
@@ -3506,7 +4066,9 @@ function skipPending(state) {
   if (
     top.type === 'once_bitten_sacrifice' ||
     top.type === 'abduct_ally' ||
-    top.type === 'imagining_things_discard'
+    top.type === 'imagining_things_discard' ||
+    top.type === 'ask_crush_out_reduce' ||
+    top.type === 'dracula_dominate'
   ) {
     return { ok: false, error: 'This effect cannot be skipped' };
   }
@@ -3532,11 +4094,24 @@ function canAdvanceTime(state) {
   return state.dice.every((d) => d.used || d.discarded);
 }
 
-function advanceTime(state) {
+function advanceTime(state, { useTripWire = false, useBonusTime = false } = {}) {
   if (!canAdvanceTime(state)) {
     return { ok: false, error: 'Finish marking all dice and resolving rewards first' };
   }
+  if (useTripWire) {
+    const tw = state.traps.trip_wire;
+    if (state.extraTurn || !tw || !tw.built || tw.usesLeft <= 0) {
+      return { ok: false, error: 'Trip Wire cannot be used right now' };
+    }
+  }
+  if (useBonusTime) {
+    if (state.extraTurn || (state.bonusTime || 0) <= 0) {
+      return { ok: false, error: 'No bonus Time icons available' };
+    }
+  }
+
   clearUndo(state);
+  state.freeFocusCharges = 0;
   const loc = getCurrentLocation(state);
 
   // Activate Ally rescued this turn for subsequent turns (Rules p.3)
@@ -3546,8 +4121,16 @@ function advanceTime(state) {
     state.allyRescuedThisTurn = null;
   }
 
-  // Cross out 1 Time unless this was a Final Countdown extra turn
-  if (!state.extraTurn) {
+  // Spend Time (or Trip Wire / Bonus Time / skip if Final Countdown extra turn)
+  if (state.extraTurn) {
+    // Extra turn costs no Time
+  } else if (useTripWire) {
+    state.traps.trip_wire.usesLeft--;
+    pushLog(state, `Trip Wire spent instead of crossing out a Time icon at ${loc.name}!`, 'trap');
+  } else if (useBonusTime) {
+    state.bonusTime--;
+    pushLog(state, `Spent 1 Bonus Time icon instead of Location Time (${state.bonusTime} left)!`, 'story');
+  } else {
     loc.timeLeft = Math.max(0, loc.timeLeft - 1);
   }
   state.extraTurn = false;
@@ -3562,6 +4145,10 @@ function advanceTime(state) {
       `Completed ${loc.name} with ${loc.timeLeft} unused Time (+${loc.timeLeft * 3} pts)!`,
       'location'
     );
+    if (loc.timeLeft >= 1 && isStoryActive(state, 'home_before_dark')) {
+      state.stories.home_before_dark.cleared = true;
+      grantStoryReward(state, 'home_before_dark', 'Cleared Home Before Dark!');
+    }
     transitionAfterStartingLocation(state);
     return { ok: true };
   }
@@ -3614,7 +4201,7 @@ function calculateScore(state) {
   const bossDefeated = state.boss.defeated ? 1 : 0;
   const upgradeGroups = state.stats.upgradeGroupsUnlocked;
 
-  let unusedTime = 0;
+  let unusedTime = state.bonusTime || 0;
   for (const id of state.locationOrder) {
     unusedTime += state.locations[id].timeLeft;
   }
@@ -3634,7 +4221,7 @@ function calculateScore(state) {
   return { total, items, victory: state.outcome === 'victory' };
 }
 
-Object.assign(M, { cloneState, serializeState, deserializeState, canUndo, undo, getResourceAvailable, getResourceTotal, getAvailablePlotIcons, createGame, getCurrentLocation, isAllyActive, isStoryActive, isAdjacentToUndefeatedEnemy, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, hasSequentialUniqueRun, getWolfmanProgress, getSelectableRolledDice, canDieBePlaced, chooseLocation, rollStory, resolveOnceBitten, resolveAbduct, resolveReporterChoice, rollDice, useSmokeBomb, usePopularGirlHealth, useOilSlick, confirmDamage, acceptFeedback, spendStamina, spendFocus, spendSong, useMonsterKid, usePumpUpTheJam, useSteelCage, activateFinalCountdown, markDieInLocation, markDieOnTrap, discardDie, resolveImaginingThings, resolveArcadeKid, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, canAdvanceTime, advanceTime, calculateScore });
+Object.assign(M, { cloneState, serializeState, deserializeState, canUndo, undo, getResourceAvailable, getResourceTotal, getAvailablePlotIcons, createGame, getCurrentLocation, isAllyActive, isStoryActive, isAdjacentToUndefeatedEnemy, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, hasSequentialUniqueRun, getWolfmanProgress, getSelectableRolledDice, canDieBePlaced, chooseLocation, rollStory, resolveOnceBitten, resolveAbduct, resolveReporterChoice, rollDice, useSmokeBomb, usePopularGirlHealth, useStrobeLights, useOilSlick, confirmDamage, acceptFeedback, spendStamina, spendFocus, spendSong, useMonsterKid, usePumpUpTheJam, useSteelCage, activateFinalCountdown, markDieInLocation, markDieOnTrap, discardDie, resolveAskCrushOut, resolveImaginingThings, resolveDominate, resolveArcadeKid, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, canAdvanceTime, advanceTime, calculateScore });
 }
 {
 // Original 80s VHS / comic-zine inline SVG art & icons for The 80s vs Evil.
@@ -3773,6 +4360,51 @@ function iconSvg(name, cls = 'ico') {
          <circle cx="16.5" cy="13" r="3" fill="currentColor"/>
          <path d="M7 7V4.5h10V7M11 10.5h2v5h-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
          <path d="M1 10c-.6 1.8-.6 4.2 0 6M23 10c.6 1.8.6 4.2 0 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>`
+      );
+    case 'bully':
+      return s(
+        `<path d="M5 9.5L7.5 4l2.5 3.2L12 3.5l2 3.7L16.5 4 19 9.5v4c0 4-3.2 7-7 7s-7-3-7-7v-4z" fill="currentColor"/>
+         <path d="M7.5 11.5l3 1.2-3 .8zM16.5 11.5l-3 1.2 3 .8z" fill="#fff"/>
+         <path d="M8.5 16.5c2-1.4 5-1.4 7 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`
+      );
+    case 'ghoul':
+      return s(
+        `<path d="M4 9.5L6.5 5l3 2.5h5l3-2.5L20 9.5l-1.5 2.5c0 4.5-3 8-6.5 9-3.5-1-6.5-4.5-6.5-9L4 9.5z" fill="currentColor"/>
+         <circle cx="9.2" cy="11.5" r="1.6" fill="#fff"/>
+         <circle cx="14.8" cy="11.5" r="1.6" fill="#fff"/>
+         <path d="M8.8 15.6h6.4M9.8 15.6l.8 2.2.8-2.2M12.6 15.6l.8 2.2.8-2.2" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>`
+      );
+    case 'dracula':
+      return s(
+        `<path d="M2 12C5.2 6.5 9.2 4.5 12 4.5s6.8 2 10 7.5c-3.2 5.5-7.2 7.5-10 7.5S5.2 17.5 2 12z" fill="currentColor"/>
+         <circle cx="12" cy="12" r="4.6" fill="#fff"/>
+         <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+         <path d="M7.5 19.5l1.5 2.5 1.5-2.5M13.5 19.5l1.5 2.5 1.5-2.5" fill="currentColor"/>`
+      );
+    case 'can_swing':
+      return s(
+        `<path d="M6 8h10l-1.2 12H7.2L6 8z" fill="currentColor" opacity=".22" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+         <path d="M5 8h12M9 8V5.5a2 2 0 0 1 4 0V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+         <path d="M16 4c3 1 5 4 5 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="2.5 2.5"/>`
+      );
+    case 'strobe_lights':
+      return s(
+        `<path d="M7 18h10l-1.2-7.5a3.8 3.8 0 0 0-7.6 0L7 18z" fill="currentColor"/>
+         <rect x="5" y="18" width="14" height="3" rx="1" fill="currentColor"/>
+         <path d="M12 2.5v3M4.5 6.5l2.2 1.8M19.5 6.5l-2.2 1.8M2.5 12h3M18.5 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`
+      );
+    case 'trip_wire':
+      return s(
+        `<path d="M5 5v15M19 5v15" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+         <path d="M5 13h14" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2"/>
+         <circle cx="12" cy="13" r="2.2" fill="currentColor"/>`
+      );
+    case 'new_wave':
+      return s(
+        `<rect x="3" y="8" width="18" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+         <circle cx="8" cy="13.5" r="2.5" fill="currentColor"/>
+         <circle cx="16" cy="13.5" r="2.5" fill="currentColor"/>
+         <path d="M7 5l2-2 1 3M17 5l-2-2-1 3M12 2.5v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
       );
     case 'undo':
       return s(
@@ -3933,6 +4565,60 @@ function portraitSvg(id, cls = 'portrait') {
          <circle cx="37.5" cy="26" r="1.2" fill="#fff"/>
          <path d="M28.5 37c2 1.2 5 1.2 7 0" fill="none" stroke="#16141f" stroke-width="2" stroke-linecap="round"/>`
       );
+    case 'rebel':
+      return wrap(
+        '#f43f5e',
+        `<path d="M10 64c2-13 9-18 22-18s20 5 22 18z" fill="#18181b" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M23 46l9 14 9-14z" fill="#f8fafc" stroke="#16141f" stroke-width="2"/>
+         <path d="M16 49l5 6M48 49l-5 6" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+         <path d="M16 25L12 12l9 5 4-10 7 8 7-8 4 10 9-5-4 13z" fill="#84cc16" stroke="#16141f" stroke-width="2.3" stroke-linejoin="round"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12.5" fill="#fbd7b5" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M24 27l5 2M40 27l-5 2" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>
+         <circle cx="27.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <path d="M27.5 37.5c3 1.5 6.5 1 9.5-1" fill="none" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>`
+      );
+    case 'brain':
+      return wrap(
+        '#38bdf8',
+        `<path d="M11 64c2-12 9-17 21-17s19 5 21 17z" fill="#2563eb" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M24 47h16v17H24z" fill="#f59e0b" stroke="#16141f" stroke-width="2"/>
+         <circle cx="20" cy="24" r="9" fill="#3b261d" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="44" cy="24" r="9" fill="#3b261d" stroke="#16141f" stroke-width="2.2"/>
+         <circle cx="32" cy="17" r="10" fill="#3b261d" stroke="#16141f" stroke-width="2.2"/>
+         <ellipse cx="32" cy="31" rx="11.5" ry="12" fill="#8d5524" stroke="#16141f" stroke-width="2.3"/>
+         <rect x="21" y="20" width="22" height="4" rx="2" fill="#fde047" stroke="#16141f" stroke-width="1.6"/>
+         <circle cx="27.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <circle cx="36.5" cy="30.5" r="1.7" fill="#16141f"/>
+         <path d="M28 36.5c2.2 2 5.8 2 8 0" fill="none" stroke="#16141f" stroke-width="2.1" stroke-linecap="round"/>`
+      );
+    case 'cop':
+      return wrap(
+        '#60a5fa',
+        `<path d="M10 64c2-12 9-17 22-17s20 5 22 17z" fill="#d6c6a5" stroke="#16141f" stroke-width="2.5"/>
+         <path d="M29 47h6v17h-6z" fill="#475569"/>
+         <circle cx="41" cy="54" r="3.4" fill="#facc15" stroke="#16141f" stroke-width="1.6"/>
+         <ellipse cx="32" cy="32" rx="11.5" ry="12" fill="#7c4a27" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M12 22c6-2 34-2 40 0l-3 3c-9-1.5-25-1.5-34 0l-3-3z" fill="#8c7853" stroke="#16141f" stroke-width="2.2"/>
+         <path d="M20 21l3-10h18l3 10z" fill="#8c7853" stroke="#16141f" stroke-width="2.2"/>
+         <rect x="22" y="27" width="8.5" height="5" rx="1.5" fill="#16141f"/>
+         <rect x="33.5" y="27" width="8.5" height="5" rx="1.5" fill="#16141f"/>
+         <path d="M27.5 37.5h9" stroke="#16141f" stroke-width="2.4" stroke-linecap="round"/>`
+      );
+    case 'weird_guy_ally':
+      return portraitSvg('weird_guy', cls);
+    case 'dracula':
+      return wrap(
+        '#450a0a',
+        `<path d="M8 64L16 36l16 14 16-14 8 28z" fill="#18181b" stroke="#16141f" stroke-width="2.4"/>
+         <path d="M18 44l14 20 14-20z" fill="#dc2626" stroke="#16141f" stroke-width="2"/>
+         <ellipse cx="32" cy="30" rx="11.5" ry="13" fill="#e2e8f0" stroke="#16141f" stroke-width="2.3"/>
+         <path d="M20 24c1-10 7-14 12-14s11 4 12 14l-6-4-6 5-6-5-6 4z" fill="#18181b" stroke="#16141f" stroke-width="2.1" stroke-linejoin="round"/>
+         <circle cx="27.5" cy="29" r="2" fill="#dc2626"/>
+         <circle cx="36.5" cy="29" r="2" fill="#dc2626"/>
+         <path d="M25 36.5h14" stroke="#16141f" stroke-width="2.2" stroke-linecap="round"/>
+         <path d="M27.5 36.5l1.3 3.5 1.3-3.5M33.9 36.5l1.3 3.5 1.3-3.5" fill="#fff" stroke="#16141f" stroke-width="1"/>`
+      );
     default:
       return wrap('#94a3b8', `<circle cx="32" cy="32" r="14" fill="#fff"/>`);
   }
@@ -3965,7 +4651,7 @@ function logoSvg() {
 Object.assign(M, { iconSvg, dieSvg, portraitSvg, logoSvg });
 }
 {
-const { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES, createGame, serializeState, deserializeState, canUndo, undo, chooseLocation, rollStory, rollDice, useSmokeBomb, usePopularGirlHealth, useOilSlick, confirmDamage, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, getWolfmanProgress, getAvailablePlotIcons, getSelectableRolledDice, getCurrentLocation, getResourceAvailable, isAllyActive, isStoryActive, canDieBePlaced, spendStamina, spendFocus, spendSong, useMonsterKid, usePumpUpTheJam, useSteelCage, acceptFeedback, resolveAbduct, resolveImaginingThings, resolveArcadeKid, markDieInLocation, markDieOnTrap, discardDie, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, activateFinalCountdown, resolveOnceBitten, resolveReporterChoice, canAdvanceTime, advanceTime, calculateScore, iconSvg, dieSvg, portraitSvg, logoSvg } = M;
+const { ENEMIES, ALLIES, HEROES, TRAPS, TRAP_SETS, STORIES, STORY_SETS, BOSSES, LOCATIONS, SHOWDOWNS, ADVENTURES, createGame, serializeState, deserializeState, canUndo, undo, chooseLocation, rollStory, rollDice, useSmokeBomb, usePopularGirlHealth, useStrobeLights, useOilSlick, confirmDamage, getLegalSpaces, getLegalTrapSlots, getAllUncircledTrapSlots, getSequentialPathInfo, getWolfmanProgress, getAvailablePlotIcons, getSelectableRolledDice, getCurrentLocation, getResourceAvailable, isAllyActive, isStoryActive, canDieBePlaced, spendStamina, spendFocus, spendSong, useMonsterKid, usePumpUpTheJam, useSteelCage, acceptFeedback, resolveAbduct, resolveAskCrushOut, resolveImaginingThings, resolveDominate, resolveArcadeKid, markDieInLocation, markDieOnTrap, discardDie, acceptBearTrap, resolvePendingChoice, markPendingDieInLocation, markPendingDieOnTrap, useFreeTrapCircle, skipPending, activateFinalCountdown, resolveOnceBitten, resolveReporterChoice, canAdvanceTime, advanceTime, calculateScore, iconSvg, dieSvg, portraitSvg, logoSvg } = M;
 // Mobile-first 80s VHS / comic-zine UI for The 80s vs Evil.
 
 
@@ -3991,6 +4677,9 @@ let mixConfig = {
 let selectedDieIdx = null;
 let crossbowArmed = false;
 let silverBulletArmed = false;
+let copArmed = false;
+let canSwingArmed = false;
+let newWaveArmed = false;
 let staminaMode = false;
 let staminaPicks = new Set();
 let songMode = false;
@@ -4118,6 +4807,9 @@ function clearTransientUi() {
   selectedDieIdx = null;
   crossbowArmed = false;
   silverBulletArmed = false;
+  copArmed = false;
+  canSwingArmed = false;
+  newWaveArmed = false;
   staminaMode = false;
   staminaPicks.clear();
   songMode = false;
@@ -4148,7 +4840,11 @@ function renderTopBar(inGame) {
         const spent = i >= loc.timeLeft;
         return `<span class="time-dot ${spent ? 'spent' : ''}" title="${spent ? 'Spent Time' : 'Remaining Time'}">${iconSvg('time')}</span>`;
       }).join('');
-      subHtml = `<span>${esc(loc.name)}</span> <span class="time-row" aria-label="${loc.timeLeft} of ${loc.timeMax} Time left">${clocks}</span>`;
+      const bonusHtml =
+        (state.bonusTime || 0) > 0
+          ? ` <span class="pill pill-lime" title="Bonus Time icons from Home Before Dark (+3 pts each if unused)">+${state.bonusTime} Bonus</span>`
+          : '';
+      subHtml = `<span>${esc(loc.name)}</span> <span class="time-row" aria-label="${loc.timeLeft} of ${loc.timeMax} Time left">${clocks}</span>${bonusHtml}`;
     } else if (state.phase === 'roll_story') {
       subHtml = `Location ${state.locationsCompleted + 1} of 3 — Roll Story`;
     } else if (state.phase === 'choose_location') {
@@ -4321,9 +5017,9 @@ function renderHud() {
       ${iconSvg('stamina')}
       <span><span class="res-lbl">STAM</span><span class="res-val">${st}</span></span>
     </button>
-    <button class="res-btn focus" data-act="focus-hint" ${canUseTools && (fo > 0 || (isAllyActive(state, 'popular_girl') && so > 0)) && hasUnusedGood ? '' : 'disabled'} aria-label="Focus: ${fo} remaining. Modify a Good Die">
+    <button class="res-btn focus" data-act="focus-hint" ${canUseTools && (fo > 0 || (state.freeFocusCharges || 0) > 0 || (isAllyActive(state, 'popular_girl') && so > 0)) && hasUnusedGood ? '' : 'disabled'} aria-label="Focus: ${fo} remaining${(state.freeFocusCharges || 0) > 0 ? ', plus free 2nd Focus from The Brain' : ''}. Modify a Good Die">
       ${iconSvg('focus')}
-      <span><span class="res-lbl">FOCUS</span><span class="res-val">${fo}</span></span>
+      <span><span class="res-lbl">FOCUS</span><span class="res-val">${fo}${(state.freeFocusCharges || 0) > 0 ? '+' : ''}</span></span>
     </button>
     <button class="res-btn song ${songMode ? 'active' : ''}" data-act="toggle-song" ${canUseTools && so > 0 && hasUsedForSong ? '' : 'disabled'} aria-label="Songs: ${so} remaining. ${isRocker ? 'Roll up to 2 used dice (Turn It Up)' : 'Roll a used Good Die'}">
       ${iconSvg('song')}
@@ -4461,6 +5157,16 @@ function renderBossStrip() {
       <span class="pill pill-lime">Feedback Plot Icons: ${wp.availablePlotIcons} ready</span>
       <span style="font-size:12px;color:var(--mute)">Spend 1 Song + 1 Plot Icon (1/turn) for 1 Boss dmg · Evil doubles abducts an Ally</span>
     </div>`;
+  } else if (boss.dominate) {
+    const domCleared = wp.plotIcons >= 3;
+    extraRow = `<div class="boss-silver-row">
+      <span class="pill ${domCleared ? 'pill-lime' : 'pill-magenta'}">Dominate: ${domCleared ? 'Neutralized (3/3 Plots!)' : `${wp.plotIcons}/3 Plot Icons`}</span>
+      <span style="font-size:12px;color:var(--mute)">${
+        domCleared
+          ? 'All 3 Plot Icons collected — Dracula’s columns are safe to mark!'
+          : 'Marking Boss columns discards 1 Good Die or deals 1 dmg (collect 3 Plot Icons to ignore)'
+      }</span>
+    </div>`;
   }
 
   return `<section class="boss-strip" aria-label="Boss status: ${esc(boss.name)}">
@@ -4516,6 +5222,58 @@ function renderPromptBar() {
                 `<button class="btn btn-danger btn-sm" data-act="resolve-abduct" data-ally="${aid}">Abduct ${esc(ALLIES[aid].name)}</button>`
             )
             .join('')}
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'ask_crush_out_reduce') {
+      const availGood = state.dice.filter((d) => d.kind === 'good' && !d.used && !d.discarded);
+      return `<div class="prompt-bar story" role="region" aria-label="Ask Crush Out penalty">
+        <div class="prompt-head">
+          <span class="prompt-title">Ask Crush Out: Reduce one Good Die by 2 (min 1)</span>
+          <span class="pill pill-magenta">Clear: Rescue an Ally</span>
+        </div>
+        <div class="prompt-actions">
+          ${availGood
+            .map(
+              (d) =>
+                `<button class="btn btn-danger btn-sm" data-act="resolve-ask-crush" data-idx="${d.id}">${dieSvg(d.value, 'good', 'ico')} Good ${d.value} → ${Math.max(1, d.value - 2)}</button>`
+            )
+            .join('')}
+        </div>
+      </div>`;
+    }
+
+    if (top.type === 'dracula_dominate') {
+      const availGood = state.dice.filter((d) => d.kind === 'good' && !d.used && !d.discarded);
+      const sb = state.traps.smoke_bomb;
+      const canSmoke = sb && sb.built && sb.usesLeft > 0;
+      const canPopGirl =
+        isAllyActive(state, 'popular_girl') && getResourceAvailable(state.hero.tracks.song) > 0;
+      return `<div class="prompt-bar danger" role="region" aria-label="Dracula Dominate">
+        <div class="prompt-head">
+          <span class="prompt-title">Dracula Dominate! Discard 1 unused Good Die or take 1 Damage</span>
+          <span class="pill pill-magenta">Marked Boss Column</span>
+        </div>
+        <div class="prompt-sub">Collect all 3 Plot Icons in the Gymnasium to permanently ignore Dominate.</div>
+        <div class="prompt-actions">
+          ${availGood
+            .map(
+              (d) =>
+                `<button class="btn btn-amber btn-sm" data-act="resolve-dominate-die" data-idx="${d.id}">${dieSvg(d.value, 'good', 'ico')} Discard Good ${d.value}</button>`
+            )
+            .join('')}
+          ${
+            canSmoke
+              ? `<button class="btn btn-teal btn-sm" data-act="resolve-dominate-smoke">${iconSvg('smoke_bomb')} Smoke Bomb (${sb.usesLeft})</button>`
+              : ''
+          }
+          ${
+            canPopGirl
+              ? `<button class="btn btn-sm" style="background:var(--purple);color:#fff" data-act="resolve-dominate-pop">${iconSvg('song')} Popular Girl: Spend Song</button>`
+              : ''
+          }
+          <button class="btn btn-danger btn-sm" data-act="resolve-dominate-dmg">Take 1 Damage</button>
         </div>
       </div>`;
     }
@@ -4641,13 +5399,20 @@ function renderPromptBar() {
       const canCb = cb && cb.built && cb.usesLeft > 0;
       const sb = state.traps.silver_bullet;
       const canSb = sb && sb.built && sb.usesLeft > 0 && !top.adjacentTo;
+      const canCop = isAllyActive(state, 'cop') && !state.copUsedThisTurn;
+      const cs = state.traps.can_swing;
+      const canCs = cs && cs.built && cs.usesLeft > 0 && !top.adjacentTo;
+      let eff = top.value;
+      if (crossbowArmed) eff = Math.min(6, eff + 2);
+      if (copArmed) eff = Math.min(6, eff + 1);
+      const nw = state.traps.new_wave;
+      const canNw = nw && nw.built && nw.usesLeft > 0 && eff === 3;
       const trapMatches = top.noTrap ? 0 : getLegalTrapSlots(state, top.value).length;
-      const eff = crossbowArmed ? Math.min(6, top.value + 2) : top.value;
       return `<div class="prompt-bar reward" role="region" aria-label="Mark free reward die">
         <div class="prompt-head">
           <span class="prompt-title" style="display:flex;align-items:center;gap:8px">
             ${dieSvg(top.value, 'reward', 'ico-lg')}
-            <span>${esc(top.source)}: Tap a highlighted space${top.adjacentTo ? ' next to your mark' : trapMatches ? ' or matching Trap slot' : ''} to mark ${crossbowArmed ? `${top.value} → ${eff}` : top.value}</span>
+            <span>${esc(top.source)}: Tap a highlighted space${top.adjacentTo ? ' next to your mark' : trapMatches ? ' or matching Trap slot' : ''} to mark ${eff !== top.value ? `${top.value} → ${eff}` : top.value}${newWaveArmed ? ' (New Wave: fill column!)' : ''}</span>
           </span>
         </div>
         <div class="prompt-actions">
@@ -4657,8 +5422,23 @@ function renderPromptBar() {
               : ''
           }
           ${
+            canCop
+              ? `<button class="btn btn-sm ${copArmed ? 'btn-teal' : ''}" data-act="toggle-cop">The Cop +1 vs Enemy</button>`
+              : ''
+          }
+          ${
             canSb
               ? `<button class="btn btn-sm ${silverBulletArmed ? 'btn-amber' : ''}" data-act="toggle-silver-bullet">${iconSvg('silver_bullet')} Silver Bullet (${sb.usesLeft})</button>`
+              : ''
+          }
+          ${
+            canCs
+              ? `<button class="btn btn-sm ${canSwingArmed ? 'btn-amber' : ''}" data-act="toggle-can-swing">${iconSvg('can_swing')} Can Swing (${cs.usesLeft})</button>`
+              : ''
+          }
+          ${
+            canNw
+              ? `<button class="btn btn-sm ${newWaveArmed ? 'btn-lime' : ''}" data-act="toggle-new-wave">${iconSvg('new_wave')} New Wave Col (${nw.usesLeft})</button>`
               : ''
           }
           ${
@@ -4700,6 +5480,13 @@ function renderPromptBar() {
       os.built &&
       os.usesLeft > 0 &&
       state.dice.some((d) => d.kind === 'evil' && d.value > 1);
+    const sl = state.traps.strobe_lights;
+    const strobeEvilDice =
+      sl && sl.built && sl.usesLeft > 0
+        ? state.dice.filter(
+            (d) => d.kind === 'evil' && !(state.strobeIgnoredEvilIds || []).includes(d.id)
+          )
+        : [];
     const canPopGirl =
       isAllyActive(state, 'popular_girl') &&
       getResourceAvailable(state.hero.tracks.song) > 0 &&
@@ -4716,6 +5503,12 @@ function renderPromptBar() {
           : `<div class="prompt-sub">Resolve all enemy attacks and Bad Luck before marking dice.</div>`
       }
       <div class="prompt-actions">
+        ${strobeEvilDice
+          .map(
+            (d) =>
+              `<button class="btn btn-amber btn-sm" data-act="use-strobe" data-id="${d.id}">${iconSvg('strobe_lights')} Strobe: Mute Evil ${d.value} (${sl.usesLeft})</button>`
+          )
+          .join('')}
         ${
           canOil
             ? `<button class="btn btn-amber btn-sm" data-act="use-oil-slick">${iconSvg('oil_slick')} Oil Slick: Evil -1 (${os.usesLeft} left)</button>`
@@ -4749,6 +5542,9 @@ function renderPromptBar() {
         fc.usesLeft > 0 &&
         !state.finalCountdownQueued &&
         !(loc && !loc.isShowdown && loc.allyRescued);
+      const tw = state.traps.trip_wire;
+      const canTripWire = !state.extraTurn && tw && tw.built && tw.usesLeft > 0;
+      const canBonusTime = !state.extraTurn && (state.bonusTime || 0) > 0;
       const isRocker = state.hero.abilityId === 'turn_it_up';
       const hasSong =
         getResourceAvailable(state.hero.tracks.song) > 0 &&
@@ -4778,6 +5574,16 @@ function renderPromptBar() {
                 ? `<button class="btn btn-amber btn-sm" data-act="activate-fc">${iconSvg('final_countdown')} Final Countdown</button>`
                 : ''
             }
+            ${
+              canTripWire
+                ? `<button class="btn btn-teal btn-sm" data-act="advance-trip-wire">${iconSvg('trip_wire')} Trip Wire (Save Time · ${tw.usesLeft})</button>`
+                : ''
+            }
+            ${
+              canBonusTime
+                ? `<button class="btn btn-amber btn-sm" data-act="advance-bonus-time">Use Bonus Time (${state.bonusTime})</button>`
+                : ''
+            }
             <button class="btn btn-lime" data-act="advance-time">${
               loc && !loc.isShowdown && loc.allyRescued ? 'Finish Location →' : 'Advance Time →'
             }</button>
@@ -4789,6 +5595,7 @@ function renderPromptBar() {
     const cleanActive = isStoryActive(state, 'clean_your_room');
     const groundedActive = isStoryActive(state, 'grounded');
     const homeworkActive = isStoryActive(state, 'homework_first');
+    const homeBeforeDarkActive = isStoryActive(state, 'home_before_dark');
     const loc = getCurrentLocation(state);
     const isRocker = state.hero.abilityId === 'turn_it_up';
     let hint = 'Step 3: Tap a die below, then tap a highlighted grid space (or a matching Trap circle for Good Dice).';
@@ -4802,14 +5609,24 @@ function renderPromptBar() {
       hint = 'The Monster Kid: Tap 1 unused Good Die to discard AND 1 Evil Die to duplicate!';
     } else if (selectedDieIdx !== null) {
       const d = state.dice[selectedDieIdx];
-      const eff = crossbowArmed ? Math.min(6, d.value + 2) : d.value;
-      hint = `Selected ${d.kind === 'good' ? 'Good' : 'Evil'} ${d.value}${crossbowArmed ? ` → ${eff} (Crossbow)` : ''}${silverBulletArmed ? ' + Silver Bullet' : ''}: tap a highlighted space${d.kind === 'good' && !crossbowArmed && !silverBulletArmed && !homeworkActive ? ' or matching Trap slot' : ''}.`;
+      let eff = d.value;
+      if (crossbowArmed) eff = Math.min(6, eff + 2);
+      if (copArmed) eff = Math.min(6, eff + 1);
+      const mods = [];
+      if (crossbowArmed) mods.push('Crossbow +2');
+      if (copArmed) mods.push('The Cop +1');
+      if (silverBulletArmed) mods.push('Silver Bullet');
+      if (canSwingArmed) mods.push('Can Swing');
+      if (newWaveArmed) mods.push('New Wave Column');
+      const noTrapMod = crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || newWaveArmed;
+      hint = `Selected ${d.kind === 'good' ? 'Good' : 'Evil'} ${d.value}${eff !== d.value ? ` → ${eff}` : ''}${mods.length ? ` (${mods.join(', ')})` : ''}: tap a highlighted space${d.kind === 'good' && !noTrapMod && !homeworkActive ? ' or matching Trap slot' : ''}.`;
     }
 
     const storyNotes = [];
     if (cleanActive) storyNotes.push('🧹 Clean Your Room!: Mark lowest rolled die first.');
     if (groundedActive) storyNotes.push('🚫 Grounded: Cannot collect Songs until you collect ⚡.');
     if (homeworkActive) storyNotes.push('📚 Homework First!: No dice on Traps until you mark a 3-number sequence.');
+    if (homeBeforeDarkActive) storyNotes.push('🌙 Home Before Dark: Finish a Location with 1+ Time left to clear & gain +3 Bonus Time.');
 
     return `<div class="prompt-bar ${cleanActive || homeworkActive ? 'story' : ''}">
       <div class="prompt-head">
@@ -4826,15 +5643,20 @@ function renderPromptBar() {
 function getActivePlacementInfo() {
   const top = state.pending[0];
   if (top && top.type === 'free_die') {
-    const val = crossbowArmed ? Math.min(6, top.value + 2) : top.value;
+    let val = top.value;
+    if (crossbowArmed) val = Math.min(6, val + 2);
+    if (copArmed) val = Math.min(6, val + 1);
+    const noTrapMod = crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || newWaveArmed;
     return {
       mode: 'pending_die',
       rawValue: top.value,
       effValue: val,
-      canUseTrap: !top.noTrap && !crossbowArmed && !silverBulletArmed && !isStoryActive(state, 'homework_first'),
+      canUseTrap: !top.noTrap && !noTrapMod && !isStoryActive(state, 'homework_first'),
       legalSpaces: getLegalSpaces(state, {
         useCrossbow: crossbowArmed,
         useSilverBullet: silverBulletArmed,
+        useCop: copArmed,
+        useCanSwing: canSwingArmed,
         adjacentTo: top.adjacentTo || null,
       }),
     };
@@ -4849,7 +5671,10 @@ function getActivePlacementInfo() {
   ) {
     const die = state.dice[selectedDieIdx];
     if (die && !die.used && !die.discarded) {
-      const val = crossbowArmed ? Math.min(6, die.value + 2) : die.value;
+      let val = die.value;
+      if (crossbowArmed) val = Math.min(6, val + 2);
+      if (copArmed) val = Math.min(6, val + 1);
+      const noTrapMod = crossbowArmed || silverBulletArmed || copArmed || canSwingArmed || newWaveArmed;
       return {
         mode: 'rolled_die',
         dieIdx: selectedDieIdx,
@@ -4858,12 +5683,13 @@ function getActivePlacementInfo() {
         effValue: val,
         canUseTrap:
           die.kind === 'good' &&
-          !crossbowArmed &&
-          !silverBulletArmed &&
+          !noTrapMod &&
           !isStoryActive(state, 'homework_first'),
         legalSpaces: getLegalSpaces(state, {
           useCrossbow: crossbowArmed,
           useSilverBullet: silverBulletArmed,
+          useCop: copArmed,
+          useCanSwing: canSwingArmed,
         }),
       };
     }
@@ -4910,6 +5736,11 @@ function renderBoard() {
 
       if (!cell) {
         cellsHtml += `<div class="cell cell-void ${seamCls}" style="${gridPos}"></div>`;
+        continue;
+      }
+
+      if (cell.type === 'blocked') {
+        cellsHtml += `<div class="cell cell-blocked ${seamCls}" style="${gridPos}" title="Blocked obstacle space — cannot be marked (Can Swing can skip over it)" aria-label="Blocked obstacle space"></div>`;
         continue;
       }
 
@@ -4990,7 +5821,7 @@ function renderBoard() {
       loc.isShowdown
         ? `<div class="showdown-nav">
             <button class="btn btn-ghost btn-sm" data-act="scroll-board" data-side="left">◀ Card A: Entrance</button>
-            <button class="btn btn-ghost btn-sm" data-act="scroll-board" data-side="right">Card B: Secret Lab &amp; Boss ▶</button>
+            <button class="btn btn-ghost btn-sm" data-act="scroll-board" data-side="right">Card B: ${esc(state.boss.name)} ▶</button>
           </div>`
         : ''
     }
@@ -5005,7 +5836,9 @@ function renderBoard() {
           ? '<span>● Green corner dot = valid sequential path from Door</span>'
           : state.boss.silverShavingsBase
             ? '<span>Mark 5+ adjacent to Wolfman for damage, or unique numbers for Silver Shavings</span>'
-            : '<span>Mark 5+ adjacent to Alien Invader for damage, or use Feedback (Song + Plot Icon)</span>'
+            : state.boss.dominate
+              ? '<span>Mark 6 adjacent to Dracula for damage; collect 3 Plot Icons to neutralize Dominate</span>'
+              : '<span>Mark 5+ adjacent to Alien Invader for damage, or use Feedback (Song + Plot Icon)</span>'
       }
       <span>Match 2 adjacent numbers around an icon to collect it</span>
     </div>
@@ -5085,30 +5918,59 @@ function renderDiceTray() {
         const die = state.dice[selectedDieIdx];
         const foAvail = getResourceAvailable(state.hero.tracks.focus);
         const soAvail = getResourceAvailable(state.hero.tracks.song);
+        const freeFocus = state.freeFocusCharges || 0;
         const popActive = isAllyActive(state, 'popular_girl');
         const jockActive = isAllyActive(state, 'jock');
-        const canFocusPay = useSongAsFocus ? popActive && soAvail > 0 : foAvail > 0;
+        const isRebel = state.hero.abilityId === 'rule_breaker';
+        const canFocusPay =
+          freeFocus > 0 || (useSongAsFocus ? popActive && soAvail > 0 : foAvail > 0);
         const cb = state.traps.crossbow;
         const canCb = cb && cb.built && cb.usesLeft > 0;
         const sb = state.traps.silver_bullet;
         const canSb = sb && sb.built && sb.usesLeft > 0;
+        const canCop = isAllyActive(state, 'cop') && !state.copUsedThisTurn;
+        const cs = state.traps.can_swing;
+        const canCs = cs && cs.built && cs.usesLeft > 0;
+        let eff = die.value;
+        if (crossbowArmed) eff = Math.min(6, eff + 2);
+        if (copArmed) eff = Math.min(6, eff + 1);
+        const nw = state.traps.new_wave;
+        const canNw = nw && nw.built && nw.usesLeft > 0 && eff === 3;
         const unplaceable = !canDieBePlaced(state, die);
 
-        if (die.kind === 'good' && (foAvail > 0 || (popActive && soAvail > 0))) {
-          if (popActive && soAvail > 0) {
+        if (die.kind === 'good' && (freeFocus > 0 || foAvail > 0 || (popActive && soAvail > 0))) {
+          if (freeFocus > 0) {
+            btns.push(`<span class="pill pill-lime">Brain: Free 2nd Focus!</span>`);
+          } else if (popActive && soAvail > 0) {
             btns.push(`<button class="btn btn-sm ${useSongAsFocus ? 'btn-primary' : 'btn-ghost'}" data-act="toggle-song-focus">${iconSvg('song')} Pay w/ Song</button>`);
           }
-          btns.push(`<button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-1" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} -1</button>`);
-          btns.push(`<button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-2" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} -2</button>`);
+          const costSym = freeFocus > 0 ? '2nd' : useSongAsFocus ? '🎵' : '★';
+          btns.push(`<button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-1" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${costSym} -1</button>`);
+          btns.push(`<button class="btn btn-sm btn-teal" data-act="focus-mod" data-delta="-2" ${canFocusPay && die.value > 1 ? '' : 'disabled'}>${costSym} -2</button>`);
           if (jockActive) {
-            btns.push(`<button class="btn btn-sm btn-lime" data-act="focus-mod" data-delta="1" ${canFocusPay && die.value < 6 ? '' : 'disabled'}>${useSongAsFocus ? '🎵' : '★'} +1 (Jock)</button>`);
+            btns.push(`<button class="btn btn-sm btn-lime" data-act="focus-mod" data-delta="1" ${canFocusPay && die.value < 6 ? '' : 'disabled'}>${costSym} +1 (Jock)</button>`);
+          }
+          if (isRebel && die.value === 1) {
+            btns.push(`<button class="btn btn-sm btn-primary" data-act="focus-mod" data-delta="5" ${canFocusPay ? '' : 'disabled'}>${costSym} 1 → 6 (Rebel)</button>`);
+          }
+          if (isRebel && die.value === 6) {
+            btns.push(`<button class="btn btn-sm btn-primary" data-act="focus-mod" data-delta="-5" ${canFocusPay ? '' : 'disabled'}>${costSym} 6 → 1 (Rebel)</button>`);
           }
         }
         if (canCb) {
           btns.push(`<button class="btn btn-sm ${crossbowArmed ? 'btn-amber' : ''}" data-act="toggle-crossbow">${iconSvg('crossbow')} Crossbow +2 (${cb.usesLeft})</button>`);
         }
+        if (canCop) {
+          btns.push(`<button class="btn btn-sm ${copArmed ? 'btn-teal' : ''}" data-act="toggle-cop">The Cop +1 vs Enemy</button>`);
+        }
         if (canSb) {
           btns.push(`<button class="btn btn-sm ${silverBulletArmed ? 'btn-amber' : ''}" data-act="toggle-silver-bullet">${iconSvg('silver_bullet')} Silver Bullet (${sb.usesLeft})</button>`);
+        }
+        if (canCs) {
+          btns.push(`<button class="btn btn-sm ${canSwingArmed ? 'btn-amber' : ''}" data-act="toggle-can-swing">${iconSvg('can_swing')} Can Swing (${cs.usesLeft})</button>`);
+        }
+        if (canNw) {
+          btns.push(`<button class="btn btn-sm ${newWaveArmed ? 'btn-lime' : ''}" data-act="toggle-new-wave">${iconSvg('new_wave')} New Wave Col (${nw.usesLeft})</button>`);
         }
         if (unplaceable) {
           btns.push(`<button class="btn btn-sm btn-danger" data-act="discard-die">Discard Unplaceable Die</button>`);
@@ -5543,13 +6405,14 @@ function openRulesModal(tab = modalTab) {
         <li><strong>4. Advance Time:</strong> Cross out 1 Time. If you rescued the Ally or hit 0 Time, finish the Location. Rescued Allies activate on the next turn.</li>
       </ul>
       <h3>Adventure Packs &amp; Mix &amp; Match</h3>
-      <p>Play complete packs (<strong>The Weird Guy vs Wolfman</strong> or <strong>The Rocker vs Alien Invader</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, 3 Locations, Traps, Stories, and Boss.</p>
+      <p>Play complete packs (<strong>The Weird Guy vs Wolfman</strong>, <strong>The Rocker vs Alien Invader</strong>, or <strong>The Rebel vs Dracula</strong>) or use <strong>Mix &amp; Match</strong> on the Title Screen to combine any Hero, 3 Locations, Traps, Stories, and Boss.</p>
     `;
   } else if (tab === 'board') {
     content = `
       <h3>Marking Spaces</h3>
       <ul>
         <li>Every marked space must be <strong>orthogonally adjacent</strong> (up/down/left/right — no diagonals) to the Door or any previously marked space.</li>
+        <li><strong>Blocked spaces</strong> (hatched obstacles) cannot be marked, though <em>Can Swing</em> can skip over one to mark next to an enemy.</li>
         <li>Numbers do <em>not</em> need to be sequential unless rescuing an Ally (or clearing <em>Homework First!</em>).</li>
       </ul>
       <h3>Rescuing Allies</h3>
@@ -5562,12 +6425,13 @@ function openRulesModal(tab = modalTab) {
         <li>Defeat minions when damage ≥ LIFE to immediately gain a choice between their two reward dice.</li>
         <li><strong>Wolfman:</strong> Defeat by 8 damage <em>or</em> Silver Shavings (6 unique adjacent numbers, −1 per Plot Icon). Attacks per Evil 5+.</li>
         <li><strong>Alien Invader:</strong> Defeat by 7 damage. Evil doubles abducts an Ally; once per turn when you spend a Song, spend a collected Plot Icon to deal 1 Boss damage.</li>
+        <li><strong>Dracula:</strong> Defeat by 7 damage (DEF 6). <strong>Dominate:</strong> marking any space in Dracula’s columns forces you to discard an unused Good Die or take 1 damage — collect all 3 Plot Icons in the Gymnasium to neutralize Dominate!</li>
       </ul>
       <h3>Hero Resources</h3>
       <ul>
         <li><strong>Stamina (⚡):</strong> Reroll any number of unused Good Dice.</li>
-        <li><strong>Focus (★):</strong> Decrease an unused Good Die by 1 or 2 (min 1; +1 also allowed with The Jock).</li>
-        <li><strong>Songs (🎵):</strong> Roll a <em>used</em> Good Die again (or 2 used dice of any kind with The Rocker's <em>Turn It Up</em>).</li>
+        <li><strong>Focus (★):</strong> Decrease an unused Good Die by 1 or 2 (min 1; +1 with The Jock; 1↔6 wrap with The Rebel’s <em>Rule Breaker</em>).</li>
+        <li><strong>Songs (🎵):</strong> Roll a <em>used</em> Good Die again (or 2 used dice of any kind with The Rocker’s <em>Turn It Up</em>).</li>
       </ul>
     `;
   } else if (tab === 'scoring') {
@@ -5579,7 +6443,7 @@ function openRulesModal(tab = modalTab) {
         <li><strong>Each non-boss enemy defeated:</strong> 5 pts</li>
         <li><strong>Each Story reward earned:</strong> 5 pts</li>
         <li><strong>Each Song collected:</strong> 3 pts</li>
-        <li><strong>Each unused Time icon:</strong> 3 pts</li>
+        <li><strong>Each unused Time icon (including Bonus Time):</strong> 3 pts</li>
         <li><strong>Each Health, Stamina, or Focus group unlocked:</strong> 2 pts</li>
       </ul>
       <h3>Mid-Turn Undo</h3>
@@ -5589,9 +6453,11 @@ function openRulesModal(tab = modalTab) {
     content = `<dl class="glossary-dl">
       <dt>Adjacent</dt><dd>Directly above, below, left, or right. Diagonals never count.</dd>
       <dt>Bad Luck</dt><dd>Rolling doubles on Evil Dice deals 1 damage during Step 2.</dd>
+      <dt>Blocked Space</dt><dd>Hatched obstacle square that cannot be marked; Can Swing can skip across it.</dd>
       <dt>Clear</dt><dd>Fulfill a Story's clear condition to end its penalty and earn its reward (+5 pts).</dd>
       <dt>Collect</dt><dd>Mark two matching numbers orthogonally adjacent to an Upgrade or Plot icon.</dd>
-      <dt>Dice Clamp</dt><dd>Modified dice cannot go below 1 or above 6.</dd>
+      <dt>Dice Clamp</dt><dd>Modified dice cannot go below 1 or above 6 (except The Rebel’s Rule Breaker 1↔6 Focus wrap).</dd>
+      <dt>Dominate (Dracula)</dt><dd>When marking in Dracula’s columns, discard 1 unused Good Die or take 1 damage. Collect all 3 Plot Icons to ignore.</dd>
       <dt>Feedback (Alien Invader)</dt><dd>Once per turn when you spend a Song, cross out 1 collected Plot Icon to deal 1 damage to Alien Invader.</dd>
       <dt>Sequential Path</dt><dd>Orthogonal chain of marked numbers where each step is equal, +1, or −1 (1 and 6 do not connect).</dd>
       <dt>Silver Shavings (Wolfman)</dt><dd>Defeat Wolfman by marking 6 unique numbers adjacent to his 2×2 space (−1 per collected Plot Icon).</dd>
@@ -5828,6 +6694,16 @@ function handleAction(btn) {
     return;
   }
 
+  if (act === 'use-strobe') {
+    const r = useStrobeLights(state, Number(btn.dataset.id));
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
   if (act === 'use-smoke-bomb') {
     const r = useSmokeBomb(state);
     if (!r.ok) showToast(r.error);
@@ -5871,6 +6747,56 @@ function handleAction(btn) {
 
   if (act === 'resolve-abduct') {
     const r = resolveAbduct(state, btn.dataset.ally);
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-ask-crush') {
+    const r = resolveAskCrushOut(state, Number(btn.dataset.idx));
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-dominate-die') {
+    const r = resolveDominate(state, { dieIndex: Number(btn.dataset.idx) });
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-dominate-smoke') {
+    const r = resolveDominate(state, { useSmoke: true });
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-dominate-pop') {
+    const r = resolveDominate(state, { usePopularGirl: true });
+    if (!r.ok) showToast(r.error);
+    else {
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'resolve-dominate-dmg') {
+    const r = resolveDominate(state, { takeDamage: true });
     if (!r.ok) showToast(r.error);
     else {
       persistState();
@@ -6079,6 +7005,9 @@ function handleAction(btn) {
     selectedDieIdx = selectedDieIdx === idx ? null : idx;
     crossbowArmed = false;
     silverBulletArmed = false;
+    copArmed = false;
+    canSwingArmed = false;
+    newWaveArmed = false;
     useSongAsFocus = false;
     render();
     return;
@@ -6096,6 +7025,7 @@ function handleAction(btn) {
     const r = spendFocus(state, selectedDieIdx, delta, { useSong: useSongAsFocus });
     if (!r.ok) showToast(r.error);
     else {
+      newWaveArmed = false;
       persistState();
       render();
     }
@@ -6105,13 +7035,37 @@ function handleAction(btn) {
   if (act === 'toggle-crossbow') {
     crossbowArmed = !crossbowArmed;
     if (crossbowArmed) silverBulletArmed = false;
+    newWaveArmed = false;
     render();
     return;
   }
 
   if (act === 'toggle-silver-bullet') {
     silverBulletArmed = !silverBulletArmed;
-    if (silverBulletArmed) crossbowArmed = false;
+    if (silverBulletArmed) {
+      crossbowArmed = false;
+      canSwingArmed = false;
+    }
+    render();
+    return;
+  }
+
+  if (act === 'toggle-cop') {
+    copArmed = !copArmed;
+    newWaveArmed = false;
+    render();
+    return;
+  }
+
+  if (act === 'toggle-can-swing') {
+    canSwingArmed = !canSwingArmed;
+    if (canSwingArmed) silverBulletArmed = false;
+    render();
+    return;
+  }
+
+  if (act === 'toggle-new-wave') {
+    newWaveArmed = !newWaveArmed;
     render();
     return;
   }
@@ -6137,11 +7091,17 @@ function handleAction(btn) {
       res = markPendingDieInLocation(state, rIdx, cIdx, {
         useCrossbow: crossbowArmed,
         useSilverBullet: silverBulletArmed,
+        useCop: copArmed,
+        useCanSwing: canSwingArmed,
+        useNewWave: newWaveArmed,
       });
     } else if (selectedDieIdx !== null) {
       res = markDieInLocation(state, selectedDieIdx, rIdx, cIdx, {
         useCrossbow: crossbowArmed,
         useSilverBullet: silverBulletArmed,
+        useCop: copArmed,
+        useCanSwing: canSwingArmed,
+        useNewWave: newWaveArmed,
       });
     } else {
       return;
@@ -6184,6 +7144,30 @@ function handleAction(btn) {
     if (!r.ok) showToast(r.error);
     else {
       showToast('Final Countdown armed for an Extra Turn!');
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'advance-trip-wire') {
+    const r = advanceTime(state, { useTripWire: true });
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      if (state.currentLocationId === state.showdownId) lastBoardScrollLeft = 0;
+      persistState();
+      render();
+    }
+    return;
+  }
+
+  if (act === 'advance-bonus-time') {
+    const r = advanceTime(state, { useBonusTime: true });
+    if (!r.ok) showToast(r.error);
+    else {
+      clearTransientUi();
+      if (state.currentLocationId === state.showdownId) lastBoardScrollLeft = 0;
       persistState();
       render();
     }

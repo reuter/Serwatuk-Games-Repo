@@ -11,7 +11,7 @@ All of Andy's browser games in one repo, served from **games.serwatuk.ca** behin
 | `/farkle/` | Farkle | Solo, 10 rounds, arcade-style top 10 with initials (saved per device). One file: `farkle/index.html`. |
 | `/dice-throne/` | Dice Throne | 1v1 vs CPU, Gunslinger and Pyromancer. Edit `dice-throne/src/` (engine, UI, hero JSON), then run `python3 dice-throne/src/build.py`. `node dice-throne/src/selftest.js` plays 100 CPU games to catch rule errors. |
 | `/bang/` | Bang! | Solo vs 3 to 6 CPU players, Easy to Hard. Edit `bang/src/` (cards, engine, bots, art, UI), then run `node bang/build.mjs`. Tests: `node --test bang/test/rules.test.mjs` and `node bang/test/sim.mjs 5000`. Online multiplayer comes next. |
-| `/80s-vs-evil/` | The 80s vs Evil | Solo 1980s roll-and-write adventure (The Weird Guy vs Wolfman, The Rocker vs Alien Invader, plus Mix & Match). Edit `80s-vs-evil/src/`, then run `node 80s-vs-evil/build.mjs`. Tests: `node --test 80s-vs-evil/test/rules.test.mjs` and `node 80s-vs-evil/test/sim.mjs 500`. |
+| `/80s-vs-evil/` | The 80s vs Evil | Solo 1980s roll-and-write adventure (The Weird Guy vs Wolfman, The Rocker vs Alien Invader, The Rebel vs Dracula, plus Mix & Match). Edit `80s-vs-evil/src/`, then run `node 80s-vs-evil/build.mjs`. Tests: `node --test 80s-vs-evil/test/rules.test.mjs` and `node 80s-vs-evil/test/sim.mjs 500`. |
 | external | Got Five! | Lives in its own repo (`reuter/gotfive`) and Worker at gotfive.serwatuk.ca. Only linked from here. |
 
 ## Deploy (Cloudflare Workers, static assets)

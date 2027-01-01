@@ -543,6 +543,20 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
   border: none;
   pointer-events: none;
 }
+.cell-blocked {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--line-soft),
+    var(--line-soft) 5px,
+    var(--bg-accent) 5px,
+    var(--bg-accent) 10px
+  );
+  border: 2px solid var(--line);
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 900;
+  pointer-events: none;
+}
 .cell-empty {
   background: var(--panel-2);
   border: 2px solid var(--line-soft);

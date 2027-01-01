@@ -9,6 +9,7 @@ import {
   useSmokeBomb,
   usePopularGirlHealth,
   useOilSlick,
+  useStrobeLights,
   confirmDamage,
   getLegalSpaces,
   getLegalTrapSlots,
@@ -27,6 +28,8 @@ import {
   acceptFeedback,
   resolveAbduct,
   resolveImaginingThings,
+  resolveAskCrushOut,
+  resolveDominate,
   resolveArcadeKid,
   markDieInLocation,
   markDieOnTrap,
@@ -160,6 +163,17 @@ function playOneGame(options) {
 
     if (s.phase === 'resolve_damage') {
       if (
+        s.traps.strobe_lights &&
+        s.traps.strobe_lights.built &&
+        s.traps.strobe_lights.usesLeft > 0 &&
+        s.pendingDamage.remaining >= 2
+      ) {
+        const hiEvil = s.dice
+          .filter((d) => d.kind === 'evil' && !(s.strobeIgnoredEvilIds || []).includes(d.id))
+          .sort((a, b) => b.value - a.value)[0];
+        if (hiEvil) useStrobeLights(s, hiEvil.id);
+      }
+      if (
         s.traps.oil_slick &&
         s.traps.oil_slick.built &&
         s.traps.oil_slick.usesLeft > 0 &&
@@ -195,6 +209,14 @@ function playOneGame(options) {
       } else if (top.type === 'imagining_things_discard') {
         const lowIdx = s.dice.findIndex((d) => d.kind === 'good' && !d.used && !d.discarded && d.value <= 3);
         const r = resolveImaginingThings(s, lowIdx);
+        if (!r.ok) throw new Error(r.error);
+      } else if (top.type === 'ask_crush_out_reduce') {
+        const goodIdx = s.dice.findIndex((d) => d.kind === 'good' && !d.used && !d.discarded);
+        const r = resolveAskCrushOut(s, goodIdx);
+        if (!r.ok) throw new Error(r.error);
+      } else if (top.type === 'dracula_dominate') {
+        const goodIdx = s.dice.findIndex((d) => d.kind === 'good' && !d.used && !d.discarded);
+        const r = goodIdx >= 0 ? resolveDominate(s, { dieIndex: goodIdx }) : resolveDominate(s, { takeDamage: true });
         if (!r.ok) throw new Error(r.error);
       } else if (top.type === 'arcade_kid_choice') {
         const r = resolveArcadeKid(s, getResourceAvailable(s.hero.tracks.health) <= 4 ? 'health' : 'focus');
@@ -276,7 +298,15 @@ function playOneGame(options) {
             }
           }
         }
-        const r = advanceTime(s);
+        const useTripWire =
+          loc.isShowdown &&
+          loc.timeLeft <= 1 &&
+          !s.extraTurn &&
+          s.traps.trip_wire &&
+          s.traps.trip_wire.built &&
+          s.traps.trip_wire.usesLeft > 0;
+        const useBonusTime = !useTripWire && loc.isShowdown && loc.timeLeft <= 1 && !s.extraTurn && s.bonusTime > 0;
+        const r = advanceTime(s, { useTripWire, useBonusTime });
         if (!r.ok) throw new Error(r.error);
         continue;
       }
@@ -414,12 +444,13 @@ function runSuite(label, count, makeOpts) {
 const perAdv = Number(process.argv[2]) || 500;
 runSuite('Weird Guy vs Wolfman', perAdv, (seed) => ({ adventureId: 'weird_guy_wolfman', seed }));
 runSuite('Rocker vs Alien Invader', perAdv, (seed) => ({ adventureId: 'rocker_alien_invader', seed }));
-runSuite('Mix & Match (Rocker vs Wolfman)', Math.min(200, perAdv), (seed) => ({
+runSuite('Rebel vs Dracula', perAdv, (seed) => ({ adventureId: 'rebel_dracula', seed }));
+runSuite('Mix & Match (Rebel vs Wolfman)', Math.min(200, perAdv), (seed) => ({
   customMix: true,
-  heroId: 'rocker',
-  locationIds: ['quickstop', 'biker_bar', 'records_reels_rocker'],
-  trapIds: ['silver_bullet', 'oil_slick', 'bear_trap', 'final_countdown'],
-  storyIds: ['grounded', 'imagining_things', 'clean_your_room'],
+  heroId: 'rebel',
+  locationIds: ['the_brooks', 'biker_bar', 'q_mart'],
+  trapIds: ['can_swing', 'strobe_lights', 'trip_wire', 'new_wave'],
+  storyIds: ['ask_crush_out', 'imagining_things', 'home_before_dark'],
   bossId: 'wolfman',
   seed,
 }));

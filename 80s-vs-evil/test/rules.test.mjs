@@ -16,11 +16,14 @@ import {
   spendSong,
   useMonsterKid,
   useOilSlick,
+  useStrobeLights,
   useSteelCage,
   usePumpUpTheJam,
   acceptFeedback,
   resolveAbduct,
   resolveImaginingThings,
+  resolveAskCrushOut,
+  resolveDominate,
   resolveArcadeKid,
   markDieInLocation,
   markDieOnTrap,
@@ -604,4 +607,168 @@ test('Mix & Match custom setup combines Hero, Locations, Traps, Stories, and Bos
   assert.deepEqual(s.locationOrder, ['quickstop', 'biker_bar', 'records_reels_rocker']);
   assert.deepEqual(s.trapOrder, ['crossbow', 'oil_slick', 'bear_trap', 'pump_up_the_jam']);
 });
+
+test('The Rebel Rule Breaker (1<->6), The Brain (2x Focus), The Cop (+1), and Weird Guy Ally', () => {
+  const s = createGame({ adventureId: 'rebel_dracula', seed: 201 });
+  assert.equal(s.hero.name, 'The Rebel');
+  assert.equal(s.boss.name, 'Dracula');
+  assert.equal(s.boss.def, 6);
+  assert.equal(s.boss.dmg, 2);
+  assert.equal(s.boss.life, 7);
+  assert.equal(s.locations.gymnasium.cells[1][2].type, 'blocked');
+  assert.equal(s.locations.gymnasium.cells[3][2].type, 'blocked');
+
+  s.allies.brain = { rescued: true, active: true, crossedOut: false };
+  s.allies.cop = { rescued: true, active: true, crossedOut: false };
+  s.allies.weird_guy_ally = { rescued: true, active: true, crossedOut: false };
+  chooseLocation(s, 'the_brooks');
+  setDice(s, [1, 6, 5], [2, 3]);
+
+  // Rule Breaker + The Brain: spend 1 Focus to flip 1 -> 6, then free 2nd Focus flips 6 -> 1!
+  assert.equal(spendFocus(s, 0, 5).ok, true);
+  assert.equal(s.dice[0].value, 6);
+  assert.equal(getResourceAvailable(s.hero.tracks.focus), 1);
+  assert.equal(s.freeFocusCharges, 1);
+  assert.equal(spendFocus(s, 1, -5).ok, true);
+  assert.equal(s.dice[1].value, 1);
+  assert.equal(getResourceAvailable(s.hero.tracks.focus), 1); // 2nd Focus was free via The Brain!
+  assert.equal(s.freeFocusCharges, 0);
+
+  // The Cop: +1 next to an enemy (once per turn). Bully is at (2,1) in The Brooks!
+  // Mark (1,1) adjacent to Door (0,1) AND Bully (2,1) with Good 5 + The Cop -> 6!
+  assert.equal(markDieInLocation(s, 2, 1, 1, { useCop: true }).ok, true);
+  assert.equal(s.locations.the_brooks.cells[1][1].value, 6);
+  assert.equal(s.copUsedThisTurn, true);
+  // Second Cop use in same turn rejected
+  assert.equal(markDieInLocation(s, 4, 1, 2, { useCop: true }).ok, false);
+
+  // Weird Guy Ally: completing Can Swing [1,1,2] grants free 2 and 3!
+  s.traps.can_swing.circled = [true, true, false];
+  s.dice[0].value = 2;
+  assert.equal(markDieOnTrap(s, 0, 'can_swing', 2).ok, true);
+  assert.equal(s.traps.can_swing.built, true);
+  assert.equal(s.pending.length, 2);
+  assert.equal(s.pending[0].value, 2);
+  assert.equal(s.pending[1].value, 3);
+});
+
+test('Can Swing (skips blocked cell), Strobe Lights, Trip Wire, and New Wave Traps', () => {
+  const s = createGame({ adventureId: 'rebel_dracula', seed: 202 });
+  // Put player in Gymnasium to test skipping over blocked obstacle '#' at (1,2) & (3,2)
+  s.currentLocationId = 'gymnasium';
+  s.locations.gymnasium.visited = true;
+  s.traps.can_swing.built = true;
+  s.traps.strobe_lights.built = true;
+  s.traps.trip_wire.built = true;
+  s.traps.new_wave.built = true;
+
+  // Strobe Lights in Step 2: Evil [5, 5] triggers 2x Ghoul (2 dmg) + Dracula (2 dmg) + Bad Luck (1 dmg) = 5 dmg!
+  // Muting one Evil 5 drops it to 1x Ghoul (1) + Dracula (2) = 3 dmg (no Bad Luck!)
+  s.phase = 'resolve_damage';
+  s.dice = [
+    { id: 0, kind: 'good', value: 3, used: false, discarded: false, fromSong: false },
+    { id: 1, kind: 'good', value: 5, used: false, discarded: false, fromSong: false },
+    { id: 2, kind: 'good', value: 6, used: false, discarded: false, fromSong: false },
+    { id: 3, kind: 'evil', value: 5, used: false, discarded: false, fromSong: false },
+    { id: 4, kind: 'evil', value: 5, used: false, discarded: false, fromSong: false },
+  ];
+  s.pendingDamage = { total: 5, remaining: 5, mitigatedCount: 0, sources: [], mitigated: [], triggersAbduct: false };
+  assert.equal(useStrobeLights(s, 3).ok, true);
+  assert.equal(s.pendingDamage.remaining, 3);
+  assert.equal(confirmDamage(s).ok, true);
+
+  // Mark (1,0) adjacent to Door (2,0), then (1,1) -> blocked '#' is at (1,2) -> (1,3) is adjacent to Ghoul at (2,3)!
+  s.locations.gymnasium.cells[1][0].value = 1;
+  s.locations.gymnasium.cells[1][1].value = 1;
+  // Can Swing skips blocked (1,2) from (1,1) to mark (1,3) adjacent to Ghoul (2,3)!
+  assert.equal(markDieInLocation(s, 1, 1, 3, { useCanSwing: true }).ok, true);
+  assert.equal(s.locations.gymnasium.cells[1][3].value, 5);
+  assert.equal(s.locations.gymnasium.enemies[1].damage, 1);
+
+  // New Wave: mark Good 3 at (3,0) adjacent to Door (2,0) -> fills empty spaces in col 0 (only (3,0) since (1,0) is 1, (0,0)=S, (2,0)=D, (4,0)=F)
+  // Better: mark Good 3 at (2,1) -> fills empty spaces in col 1: (0,1), (3,1), (4,1) with 3s!
+  assert.equal(markDieInLocation(s, 0, 2, 1, { useNewWave: true }).ok, true);
+  assert.equal(s.locations.gymnasium.cells[0][1].value, 3);
+  assert.equal(s.locations.gymnasium.cells[2][1].value, 3);
+  assert.equal(s.locations.gymnasium.cells[3][1].value, 3);
+  assert.equal(s.locations.gymnasium.cells[4][1].value, 3);
+
+  // Trip Wire: spend Trip Wire instead of crossing out Location Time!
+  for (const d of s.dice) d.used = true;
+  assert.equal(s.locations.gymnasium.timeLeft, 7);
+  assert.equal(advanceTime(s, { useTripWire: true }).ok, true);
+  assert.equal(s.locations.gymnasium.timeLeft, 7);
+  assert.equal(s.traps.trip_wire.usesLeft, 0);
+});
+
+test('Dracula Dominate triggers in Boss columns until all 3 Plot Icons are collected', () => {
+  const s = createGame({ adventureId: 'rebel_dracula', seed: 203 });
+  s.currentLocationId = 'gymnasium';
+  s.locations.gymnasium.visited = true;
+  // Build path to column 10 (Dracula's left column: Boss cells are rows 1..2, cols 10..11)
+  for (let c = 1; c <= 9; c++) {
+    if (s.locations.gymnasium.cells[3][c]?.type === 'empty') {
+      s.locations.gymnasium.cells[3][c].value = 1;
+    }
+  }
+  setDice(s, [6, 4, 2], [6, 1]);
+
+  // Mark 6 at (3,10) (in Dracula's column 10, adjacent to Boss (2,10)) with < 3 Plot Icons -> 1 Boss dmg + Dominate!
+  assert.equal(markDieInLocation(s, 0, 3, 10).ok, true);
+  assert.equal(s.boss.damage, 1);
+  assert.equal(s.pending[0].type, 'dracula_dominate');
+  // Discard unused Good 2 (idx 2) to satisfy Dominate
+  assert.equal(resolveDominate(s, { dieIndex: 2 }).ok, true);
+  assert.equal(s.dice[2].discarded, true);
+  assert.equal(s.pending.length, 0);
+
+  // Now collect all 3 Plot Icons -> marking in Dracula's column 11 does NOT trigger Dominate!
+  s.plotIconsCollected = 3;
+  assert.equal(markDieInLocation(s, 3, 3, 11).ok, true);
+  assert.equal(s.boss.damage, 2);
+  assert.equal(s.pending.length, 0);
+});
+
+test('Ask Crush Out & Home Before Dark stories (bonus Time spending & scoring)', () => {
+  const s = createGame({ adventureId: 'rebel_dracula', seed: 204 });
+  chooseLocation(s, 'the_brooks');
+  s.stories.ask_crush_out.activated = true;
+  s.stories.home_before_dark.activated = true;
+
+  // Ask Crush Out reduces 1 Good Die by 2 at start of Step 3
+  setDice(s, [5, 3, 4], [2, 1]);
+  s.pending.unshift({ type: 'ask_crush_out_reduce' });
+  assert.equal(skipPending(s).ok, false);
+  assert.equal(resolveAskCrushOut(s, 0).ok, true);
+  assert.equal(s.dice[0].value, 3); // 5 - 2 = 3
+
+  // Rescue Weird Guy Ally in The Brooks on Turn 1 -> clears Ask Crush Out (+2 bonus Stamina)
+  // AND finishing with 2 Time left clears Home Before Dark (+3 bonus Time icons)!
+  s.locations.the_brooks.cells[1][1].value = 3;
+  s.locations.the_brooks.cells[1][2].value = 3;
+  s.locations.the_brooks.cells[2][2].value = 3;
+  s.locations.the_brooks.cells[3][2].value = 3;
+  s.locations.the_brooks.cells[3][3].value = 3;
+  s.locations.the_brooks.cells[4][3].value = 3; // adjacent to Ally (5,3)
+  assert.equal(markDieInLocation(s, 0, 0, 2).ok, true); // connects Door (0,1) -> (0,2)=3 -> (1,2)=3 -> ... -> Ally!
+  assert.equal(s.stories.ask_crush_out.cleared, true);
+  assert.equal(s.stories.ask_crush_out.rewardEarned, true);
+  assert.equal(getResourceAvailable(s.hero.tracks.stamina), 4); // 2 + 2 bonus!
+
+  for (const d of s.dice) d.used = true;
+  assert.equal(advanceTime(s).ok, true);
+  assert.equal(s.locations.the_brooks.timeLeft, 2);
+  assert.equal(s.stories.home_before_dark.cleared, true);
+  assert.equal(s.stories.home_before_dark.rewardEarned, true);
+  assert.equal(s.bonusTime, 3);
+
+  // Unused bonus Time counts in calculateScore (+3 pts each)!
+  s.outcome = 'victory';
+  s.boss.defeated = true;
+  const sc = calculateScore(s);
+  const timeRow = sc.items.find((i) => i.label === 'Unused Time icons');
+  // 2 (brooks) + 3 (pharmacy) + 3 (q_mart) + 7 (gymnasium) + 3 (bonusTime) = 18
+  assert.equal(timeRow.count, 18);
+});
+
 
