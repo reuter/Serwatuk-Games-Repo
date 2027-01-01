@@ -6,10 +6,13 @@ import {
   ALLIES,
   HEROES,
   TRAPS,
+  TRAP_SETS,
   STORIES,
+  STORY_SETS,
   BOSSES,
   LOCATIONS,
   SHOWDOWNS,
+  LOCATION_SETS,
   ADVENTURES,
 } from './content.js';
 
@@ -223,13 +226,20 @@ export function createGame(options = {}) {
   const adv = ADVENTURES[options.adventureId || 'weird_guy_wolfman'] || ADVENTURES.weird_guy_wolfman;
   const heroDef = HEROES[options.heroId || adv.heroId];
   const bossDef = BOSSES[options.bossId || adv.bossId];
+  const locSet = options.locationSetId ? LOCATION_SETS[options.locationSetId] : null;
+  const trapSet = options.trapSetId ? TRAP_SETS[options.trapSetId] : null;
   const showdownDef =
     SHOWDOWNS[
-      options.showdownId || (options.customMix ? bossDef.showdownId : adv.showdownId) || bossDef.showdownId
+      options.showdownId ||
+        (locSet ? locSet.showdownId : null) ||
+        (options.customMix ? bossDef.showdownId : adv.showdownId) ||
+        bossDef.showdownId
     ];
-  const locationIds = options.locationIds || adv.locationIds;
-  const trapIds = options.trapIds || adv.trapIds;
-  const storyIds = options.storyIds || adv.storyIds;
+  const locationIds = options.locationIds || (locSet ? locSet.locationIds : adv.locationIds);
+  const trapIds = options.trapIds || (trapSet ? trapSet.trapIds : adv.trapIds);
+  const storyIds =
+    options.storyIds ||
+    (locSet && STORY_SETS[locSet.storySetId] ? STORY_SETS[locSet.storySetId].storyIds : adv.storyIds);
 
   const seed = options.seed !== undefined
     ? (options.seed >>> 0)

@@ -529,13 +529,11 @@ runSuite('Rocker vs Alien Invader', perAdv, (seed) => ({ adventureId: 'rocker_al
 runSuite('Rebel vs Dracula', perAdv, (seed) => ({ adventureId: 'rebel_dracula', seed }));
 runSuite("Lil' Sister vs Wolfman (Drive-In)", perAdv, (seed) => ({ adventureId: 'lil_sister_wolfman', seed }));
 runSuite('Clerk vs Mecha-Doom', perAdv, (seed) => ({ adventureId: 'clerk_mecha_doom', seed }));
-runSuite("Mix & Match (Clerk vs Wolfman @ Drive-In)", Math.min(200, perAdv), (seed) => ({
+runSuite('Mix & Match (Clerk vs Dracula @ Drive-In)', Math.min(200, perAdv), (seed) => ({
   customMix: true,
   heroId: 'clerk',
-  locationIds: ['skate_rink', 'fair_diner', 'q_mart'],
-  trapIds: ['jingle_bells', 'flare', 'zap_pool', 'power_ballads'],
-  storyIds: ['tick_tick_boom', 'bully_brigade', 'smoldering_crash'],
-  bossId: 'wolfman',
-  showdownId: 'drive_in',
+  bossId: 'dracula',
+  locationSetId: 'drive_in',
+  trapSetId: 'lil_sister_traps',
   seed,
 }));
