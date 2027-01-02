@@ -860,6 +860,19 @@ h1, h2, h3, h4 {
   border-color: var(--line-soft);
   opacity: 0.45;
 }
+.cell.monster.sleeping {
+  background: color-mix(in srgb, var(--cobalt-soft) 55%, var(--sheet-2));
+  border-color: var(--cobalt);
+  border-style: dashed;
+}
+.cell .mon-sleep {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: clamp(9px, 1.8vw, 11px);
+  line-height: 1;
+  pointer-events: none;
+}
 .cell.boss-2x2 {
   aspect-ratio: auto;
   height: 100%;
@@ -867,7 +880,9 @@ h1, h2, h3, h4 {
   border-radius: 10px;
 }
 .cell.boss-2x2 .ico { width: 82%; height: 82%; }
+.cell.boss-giant .ico { width: 88%; height: 88%; }
 .cell.boss-2x2 .mon-hp { font-size: clamp(11px, 2.2vw, 14px); padding: 1px 5px; bottom: 4px; right: 4px; }
+.cell.boss-giant .mon-hp { font-size: clamp(12px, 2.5vw, 16px); padding: 2px 7px; bottom: 6px; right: 6px; }
 .cell.item.collected, .cell.lever.used {
   opacity: 0.42;
 }

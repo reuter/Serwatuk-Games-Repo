@@ -117,6 +117,10 @@ export function migrateState(state) {
   if (typeof state.nextTurnEvilDiceMod !== 'number') state.nextTurnEvilDiceMod = 0;
   if (typeof state.unmarkedCursedRunesPast !== 'number') state.unmarkedCursedRunesPast = 0;
   if (typeof state.poisonedHpCount !== 'number') state.poisonedHpCount = 0;
+  if (typeof state.undeadArmyLeft !== 'number') {
+    const h = HEROES[state.heroId];
+    state.undeadArmyLeft = h?.ability?.id === 'undead_army' ? (h.ability.uses || 4) : 0;
+  }
   if (state.health && Array.isArray(state.health.groups)) {
     for (const g of state.health.groups) {
       if (typeof g.poisoned !== 'number') g.poisoned = 0;
@@ -124,14 +128,19 @@ export function migrateState(state) {
   }
   if (state.dungeon) {
     if (!Array.isArray(state.dungeon.crushedCols)) state.dungeon.crushedCols = [];
+    if (!Array.isArray(state.dungeon.bonusCompletedCols)) state.dungeon.bonusCompletedCols = [];
     if (typeof state.dungeon.itemsCollectedHere !== 'number') state.dungeon.itemsCollectedHere = 0;
     if (typeof state.dungeon.crushingWall !== 'boolean') state.dungeon.crushingWall = false;
     if (typeof state.dungeon.finalScore !== 'boolean') state.dungeon.finalScore = false;
+    if (typeof state.dungeon.sleepingSerpents !== 'boolean') state.dungeon.sleepingSerpents = false;
     if (typeof state.dungeon.strengthBreak !== 'boolean') state.dungeon.strengthBreak = false;
+    if (typeof state.dungeon.trapTriggeredHere !== 'boolean') state.dungeon.trapTriggeredHere = false;
+    if (typeof state.dungeon.bloodChaliceUsed !== 'boolean') state.dungeon.bloodChaliceUsed = false;
   }
   if (state.turn) {
     if (typeof state.turn.corruptRatsApplied !== 'boolean') state.turn.corruptRatsApplied = false;
     if (typeof state.turn.corruptDragonApplied !== 'boolean') state.turn.corruptDragonApplied = false;
+    if (typeof state.turn.corruptWhelkApplied !== 'boolean') state.turn.corruptWhelkApplied = false;
     if (typeof state.turn.groundShakeUsed !== 'boolean') state.turn.groundShakeUsed = false;
     if (typeof state.turn.twoOfAKindUsed !== 'boolean') state.turn.twoOfAKindUsed = false;
     if (!Array.isArray(state.turn.naturalDoublesVals)) state.turn.naturalDoublesVals = [];
@@ -155,6 +164,7 @@ function emptyTurnState() {
     merfolkApplied: false,
     corruptRatsApplied: false,
     corruptDragonApplied: false,
+    corruptWhelkApplied: false,
     monstersAttacked: false,
     rangeMod: 0,
     rangeThroughMonsters: false,
@@ -216,6 +226,7 @@ export function createGame(heroId = 'zafinn', regionId = null) {
     nextTurnEvilDiceMod: 0,
     unmarkedCursedRunesPast: 0,
     poisonedHpCount: 0,
+    undeadArmyLeft: hero.ability.id === 'undead_army' ? (hero.ability.uses || 4) : 0,
     health: {
       groups: hero.healthGroups.map((size, idx) => ({
         size,
@@ -365,6 +376,8 @@ export function getMonsterDefValue(state, monster) {
   } else if (!ignoreAbility && mdef.id === 'steadfast_merfolk') {
     const aliveMerfolk = state.dungeon.monsters.filter((m) => !m.defeated && m.defId === 'steadfast_merfolk').length;
     def = Math.min(6, mdef.def + aliveMerfolk);
+  } else if (!ignoreAbility && mdef.id === 'stone_gargoyle') {
+    def = Math.max(1, mdef.def - getCompletedColumns(state.dungeon).length);
   } else if (mdef.id === 'steadfast_dragons') {
     const aliveDragons = state.dungeon.monsters.filter((m) => !m.defeated && m.defId === 'steadfast_dragons').length;
     if (aliveDragons === 1) def = 6;
@@ -548,6 +561,8 @@ function runAfterDamage(state, dealt, onAfter) {
   if (onAfter.kind === 'wandering_done') {
     if (state.turn.wanderingTriggered) state.turn.attackedThisTurn = true;
     state.turn.wanderingResolved = true;
+    checkHorrorBatsAndFinalize(state);
+  } else if (onAfter.kind === 'horror_bats_done') {
     finalizePostWandering(state);
   } else if (onAfter.kind === 'monster_attacks_done') {
     finalizePostMonsterAttacks(state, dealt, onAfter);
@@ -569,6 +584,16 @@ function maybeOfferIvoryCrest(state) {
   if (!state.turn.pending.some((p) => p.type === 'ivory_crest')) {
     state.turn.pending.push({ type: 'ivory_crest', relicId: found.rDef.id });
   }
+}
+
+function hasAnyMarkedTrap(dungeon) {
+  for (let r = 0; r < dungeon.height; r++) {
+    for (let c = 0; c < dungeon.width; c++) {
+      const cell = dungeon.cells[r][c];
+      if (cell.type === 'trap' && cell.mark !== null && !cell.crushed) return true;
+    }
+  }
+  return false;
 }
 
 export function previewMonsterAttacks(state) {
@@ -609,12 +634,14 @@ export function previewMonsterAttacks(state) {
   const markedThrees = countMarkedValue(dungeon, 3);
   const aliveTrolls = dungeon.monsters.filter((m) => !m.defeated && m.defId === 'berserk_troll').length;
   const unmarkedTrapsHere = countUnmarkedTraps(dungeon);
+  const anyMarkedTrap = hasAnyMarkedTrap(dungeon);
 
   if (corruptRatsWillBoost) {
     specials.push(`Corrupt Rats: Evil total (${evilSum}) > Good (${goodSum}) → Evil Dice +1 before attacks`);
   }
 
   for (const mon of getUndefeatedMonsters(dungeon)) {
+    if (mon.sleeping) continue;
     const mdef = getMonsterDef(region, mon.slot);
     const monIgnore = !mdef.isBoss && ignoreNonBoss;
     const triggers = evilVals.some((v) => v >= mdef.trigger);
@@ -644,6 +671,10 @@ export function previewMonsterAttacks(state) {
         if (evilSum > goodSum) dmg += 1;
       } else if (mdef.id === 'koraviss') {
         dmg = mdef.dmg + (state.poisonedHpCount || 0);
+      } else if (mdef.id === 'berserk_piranha' && !monIgnore) {
+        if (anyMarkedTrap) dmg += 1;
+      } else if (mdef.id === 'dire_golem') {
+        if (dungeon.trapTriggeredHere) dmg = 4;
       }
 
       attackers.push({ monsterId: mon.id, name: mdef.name, dmg, defId: mdef.id, isBoss: Boolean(mdef.isBoss), nullified: false });
@@ -718,6 +749,11 @@ export function previewMonsterAttacks(state) {
   if (fazDinderIds.length > 0) specials.push(`Faz Dinder: mark [3] diagonal to Boss or a 3`);
   if (maestroDmg > 0) specials.push(`The Maestro: may spend Coins (-2 DMG each) when taking damage`);
 
+  const aliveNests = !ignoreNonBoss ? getUndefeatedMonsters(dungeon).filter((m) => m.defId === 'swarming_nest').length : 0;
+  if (aliveNests > 0) specials.push(`Swarming Nest (×${aliveNests}): spawns [H] Hornet in an empty space after Monster Phase`);
+  const aliveFrozenOrcs = !ignoreNonBoss ? getUndefeatedMonsters(dungeon).filter((m) => m.defId === 'frozen_orc').length : 0;
+  if (aliveFrozenOrcs === 1) specials.push('Frozen Orc (last Orc): remove 1 die from pool after Monster Phase');
+
   return {
     attackers,
     totalDamage,
@@ -775,10 +811,75 @@ function applyCorruptDragonBoost(state) {
   }
 }
 
+function applyCorruptWhelkBoost(state) {
+  if (state.turn.corruptWhelkApplied || !state.dungeon) return;
+  state.turn.corruptWhelkApplied = true;
+  const whelk = state.dungeon.monsters.find((m) => !m.defeated && m.defId === 'corrupt_whelk');
+  if (!whelk) return;
+  const combinedRoll = state.dice.reduce((s, d) => s + (d.naturalVal || d.val), 0);
+  if (combinedRoll > 20) {
+    for (const d of state.dice) {
+      if (d.kind === 'evil' && d.status === 'unused') {
+        d.val = Math.min(6, d.val + 1);
+      }
+    }
+    addLog(state, `Corrupt Whelk (roll total ${combinedRoll} > 20): increased each Evil Die by 1 (max 6)!`);
+  }
+}
+
+function checkHorrorBatsAndFinalize(state) {
+  if (state.phase === 'defeat') return;
+  const ignoreNonBoss = Boolean(state.turn?.ignoreNonBossAbilities);
+  const hasHorrorBats =
+    !ignoreNonBoss &&
+    state.turn.goodNaturalDoubles &&
+    state.dungeon?.monsters?.some((m) => !m.defeated && m.defId === 'horror_bats');
+  if (hasHorrorBats) {
+    addLog(state, 'Horror Bats! Natural doubles on Good Dice (1 damage).');
+    queueOrApplyDamage(state, 1, 'Horror Bats (Good doubles)', { kind: 'horror_bats_done' });
+    return;
+  }
+  finalizePostWandering(state);
+}
+
+function queuePostMonsterPhaseEffects(state) {
+  if (state.phase === 'defeat' || !state.dungeon) return;
+  const ignoreNonBoss = Boolean(state.turn?.ignoreNonBossAbilities);
+  if (ignoreNonBoss) return;
+
+  // Swarming Nest (Chundar Village): after Monster Phase, add [H] Hornet to an empty space (else 1 DMG)
+  const aliveNests = getUndefeatedMonsters(state.dungeon).filter((m) => m.defId === 'swarming_nest');
+  let emptyCount = getSwarmingNestTargets(state).length;
+  for (const nest of aliveNests) {
+    if (emptyCount > 0) {
+      state.turn.pending.push({ type: 'swarming_nest', nestId: nest.id });
+      emptyCount--;
+      addLog(state, 'Swarming Nest: choose an empty space to spawn a [H] Hornet.');
+    } else {
+      addLog(state, 'Swarming Nest: no empty space left to spawn a Hornet — taking 1 damage!');
+      queueOrApplyDamage(state, 1, 'Swarming Nest (no empty space)', { kind: 'check_turn_end' });
+    }
+  }
+
+  // Frozen Orc (Belgor Mountain): if exactly 1 Orc remains, remove 1 die from pool after Monster Phase
+  const aliveFrozenOrcs = getUndefeatedMonsters(state.dungeon).filter((m) => m.defId === 'frozen_orc');
+  if (aliveFrozenOrcs.length === 1) {
+    const unused = state.dice.filter((d) => d.status === 'unused');
+    if (unused.length === 1) {
+      unused[0].status = 'discarded';
+      addLog(state, `Frozen Orc (last Orc): removed ${unused[0].kind} Die [${unused[0].val}] from pool.`);
+    } else if (unused.length > 1) {
+      state.turn.pending.push({ type: 'frozen_orc_discard' });
+      addLog(state, 'Frozen Orc (last Orc): choose 1 die to remove from your pool.');
+    }
+  }
+}
+
 function finalizePostWandering(state) {
   if (state.phase === 'defeat') return;
   applyCorruptMerfolkBoost(state);
   applyCorruptDragonBoost(state);
+  applyCorruptWhelkBoost(state);
 
   const preview = previewMonsterAttacks(state);
   const hero = getHero(state);
@@ -801,6 +902,7 @@ function finalizePostWandering(state) {
     state.turn.monstersAttacked = true;
     state.phase = 'explore';
     if (state.turn.tookDamageThisTurn) maybeOfferIvoryCrest(state);
+    queuePostMonsterPhaseEffects(state);
     addLog(state, 'No monsters attack. Begin Explore Phase.');
     checkExploreTurnProgress(state);
   }
@@ -834,7 +936,7 @@ export function rollDice(state, rng = defaultRng, options = {}) {
   }
   next.dice = dice;
 
-  // Record natural doubles across all dice (for Krete & Kreeg Two of a Kind) and Good doubles (for Stunning Bats)
+  // Record natural doubles across all dice (for Krete & Kreeg Two of a Kind) and Good doubles (for Stunning Bats / Horror Bats)
   const counts = {};
   for (const d of dice) counts[d.naturalVal] = (counts[d.naturalVal] || 0) + 1;
   next.turn.naturalDoublesVals = Object.keys(counts)
@@ -862,7 +964,7 @@ export function rollDice(state, rng = defaultRng, options = {}) {
     queueOrApplyDamage(next, 1, 'Wandering Monster', { kind: 'wandering_done' });
   } else {
     next.turn.wanderingResolved = true;
-    finalizePostWandering(next);
+    checkHorrorBatsAndFinalize(next);
   }
 
   return next;
@@ -1006,6 +1108,7 @@ function finalizePostMonsterAttacks(state, dealt, info) {
   }
   if (state.phase !== 'defeat') {
     state.phase = 'explore';
+    queuePostMonsterPhaseEffects(state);
     addLog(state, 'Monster Phase complete. Activate dice to explore.');
     checkExploreTurnProgress(state);
   }
@@ -1885,10 +1988,127 @@ export function useRelic(state, relicId, params = {}, rng = defaultRng) {
     return next;
   }
 
+  if (base === 'cursed_orb') {
+    if (!state.dungeon || (state.phase !== 'explore' && state.phase !== 'monster_phase' && state.phase !== 'pre_roll') || state.turn.pending.length > 0) return state;
+    const col = Number(params.col);
+    const eligible = getCursedOrbColumns(state);
+    if (!eligible.includes(col)) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    if (!Array.isArray(next.dungeon.bonusCompletedCols)) next.dungeon.bonusCompletedCols = [];
+    next.dungeon.bonusCompletedCols.push(col);
+    addLog(next, `Cursed Orb: dotted Column ${col + 1} as explored (taking 2 damage).`);
+    queueOrApplyDamage(next, 2, 'Cursed Orb', { kind: 'check_turn_end' });
+    return next;
+  }
+
+  if (base === 'great_ale') {
+    if ((state.phase !== 'monster_phase' && state.phase !== 'explore') || state.turn.pending.length > 0) return state;
+    if (params.mode === 'boost_all') {
+      const boostable = state.dice.filter((d) => d.kind === 'good' && d.status === 'unused' && d.val < 6);
+      if (boostable.length === 0) return state;
+      const next = cloneState(state);
+      pushUndo(next);
+      next.relics[relicId].chargesLeft -= 1;
+      for (const d of next.dice) {
+        if (d.kind === 'good' && d.status === 'unused') d.val = Math.min(6, d.val + 1);
+      }
+      addLog(next, 'Great Ale: increased all unused Good Dice by 1 (max 6).');
+      return next;
+    }
+    if (params.mode === 'set_one') {
+      const val = Number(params.val);
+      if (!val || val < 1 || val > 6) return state;
+      const d = state.dice.find((x) => x.id === params.dieId && x.kind === 'good' && x.status === 'unused' && x.val !== val);
+      if (!d) return state;
+      const next = cloneState(state);
+      pushUndo(next);
+      next.relics[relicId].chargesLeft -= 1;
+      const nd = next.dice.find((x) => x.id === d.id);
+      const oldVal = nd.val;
+      nd.val = val;
+      addLog(next, `Great Ale: changed Good Die [${oldVal} → ${val}].`);
+      return next;
+    }
+    return state;
+  }
+
+  if (base === 'ring_of_trickery') {
+    if ((state.phase !== 'monster_phase' && state.phase !== 'explore') || state.turn.pending.length > 0) return state;
+    const d = state.dice.find((x) => x.id === params.dieId && x.kind === 'evil' && x.status === 'unused');
+    if (!d) return state;
+    const next = cloneState(state);
+    next.undoStack = [];
+    next.relics[relicId].chargesLeft -= 1;
+    const nd = next.dice.find((x) => x.id === d.id);
+    const oldVal = nd.val;
+    nd.val = rng();
+    addLog(next, `Ring of Trickery: rerolled Evil Die [${oldVal} → ${nd.val}].`);
+    return next;
+  }
+
   return state;
 }
 
 // --- Range & Targeting ---
+
+export function getCursedOrbColumns(state) {
+  const dungeon = state.dungeon;
+  if (!dungeon) return [];
+  const done = new Set(getCompletedColumns(dungeon));
+  const res = [];
+  for (let c = 0; c < dungeon.width; c++) {
+    if (done.has(c)) continue;
+    if (dungeon.crushedCols && dungeon.crushedCols.includes(c)) continue;
+    let hasWhite = false;
+    for (let r = 0; r < dungeon.height; r++) {
+      const cell = dungeon.cells[r][c];
+      if (cell.crushed) continue;
+      if (
+        cell.type === 'empty' ||
+        cell.type === 'trap' ||
+        cell.type === 'plate' ||
+        (cell.type === 'chute' && !cell.blockedX) ||
+        (cell.type === 'chasm' && cell.bridged)
+      ) {
+        hasWhite = true;
+        break;
+      }
+    }
+    if (hasWhite) res.push(c);
+  }
+  return res;
+}
+
+export function getSwarmingNestTargets(state) {
+  const dungeon = state.dungeon;
+  if (!dungeon) return [];
+  const res = [];
+  for (let r = 0; r < dungeon.height; r++) {
+    for (let c = 0; c < dungeon.width; c++) {
+      const cell = dungeon.cells[r][c];
+      if (cell && cell.type === 'empty' && cell.mark === null && !cell.crushed) {
+        res.push({ r, c });
+      }
+    }
+  }
+  return res;
+}
+
+export function hasDoublesInPool(state) {
+  const active = (state.dice || []).filter((d) => d.status !== 'sacrificed' && d.status !== 'discarded');
+  const seen = new Set();
+  for (const d of active) {
+    if (seen.has(d.val)) return true;
+    seen.add(d.val);
+  }
+  return false;
+}
+
+export function isTwinGriffinsAdjacent(dungeon, r, c) {
+  return dungeon.monsters.some((m) => !m.defeated && m.defId === 'twin_griffins' && isAdjacentToMonster(dungeon, r, c, m));
+}
 
 export function isRangeBlocker(state, r, c) {
   const dungeon = state.dungeon;
@@ -1954,6 +2174,11 @@ export function isCellNormallyMarkable(state, r, c, opts = {}) {
   // Hin Vaka, 3rd Sword (The Hungry Isles Boss): must sacrifice a 6 to mark an adjacent space
   if (!opts.ignoreHinVaka && isHinVakaAdjacent(state.dungeon, r, c)) {
     if (!canPayHinVakaSacrifice(state, opts.dieId || null)) return false;
+  }
+
+  // Twin Griffins (Belgor Mountain Boss): must have doubles in your dice pool to mark adjacent
+  if (!opts.ignoreTwinGriffins && isTwinGriffinsAdjacent(state.dungeon, r, c)) {
+    if (!hasDoublesInPool(state)) return false;
   }
 
   if (cell.type === 'empty' || cell.type === 'trap' || cell.type === 'plate') return true;
@@ -2515,6 +2740,9 @@ export function activateDieOnCell(state, dieId, weaponId, r, c, opts = {}, rng =
     usedCrystalRelicId = found.rDef.id;
   }
 
+  let usedScrollOfPlentyRelicId = null;
+  let usedUndeadArmyBonus = 0;
+
   if (opts.finalStrike) {
     const unusedCount = state.dice.filter((d) => d.status === 'unused').length;
     if (unusedCount !== 1) return state;
@@ -2522,6 +2750,24 @@ export function activateDieOnCell(state, dieId, weaponId, r, c, opts = {}, rng =
     if (!found) return state;
     markVal = Math.min(6, markVal * 2);
     usedFinalStrikeRelicId = found.rDef.id;
+  }
+
+  if (opts.scrollOfPlenty) {
+    const unusedCount = state.dice.filter((d) => d.status === 'unused').length;
+    if (unusedCount !== 1) return state;
+    const found = findUnlockedRelicByBase(state, 'scroll_of_plenty');
+    if (!found) return state;
+    usedScrollOfPlentyRelicId = found.rDef.id;
+  }
+
+  if (opts.undeadArmyBonus > 0) {
+    const heroDef = getHero(state);
+    if (heroDef.ability.id !== 'undead_army' || (state.undeadArmyLeft || 0) <= 0) return state;
+    const maxX = Object.keys(state.completedDungeons || {}).length + 1;
+    const add = Math.min(maxX, Math.floor(Number(opts.undeadArmyBonus)));
+    if (add < 1) return state;
+    markVal = Math.min(6, markVal + add);
+    usedUndeadArmyBonus = add;
   }
 
   if (weapon.effect && weapon.effect.type === 'curse') {
@@ -2572,6 +2818,14 @@ export function activateDieOnCell(state, dieId, weaponId, r, c, opts = {}, rng =
     next.relics[usedFinalStrikeRelicId].chargesLeft -= 1;
     addLog(next, `Scroll of Final Strike: doubled last die [${die.val} → ${markVal}]!`);
   }
+  if (usedScrollOfPlentyRelicId) {
+    next.relics[usedScrollOfPlentyRelicId].chargesLeft -= 1;
+    addLog(next, `Scroll of Plenty activated: repeating [${markVal}] on all adjacent open spaces!`);
+  }
+  if (usedUndeadArmyBonus > 0) {
+    next.undeadArmyLeft -= 1;
+    addLog(next, `Undead Army (+${usedUndeadArmyBonus}): boosted mark to [${markVal}] (${next.undeadArmyLeft} boxes left).`);
+  }
   if (usedKey) next.items.key -= 1;
   if (usedTeleport) next.items.teleport_potion -= 1;
 
@@ -2588,10 +2842,12 @@ export function activateDieOnCell(state, dieId, weaponId, r, c, opts = {}, rng =
   const markOpts = {
     usedMagic,
     usedCrystal: Boolean(usedCrystalRelicId),
+    scrollOfPlenty: Boolean(usedScrollOfPlentyRelicId),
     gabrielGoodRepeat: Boolean(next.turn.gabrielTimepieceActive && die.kind === 'good'),
   };
 
   if (isUnderwater) {
+    next.dungeon.trapTriggeredHere = true;
     const unusedGood = next.dice.filter((d) => d.kind === 'good' && d.status === 'unused');
     if (unusedGood.length > 0) {
       next.turn.pending.unshift({
@@ -2650,6 +2906,7 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
 
   // Lightning Orb trap (Stormshield, Disarm 5+): reroll die and place the new number instead
   if (wasTrap && trapBase === 'lightning_orb' && typeof markVal === 'number' && markVal < trap.disarm && !opts.fromLightningReroll) {
+    dungeon.trapTriggeredHere = true;
     state.undoStack = [];
     const rolled = rng();
     addLog(state, `Lightning Orb zapped [${markVal}] → rerolled [${rolled}] at (${r + 1},${c + 1})!`);
@@ -2682,8 +2939,34 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
     addLog(state, `Marked [${markVal}] at (${r + 1},${c + 1})${wName ? ` with ${wName}` : ''}.`);
   }
 
+  // Batch 3: Sleeping Serpents (Knollrise Mansion) wake up when a space in their row or column is marked
+  if (dungeon.sleepingSerpents) {
+    for (const mon of dungeon.monsters) {
+      if (!mon.defeated && mon.sleeping && (mon.cells[0].r === r || mon.cells[0].c === c)) {
+        mon.sleeping = false;
+        addLog(state, `Awoke a Sleeping Serpent at (${mon.cells[0].r + 1},${mon.cells[0].c + 1})!`);
+      }
+    }
+  }
+
+  // Batch 3: Stealing Shade (mark a [3] -> lose 1 unused coin) & Shade King (mark a [3] -> +1 HP, max 12)
+  if (markVal === 3) {
+    if (!ignoreNonBoss && dungeon.monsters.some((m) => !m.defeated && m.defId === 'stealing_shade') && state.items.coin > 0) {
+      state.items.coin -= 1;
+      addLog(state, 'Stealing Shade: crossed out 1 unused Coin on marking [3].');
+    }
+    for (const mon of dungeon.monsters) {
+      if (!mon.defeated && mon.defId === 'shade_king' && mon.maxHp < 12) {
+        mon.hp += 1;
+        mon.maxHp += 1;
+        addLog(state, `Shade King grew stronger on [3] (${mon.hp}/${mon.maxHp} HP).`);
+      }
+    }
+  }
+
   // Snap Trap immediate lethal check BEFORE path completion!
   if (wasTrap && trapBase === 'snap_trap' && typeof markVal === 'number' && markVal < trap.disarm) {
+    dungeon.trapTriggeredHere = true;
     state.phase = 'defeat';
     state.outcomeReason = `Triggered a Snap Trap at (${r + 1},${c + 1}) with [${markVal}] — instant defeat!`;
     state.turn.pending = [];
@@ -2697,10 +2980,15 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
   let defeatedAny = false;
   const splatterTriggers = [];
   let frozenDragonAdj = false;
+  let vilsaAdj = false;
+  let hornetCounterDmg = 0;
   for (const mon of getMonstersAdjacentToCell(dungeon, r, c)) {
     const mdef = getMonsterDef(region, mon.slot);
     if (mdef.id === 'frozen_dragon' && !mon.defeated) {
       frozenDragonAdj = true;
+    }
+    if (mdef.id === 'vilsa_lapree' && !mon.defeated) {
+      vilsaAdj = true;
     }
     const def = getMonsterDefValue(state, mon);
     if (typeof markVal === 'number' && markVal >= def) {
@@ -2709,10 +2997,26 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
       if (!ignoreNonBoss && mdef.id === 'splatter_plant') {
         splatterTriggers.push({ r: mon.cells[0].r, c: mon.cells[0].c });
       }
+      if (mdef.id === 'commanding_queen') {
+        const aliveHornets = dungeon.monsters.filter((hm) => !hm.defeated && hm.defId === 'hornet').length;
+        if (aliveHornets > 0) hornetCounterDmg += aliveHornets;
+      }
       if (mon.hp <= 0) {
         mon.defeated = true;
         defeatedAny = true;
         addLog(state, `Defeated ${mdef.name}! (+${mdef.xp} XP on sequential exit)`);
+        if (mdef.id === 'vilsa_lapree' && dungeon.sleepingSerpents) {
+          let slain = 0;
+          for (const sm of dungeon.monsters) {
+            if (!sm.defeated && sm.defId === 'serpent_sunset') {
+              sm.hp = 0;
+              sm.defeated = true;
+              sm.sleeping = false;
+              slain++;
+            }
+          }
+          if (slain > 0) addLog(state, `Vilsa LaPree defeated: ${slain} remaining Serpent(s) defeated!`);
+        }
       } else {
         addLog(state, `Hit ${mdef.name} (${mon.hp}/${mon.maxHp} HP left).`);
       }
@@ -2728,6 +3032,22 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
         defeatedAny = true;
         addLog(state, 'All Snap Traps disarmed — Gareth, Trapper is defeated! (+5 XP on sequential exit)');
       }
+    }
+  }
+
+  // 1c. Blood Chalice (Valensi): when all monsters in a dungeon are eliminated, gain a Health Potion
+  if (
+    defeatedAny &&
+    !dungeon.bloodChaliceUsed &&
+    dungeon.monsters.length > 0 &&
+    dungeon.monsters.every((m) => m.defeated)
+  ) {
+    const bc = findUnlockedRelicByBase(state, 'blood_chalice');
+    if (bc) {
+      state.relics[bc.rDef.id].chargesLeft -= 1;
+      dungeon.bloodChaliceUsed = true;
+      state.items.health_potion = (state.items.health_potion || 0) + 1;
+      addLog(state, 'Blood Chalice: all monsters eliminated — gained 1 Health Potion!');
     }
   }
 
@@ -2768,6 +3088,20 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
     return;
   }
 
+  // 3a. Scroll of Plenty: repeat markVal on all orthogonally adjacent open spaces
+  if (opts.scrollOfPlenty && !opts.fromScrollOfPlenty && typeof markVal === 'number') {
+    for (const [dr, dc] of DIRS_ORTHO) {
+      if (state.phase !== 'explore') return;
+      const nr = r + dr;
+      const nc = c + dc;
+      if (isCellNormallyMarkable(state, nr, nc)) {
+        addLog(state, `Scroll of Plenty repeated [${markVal}] at (${nr + 1},${nc + 1}).`);
+        placeFreeMark(state, nr, nc, markVal, 'Scroll of Plenty', rng, { fromScrollOfPlenty: true, skipTurnEndCheck: true });
+      }
+    }
+    if (state.phase !== 'explore') return;
+  }
+
   // 3b. Gabriel's Timepiece optional 2nd mark for Good Dice
   if (opts.gabrielGoodRepeat) {
     state.turn.pending.push({
@@ -2800,7 +3134,7 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
     }
   }
 
-  // 5. Area weapon follow-up (Chained Axe, Fogblast)
+  // 5. Area weapon follow-up (Chained Axe, Fogblast, Lava Blast, Caviler, Fiery Oak)
   if (weaponId && !opts.fromArea) {
     const weapon = getWeaponDef(hero, weaponId);
     if (weapon?.effect?.type === 'area' && !state.turn.weaponEffectUsed[weapon.id]) {
@@ -2852,6 +3186,18 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
     if (r === vr || c === vc) horrorVampDmg = 1;
   }
 
+  // Vilsa LaPree (Sunset Quarter Boss): end your turn when you mark a space adjacent to her
+  if (vilsaAdj) {
+    let discarded = 0;
+    for (const d of state.dice) {
+      if (d.status === 'unused') {
+        d.status = 'discarded';
+        discarded++;
+      }
+    }
+    addLog(state, `Vilsa LaPree: marked adjacent — turn ends immediately${discarded ? ` (${discarded} remaining die discarded)` : ''}!`);
+  }
+
   // 6. Pressure Plate trigger (Iron Peaks Boss)
   if (wasPlate) {
     const chutes = getOpenRockChutes(dungeon);
@@ -2863,7 +3209,7 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
 
   // 7. Trap triggers (if trap and markVal < disarm; Snap Trap disarm bonus; Underwater already handled before marking)
   if (wasTrap && trap) {
-    if (markVal >= trap.disarm) {
+    if (!trap.undisarmable && markVal >= trap.disarm) {
       addLog(state, `Disarmed ${trap.name} with [${markVal}]!`);
       if (trapBase === 'snap_trap') {
         const gareth = dungeon.monsters.find((m) => m.defId === 'gareth');
@@ -2884,11 +3230,13 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
         }
       }
     } else if (trapBase === 'cursed_fog') {
+      dungeon.trapTriggeredHere = true;
       addLog(state, 'Cursed Fog triggered! Rerolling all dice for a new turn with -2 Range (min 1).');
       const fresh = rollDice(state, rng, { fromCursedFog: true });
       Object.assign(state, fresh);
       return;
     } else if (trapBase === 'poison_dart') {
+      dungeon.trapTriggeredHere = true;
       const unused = state.dice.filter((d) => d.status === 'unused');
       if (unused.length > 0) {
         state.turn.pending.unshift({ type: 'poison_dart' });
@@ -2898,11 +3246,13 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
         queueOrApplyDamage(state, 1, 'Poison Dart', { kind: 'check_turn_end' });
       }
     } else if (trapBase === 'spike_pit') {
+      dungeon.trapTriggeredHere = true;
       const reroll = rng();
       state.undoStack = [];
       state.turn.pending.unshift({ type: 'spike_pit', rolledVal: reroll });
       addLog(state, `Spike Pit triggered! Rerolled [${reroll}] (3+ deals 2 damage; may modify with Coins).`);
     } else if (trapBase === 'shifting_tiles') {
+      dungeon.trapTriggeredHere = true;
       const adjOpen = DIRS_ORTHO.map(([dr, dc]) => ({ r: r + dr, c: c + dc })).filter((p) =>
         isCellNormallyMarkable(state, p.r, p.c)
       );
@@ -2914,6 +3264,7 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
         queueOrApplyDamage(state, 1, 'Shifting Tiles', { kind: 'check_turn_end' });
       }
     } else if (trapBase === 'cursed_rune') {
+      dungeon.trapTriggeredHere = true;
       if (state.xp > 0) {
         state.xp -= 1;
         addLog(state, `Cursed Rune triggered: crossed out 1 earned XP (${state.xp} XP left).`);
@@ -2921,6 +3272,7 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
         addLog(state, 'Cursed Rune triggered (0 XP — no effect).');
       }
     } else if (trapBase === 'odd_statue') {
+      dungeon.trapTriggeredHere = true;
       state.undoStack = [];
       const reroll = rng();
       if (reroll % 2 === 0) {
@@ -2937,6 +3289,7 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
         return;
       }
     } else if (trapBase === 'echo_chamber' && cell.echoDir && typeof markVal === 'number') {
+      dungeon.trapTriggeredHere = true;
       // Echo Chamber: mark all unmarked white spaces (empty/trap) in arrow direction to dungeon edge; chains additional Echo Chambers
       const dirVec = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] };
       const echoQueue = [{ r, c, dir: cell.echoDir }];
@@ -3002,12 +3355,13 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
       }
     } else if (trapBase === 'powderkeg' && typeof markVal === 'number') {
       if (markVal % 2 === 1) {
+        dungeon.trapTriggeredHere = true;
         addLog(state, `Powderkeg exploded on odd [${markVal}] at (${r + 1},${c + 1}) (1 damage)!`);
-        horrorMummyDmg += 0; // handled via reactive dmg below
         queueOrApplyDamage(state, 1, 'Powderkeg', { kind: 'check_turn_end' });
         return;
       }
     } else if (trapBase === 'sliding_wall') {
+      dungeon.trapTriggeredHere = true;
       const adjEmpty = DIRS_ORTHO.map(([dr, dc]) => ({ r: r + dr, c: c + dc })).filter((p) => {
         const nb = getCell(dungeon, p.r, p.c);
         return nb && nb.type === 'empty' && nb.mark === null && !nb.crushed;
@@ -3020,20 +3374,58 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
         queueOrApplyDamage(state, 1, 'Sliding Wall', { kind: 'check_turn_end' });
         return;
       }
+    } else if (trapBase === 'swinging_log') {
+      dungeon.trapTriggeredHere = true;
+      addLog(state, `Swinging Log triggered at (${r + 1},${c + 1}): placing [1] in each unmarked adjacent space!`);
+      for (const [dr, dc] of DIRS_ORTHO) {
+        if (state.phase !== 'explore') return;
+        const nr = r + dr;
+        const nc = c + dc;
+        if (isCellNormallyMarkable(state, nr, nc, { ignoreHinVaka: true, ignoreTwinGriffins: true })) {
+          placeFreeMark(state, nr, nc, 1, 'Swinging Log', rng, { ignoreHinVaka: true, ignoreTwinGriffins: true, skipTurnEndCheck: true });
+        }
+      }
+      if (state.phase !== 'explore') return;
+    } else if (trapBase === 'sticky_honey') {
+      dungeon.trapTriggeredHere = true;
+      let lowered = 0;
+      for (const d of state.dice) {
+        if (d.status === 'unused' && d.val > 1) {
+          d.val = Math.max(1, d.val - 1);
+          lowered++;
+        }
+      }
+      addLog(state, `Sticky Honey triggered: reduced ${lowered ? 'all remaining dice by 1 (min 1)' : 'remaining dice (already at 1)'}.`);
+    } else if (trapBase === 'rockslide') {
+      dungeon.trapTriggeredHere = true;
+      const unused = state.dice.filter((d) => d.status === 'unused');
+      if (unused.length > 0) {
+        const maxVal = Math.max(...unused.map((d) => d.val));
+        const hi = unused.find((d) => d.val === maxVal);
+        state.undoStack = [];
+        const oldVal = hi.val;
+        hi.val = rng();
+        addLog(state, `Rockslide triggered (cannot disarm): rerolled highest die ${hi.kind} [${oldVal} → ${hi.val}]!`);
+      } else {
+        addLog(state, 'Rockslide triggered (no remaining dice to reroll).');
+      }
     }
   }
 
-  // Apply reactive mark damages (Horror Mummy / Horror Vampire)
-  const reactiveDmg = horrorMummyDmg + horrorVampDmg;
+  // Apply reactive mark damages (Horror Mummy / Horror Vampire / Commanding Queen Hornets)
+  const reactiveDmg = horrorMummyDmg + horrorVampDmg + hornetCounterDmg;
   if (reactiveDmg > 0 && state.phase !== 'defeat') {
     const srcParts = [];
     if (horrorMummyDmg > 0) srcParts.push(`Horror Mummy (${horrorMummyDmg})`);
     if (horrorVampDmg > 0) srcParts.push(`Horror Vampire (${horrorVampDmg})`);
+    if (hornetCounterDmg > 0) srcParts.push(`Commanding Queen Hornets (${hornetCounterDmg})`);
     queueOrApplyDamage(state, reactiveDmg, srcParts.join(', '), { kind: 'check_turn_end' });
     return;
   }
 
-  checkExploreTurnProgress(state);
+  if (!opts.skipTurnEndCheck) {
+    checkExploreTurnProgress(state);
+  }
 }
 
 function hasMatchingAdjacentPair(dungeon, r, c) {
@@ -3362,6 +3754,51 @@ export function resolvePending(state, action, rng = defaultRng) {
     return next;
   }
 
+  if (p.type === 'swarming_nest') {
+    const tgts = getSwarmingNestTargets(next);
+    if (tgts.length === 0) {
+      pushUndo(next);
+      next.turn.pending.shift();
+      addLog(next, 'Swarming Nest: no empty space left — taking 1 damage!');
+      queueOrApplyDamage(next, 1, 'Swarming Nest (no empty space)', { kind: 'check_turn_end' });
+      return next;
+    }
+    const { r, c } = action;
+    if (!tgts.some((t) => t.r === r && t.c === c)) return state;
+    pushUndo(next);
+    next.turn.pending.shift();
+    const cell = getCell(next.dungeon, r, c);
+    const mId = `mon_${next.dungeon.monsters.length}`;
+    cell.type = 'monster';
+    cell.monsterId = mId;
+    next.dungeon.monsters.push({
+      id: mId,
+      slot: 'm1',
+      defId: 'hornet',
+      cells: [{ r, c }],
+      spanRows: 1,
+      spanCols: 1,
+      hp: 1,
+      maxHp: 1,
+      defeated: false,
+      spawned: true,
+    });
+    addLog(next, `Swarming Nest spawned a Hornet [H] at (${r + 1},${c + 1})!`);
+    checkExploreTurnProgress(next);
+    return next;
+  }
+
+  if (p.type === 'frozen_orc_discard') {
+    const d = next.dice.find((x) => x.id === action.dieId && x.status === 'unused');
+    if (!d) return state;
+    pushUndo(next);
+    next.turn.pending.shift();
+    d.status = 'discarded';
+    addLog(next, `Frozen Orc (last Orc): removed ${d.kind} Die [${d.val}] from pool.`);
+    checkExploreTurnProgress(next);
+    return next;
+  }
+
   return state;
 }
 
@@ -3495,6 +3932,10 @@ export function getCompletedColumns(dungeon) {
   const cols = [];
   for (let c = 0; c < dungeon.width; c++) {
     if (dungeon.crushedCols && dungeon.crushedCols.includes(c)) continue;
+    if (dungeon.bonusCompletedCols && dungeon.bonusCompletedCols.includes(c)) {
+      cols.push(c);
+      continue;
+    }
     let whiteCount = 0;
     let allMarked = true;
     for (let r = 0; r < dungeon.height; r++) {
@@ -3735,6 +4176,12 @@ export function hasAnyLegalExploreMove(state) {
         const doubled = Math.min(6, d.val * 2);
         if (getValidTargets(state, wId, doubled, dOpts).length > 0) return true;
       }
+      if (hero.ability.id === 'undead_army' && (state.undeadArmyLeft || 0) > 0 && d.val < 6) {
+        const maxBonus = Math.min(6 - d.val, Object.keys(state.completedDungeons || {}).length + 1);
+        for (let b = 1; b <= maxBonus; b++) {
+          if (getValidTargets(state, wId, Math.min(6, d.val + b), dOpts).length > 0) return true;
+        }
+      }
     }
   }
   if (state.items.poison_potion > 0 && getPoisonPotionTargets(state).length > 0) return true;
@@ -3742,6 +4189,7 @@ export function hasAnyLegalExploreMove(state) {
   if ((state.items.strength_potion || 0) > 0 && !state.dungeon?.strengthBreak) return true;
   if (state.items.coin > 0) return true;
   const unusedGood = unused.filter((d) => d.kind === 'good');
+  const unusedEvil = unused.filter((d) => d.kind === 'evil');
   if (hero.ability.id === 'trick_shot' && unusedGood.length > 0) return true;
   if (hero.ability.id === 'finesse' && !state.turn.finesseUsed && unusedGood.length > 0) return true;
   if (hero.ability.id === 'two_of_a_kind' && !state.turn.twoOfAKindUsed && (state.turn.naturalDoublesVals || []).length > 0) return true;
@@ -3755,6 +4203,8 @@ export function hasAnyLegalExploreMove(state) {
     if (base === 'wyrm_egg' && Object.keys(state.completedDungeons || {}).length > 0 && getWyrmEggTargets(state).length > 0) return true;
     if (base === 'lucky_helm' && state.turn.attackedThisTurn && unused.some((d) => getLuckyHelmTargets(state, d).length > 0)) return true;
     if ((base === 'cursed_statue_any' && getAllOpenTargets(state).length > 0) || (base === 'cursed_statue_adj' && getAdjacentToMarkedTargets(state, true).length > 0)) return true;
+    if (base === 'great_ale' && unusedGood.length > 0) return true;
+    if (base === 'ring_of_trickery' && unusedEvil.length > 0) return true;
     if (base === 'destiny_mirror' || base === 'wand_of_growth' || base === 'wand_of_shrinking' || base === 'liars_lyre' || base === 'ring_of_good_fortune' || base === 'ring_of_confounding' || base === 'ring_of_repeat') return true;
     if (base === 'rescued_fairy' && getFairyEligibleItems(state).length > 0) return true;
   }

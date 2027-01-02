@@ -24,6 +24,7 @@ import {
   getOpenUnderwaterCells,
   getForceMarkTargets,
   getWyrmEggTargets,
+  getSwarmingNestTargets,
   getMonstersAdjacentToCell,
   getMonsterDefValue,
   previewMonsterAttacks,
@@ -173,6 +174,12 @@ for (let g = 0; g < GAMES; g++) {
         } else {
           s = resolvePending(s, { choice: 'damage' }, rngDie);
         }
+      } else if (p.type === 'swarming_nest') {
+        const tgts = getSwarmingNestTargets(s);
+        s = resolvePending(s, tgts.length ? tgts[0] : { r: -1, c: -1 }, rngDie);
+      } else if (p.type === 'frozen_orc_discard') {
+        const u = s.dice.find((d) => d.status === 'unused');
+        s = resolvePending(s, { dieId: u.id }, rngDie);
       } else if (p.type === 'iron_crest' || p.type === 'jade_crest' || p.type === 'scarlet_crest' || p.type === 'ivory_crest') {
         s = resolvePending(s, { choice: 'skip' }, rngDie);
       } else {

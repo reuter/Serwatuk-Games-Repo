@@ -4,6 +4,7 @@
 
 import { YLA_1_HEROES, YLA_1_REGIONS } from './content-yla-1.js';
 import { YLA_2_HEROES, YLA_2_REGIONS } from './content-yla-2.js';
+import { YLA_3_HEROES, YLA_3_REGIONS } from './content-yla-3.js';
 
 export const RANGE_META = {
   orthogonal: {
@@ -295,6 +296,7 @@ export const HEROES = {
   },
   ...YLA_1_HEROES,
   ...YLA_2_HEROES,
+  ...YLA_3_HEROES,
 };
 
 for (const h of Object.values(HEROES)) {
@@ -1100,6 +1102,7 @@ export const REGIONS = {
   },
   ...YLA_1_REGIONS,
   ...YLA_2_REGIONS,
+  ...YLA_3_REGIONS,
 };
 
 for (const r of Object.values(REGIONS)) {
@@ -1122,7 +1125,7 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
   let door = null;
   let chest = null;
 
-  // Detect 2x2 monster/boss anchors (top-left of each 2x2 block)
+  // Track visited cells belonging to multi-cell monsters/bosses (2x2, 3x3, 4x4, 5x5)
   const bigVisited = new Set();
 
   for (let r = 0; r < height; r++) {
@@ -1210,28 +1213,36 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
         const mdef = regionDef.monsters[slot];
         const key = `${r},${c}`;
         cell.type = 'monster';
-        if (mdef.size === 2) {
+        const sz = mdef.size || 1;
+        if (sz >= 2) {
           if (!bigVisited.has(key)) {
             const mId = `mon_${monsters.length}`;
-            const coords = [
-              { r, c },
-              { r, c: c + 1 },
-              { r: r + 1, c },
-              { r: r + 1, c: c + 1 },
-            ];
-            for (const p of coords) bigVisited.add(`${p.r},${p.c}`);
+            const coords = [];
+            for (let dr = 0; dr < sz; dr++) {
+              for (let dc = 0; dc < sz; dc++) {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (nr < height && nc < width && rows[nr][nc] === tok) {
+                  coords.push({ r: nr, c: nc });
+                  bigVisited.add(`${nr},${nc}`);
+                }
+              }
+            }
+            const spanRows = Math.max(...coords.map((p) => p.r)) - r + 1;
+            const spanCols = Math.max(...coords.map((p) => p.c)) - c + 1;
             monsters.push({
               id: mId,
               slot,
               defId: mdef.id,
               cells: coords,
+              spanRows,
+              spanCols,
               hp: mdef.hp,
               maxHp: mdef.hp,
               defeated: false,
             });
             cell.monsterId = mId;
           } else {
-            // Link to existing 2x2 monster/boss instance
             const existing = monsters.find((m) => m.cells.some((p) => p.r === r && p.c === c));
             cell.monsterId = existing.id;
           }
@@ -1242,9 +1253,12 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
             slot,
             defId: mdef.id,
             cells: [{ r, c }],
+            spanRows: 1,
+            spanCols: 1,
             hp: mdef.hp,
             maxHp: mdef.hp,
             defeated: false,
+            sleeping: Boolean(dungeonDef.sleepingSerpents && mdef.id === 'serpent_sunset'),
           });
           cell.monsterId = mId;
         }
@@ -1264,8 +1278,12 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
     isBoss: dungeonDef.isBoss,
     crushingWall: Boolean(dungeonDef.crushingWall),
     finalScore: Boolean(dungeonDef.finalScore),
+    sleepingSerpents: Boolean(dungeonDef.sleepingSerpents),
     strengthBreak: false,
     crushedCols: [],
+    bonusCompletedCols: [],
+    trapTriggeredHere: false,
+    bloodChaliceUsed: false,
     itemsCollectedHere: 0,
     height,
     width,
