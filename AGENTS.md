@@ -6,7 +6,7 @@ If something here conflicts with what Andy asks for in chat, Andy wins. If it co
 
 ## The project
 
-Andy's browser games, served as static files by a Cloudflare Worker at games.serwatuk.ca. `main` is the live site: anything merged there gets published. The repo is public.
+Andy's browser games, served as static files by a Cloudflare Worker at games.serwatuk.ca. `main` is the live site: anything merged there gets published. The site is behind a login (see "Sign-in" below), but the repo is public.
 
 - One folder per game, plus the landing page at the root.
 - Each game is a self-contained `index.html` that installs as its own app and plays offline, mostly on phones.
@@ -58,6 +58,15 @@ All games share one web address, so careless names let one game break another.
 - **Paths stay relative** (`./`, `../`), including manifest `id`, `start_url` and `scope`. Don't change an existing manifest `id`; it can break installed apps.
 - **Fonts:** embed them in the page, with the licence noted, as Farkle and Bang! do. No new external requests.
 
+## Sign-in
+
+Since 01/02/2027 the live site has a login in front of it (Cloudflare Access, set up by Andy in the Cloudflare dashboard, not in this repo). Players sign in once online; after that the games still play offline.
+
+- **Don't touch the login.** It lives in Cloudflare, not in the code. Don't remove it, work around it, or add code, links or instructions that assume the site is open to anyone.
+- **You can't open the live site.** It needs Andy's sign-in. Test locally instead: `sh build.sh`, then serve `dist/` (for example `python3 -m http.server 8000 -d dist`) and open `http://localhost:8000/`. The login doesn't apply there.
+- **Pages load from the network first** (Wild Solo aside) so an expired sign-in can send players to the login page. Keep it that way, and keep the redirect handling: the login page arrives as a redirect and must never be cached in place of a game.
+- **New games** start from Farkle's `sw.js`, which already does both. A first visit has to be online and signed in before a game can be installed or played offline.
+
 ## Look and feel
 
 - Light mode by default with a dark switch. New games save the choice under their own key and fall back to `sg-theme`, as Dice Throne does. Ace-catraz and Wild Solo have no switch; don't add one unasked.
@@ -70,7 +79,7 @@ All games share one web address, so careless names let one game break another.
 
 Don't reverse these unless Andy asks.
 
-- **Site:** open to anyone, with no sign-in. Mentions of Cloudflare Access in the README and code comments are out of date.
+- **Site:** behind a login (Cloudflare Access) since 01/02/2027, replacing the earlier open-to-anyone setup. Only Andy changes who can sign in. The games must still play offline once opened.
 - **Roll For It!:** no die is auto-selected after rolling, placing or undoing. The dice tray sits under the cards, not pinned to the bottom. Dice are centred in rows of 3. Phones show every player's score at once.
 - **Farkle:** solo, 10 rounds, top 10 with 3-letter initials saved on the device.
 - **Dice Throne:** gritty, dark-inked comic-book look, not cartoonish. Fanned hand instead of a scrolling row. Phase tracker pinned to the top. Dice changes show a preview with back and cancel.
@@ -105,7 +114,7 @@ Run the checks for the game you changed, then `sh build.sh`.
 | Dungeon Pages | `node --test dungeon-pages/test/rules.test.mjs`, then `node dungeon-pages/test/sim.mjs 500` |
 | Roll For It!, Farkle | No automated tests. Play a full game. |
 
-Then, in a browser at phone width, play the changed part, check light and dark, look for console errors, and reload offline.
+Then, in a browser at phone width (locally, as "Sign-in" describes), play the changed part, check light and dark, look for console errors, and reload offline.
 
 In the pull request, say what changed, how to try it, what you tested, and what you did **not** test. Never claim a check you didn't run.
 
