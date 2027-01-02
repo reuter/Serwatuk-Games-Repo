@@ -6,7 +6,7 @@ const at = (f) => new URL(f, import.meta.url);
 const rd = (f) => readFileSync(at('src/' + f), 'utf8');
 
 const css = rd('style.css');
-const files = ['content-yla-1.js', 'content-yla-2.js', 'content.js', 'engine.js', 'art.js', 'ui.js'];
+const files = ['content-yla-1.js', 'content-yla-2.js', 'content-yla-3.js', 'content.js', 'engine.js', 'art.js', 'ui.js'];
 
 const body = (f) =>
   rd(f)

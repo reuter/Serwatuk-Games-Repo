@@ -56,6 +56,9 @@ import {
   getOpenRockChutes,
   getUnbridgedChasms,
   getOpenUnderwaterCells,
+  getCursedOrbColumns,
+  getSwarmingNestTargets,
+  hasDoublesInPool,
   getCompletedColumns,
   getEligibleRewards,
   getAvailableDamageMitigationRelics,
@@ -994,6 +997,32 @@ function renderPendingPrompt(state) {
     `;
   }
 
+  if (p.type === 'swarming_nest') {
+    const tgts = getSwarmingNestTargets(state);
+    return `
+      <div class="prompt-box danger">
+        <h4>${esc(p.source || 'Swarming Nest')} — Spawn Hornet [H]</h4>
+        <p>${tgts.length > 0
+          ? 'Tap any highlighted empty space on the map to spawn a new <strong>Hornet</strong> (1 HP, DEF 4+, 1 DMG on Evil 5+).'
+          : 'No empty spaces left to spawn a Hornet — must take 1 damage.'}</p>
+        ${tgts.length === 0 ? `<div class="prompt-actions"><button class="btn btn-sm btn-primary" data-act="pend-swarm-empty">Take 1 Damage</button></div>` : ''}
+      </div>
+    `;
+  }
+
+  if (p.type === 'frozen_orc_discard') {
+    const unused = state.dice.filter((d) => d.status === 'unused');
+    return `
+      <div class="prompt-box danger">
+        <h4>${esc(p.source || 'Frozen Orc')} — Last Orc Chill</h4>
+        <p>Choose 1 unused die (Good or Evil) to remove for this turn.</p>
+        <div class="prompt-actions">
+          ${unused.map((d) => `<button class="btn btn-sm btn-primary" data-act="pend-frozen-orc" data-id="${d.id}">Remove ${d.kind === 'good' ? 'Good' : 'Evil'} [${d.val}]</button>`).join('')}
+        </div>
+      </div>
+    `;
+  }
+
   return '';
 }
 
@@ -1133,9 +1162,19 @@ function renderDiceTray(state) {
         const armed = ui.armed?.kind === 'final_strike';
         weaponFxBtns += `<button class="btn btn-xs ${armed ? 'btn-emerald' : 'btn-plum'}" data-act="arm-final-strike">${armed ? '✓ ' : ''}📜 Final Strike (×2 → ${Math.min(6, selDie.val * 2)})</button>`;
       }
+      if (unused.length === 1 && findUnlockedRelicByBase(state, 'scroll_of_plenty')) {
+        const armed = ui.armed?.kind === 'scroll_of_plenty';
+        weaponFxBtns += `<button class="btn btn-xs ${armed ? 'btn-emerald' : 'btn-plum'}" data-act="arm-scroll-plenty">${armed ? '✓ ' : ''}📜 Scroll of Plenty (Repeat Adj)</button>`;
+      }
+      if (hero.ability.id === 'undead_army' && (state.undeadArmyLeft || 0) > 0 && selDie.val < 6) {
+        const maxX = Math.min(6 - selDie.val, Object.keys(state.completedDungeons || {}).length + 1);
+        const armed = ui.armed?.kind === 'undead_army';
+        const curB = armed ? Math.max(1, Math.min(ui.armed.bonus || 1, maxX)) : maxX;
+        weaponFxBtns += `<button class="btn btn-xs ${armed ? 'btn-emerald' : 'btn-plum'}" data-act="arm-undead-army">${armed ? '✓ ' : ''}💀 Undead Army (+${curB} → ${Math.min(6, selDie.val + curB)}) [${state.undeadArmyLeft}/4]</button>`;
+      }
     }
 
-    const showAbilityInBar = !(hero.ability.id === 'ground_shake' && state.phase === 'monster_phase' && canAbility);
+    const showAbilityInBar = !(hero.ability.id === 'ground_shake' && state.phase === 'monster_phase' && canAbility) && !(hero.ability.id === 'undead_army' && state.phase === 'explore' && selDie && selDie.val < 6 && (state.undeadArmyLeft || 0) > 0);
     const barContent = `
         ${selDie && state.items.coin > 0 ? `
           <button class="btn btn-xs btn-gold" data-act="coin-mod" data-id="${selDie.id}" data-delta="-1" ${!canCoinDown ? 'disabled' : ''}>Coin -1</button>
@@ -1173,15 +1212,21 @@ function renderDiceTray(state) {
   // Armed tool banner
   let armedBanner = '';
   if (ui.armed) {
+    const maxUndeadBonus = ui.armed.kind === 'undead_army' && selDie
+      ? Math.min(6 - selDie.val, Object.keys(state.completedDungeons || {}).length + 1)
+      : 0;
+    const undeadB = ui.armed.kind === 'undead_army' ? Math.max(1, Math.min(ui.armed.bonus || 1, Math.max(1, maxUndeadBonus))) : 1;
     const labels = {
       key: 'Key armed: tap a highlighted Locked Door within range to mark it with your selected die.',
       teleport: 'Teleport Potion armed: tap a highlighted Wall or Locked Door within range.',
       poison: 'Poison Potion armed: tap any highlighted adjacent open/trap space to mark a [4] (no die spent).',
       speed_pot: `Speed Potion armed (value [${ui.armed.val || 1}]): tap ANY open space in this dungeon (no die spent).`,
-      magic: `Magic +${activeWeapon.effect?.amount} armed: tap a highlighted space to mark [${selDie ? Math.min(6, selDie.val + activeWeapon.effect.amount) : ''}].`,
+      magic: `Magic +${activeWeapon.effect?.amount || 0} armed: tap a highlighted space to mark [${selDie ? Math.min(6, selDie.val + (activeWeapon.effect?.amount || 0)) : ''}].`,
       crystal: `Crystal Arrows armed: tap a highlighted space next to a monster to mark [${selDie ? Math.min(6, selDie.val + 2) : ''}].`,
       missile: 'Missile armed: tap ANY open space in the dungeon to mark [1]!',
       final_strike: `Scroll of Final Strike armed: tap a highlighted space to double your last die to [${selDie ? Math.min(6, selDie.val * 2) : ''}]!`,
+      scroll_of_plenty: `Scroll of Plenty armed: tap a highlighted space to mark [${selDie ? selDie.val : ''}] and immediately repeat it on all orthogonally adjacent open spaces!`,
+      undead_army: `Undead Army armed (+${undeadB} → [${selDie ? Math.min(6, selDie.val + undeadB) : ''}], ${state.undeadArmyLeft || 0}/4 left): tap a highlighted space.`,
       steam_boots: 'Steam-Powered Boots armed: tap a space orthogonally adjacent to any marked space to mark [1].',
       old_boots: 'Old Boots armed: tap a space orthogonally adjacent to any marked space to mark [2].',
       lucky_helm: `Lucky Helm armed: tap any highlighted space adjacent to an item to mark [${selDie ? selDie.val : ''}]!`,
@@ -1191,9 +1236,12 @@ function renderDiceTray(state) {
     const speedPicker = ui.armed.kind === 'speed_pot'
       ? `<span style="display:inline-flex;gap:4px;margin-left:6px">${[1, 2, 3].map((v) => `<button class="btn btn-xs ${(ui.armed.val || 1) === v ? 'btn-cobalt' : 'btn-ghost'}" data-act="speed-val" data-val="${v}">${v}</button>`).join('')}</span>`
       : '';
+    const undeadPicker = ui.armed.kind === 'undead_army' && maxUndeadBonus > 1
+      ? `<span style="display:inline-flex;gap:4px;margin-left:6px">${Array.from({ length: maxUndeadBonus }, (_, i) => i + 1).map((b) => `<button class="btn btn-xs ${undeadB === b ? 'btn-cobalt' : 'btn-ghost'}" data-act="undead-bonus" data-val="${b}">+${b}</button>`).join('')}</span>`
+      : '';
     armedBanner = `
       <div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--emerald-soft);border:1.5px solid var(--emerald);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px">
-        <span><strong>${esc(labels[ui.armed.kind] || '')}</strong>${speedPicker}</span>
+        <span><strong>${esc(labels[ui.armed.kind] || '')}</strong>${speedPicker}${undeadPicker}</span>
         <button class="btn btn-xs btn-ghost" data-act="cancel-armed">Cancel</button>
       </div>
     `;
@@ -1203,6 +1251,7 @@ function renderDiceTray(state) {
     state.turn?.goodNaturalDoubles &&
     !state.turn?.ignoreNonBossAbilities &&
     state.dungeon?.monsters?.some((m) => !m.defeated && m.defId === 'stunning_bats');
+  const hasTwinGriffins = state.dungeon?.monsters?.some((m) => !m.defeated && m.defId === 'twin_griffins');
 
   return `
     ${renderPendingPrompt(state)}
@@ -1212,6 +1261,8 @@ function renderDiceTray(state) {
           Turn ${state.turnNumber} · ${state.phase === 'monster_phase' ? 'Monster Phase' : 'Explore Phase'}
           ${state.turn.rangeMod !== 0 ? `<span class="badge ${state.turn.rangeMod > 0 ? 'badge-emerald' : 'badge-crimson'}" style="margin-left:6px">${state.turn.rangeMod > 0 ? `+${state.turn.rangeMod}` : state.turn.rangeMod} Range</span>` : ''}
           ${stunBatsActive ? `<span class="badge badge-crimson" style="margin-left:6px">Stunning Bats (-1 Rng)</span>` : ''}
+          ${state.turn.corruptWhelkApplied ? `<span class="badge badge-crimson" style="margin-left:6px">Corrupt Whelk (Evil +1)</span>` : ''}
+          ${hasTwinGriffins ? `<span class="badge ${hasDoublesInPool(state) ? 'badge-emerald' : 'badge-crimson'}" style="margin-left:6px">Twin Griffins: ${hasDoublesInPool(state) ? 'Doubles ✓' : 'Need Doubles'}</span>` : ''}
           ${state.turn.shadowCloakActive ? `<span class="badge badge-plum" style="margin-left:6px">Shadow Cloak</span>` : ''}
           ${state.turn.heirloomShieldActive ? `<span class="badge badge-plum" style="margin-left:6px">Heirloom Shield</span>` : ''}
           ${state.turn.heavyPlatemailActive ? `<span class="badge badge-plum" style="margin-left:6px">Heavy Platemail</span>` : ''}
@@ -1319,6 +1370,10 @@ function renderDungeonMap(state) {
       if (td) {
         for (const p of getOpenUnderwaterCells(state)) targetMap.set(`${p.r},${p.c}`, { kind: 'special', ghostVal: td.val });
       }
+    } else if (pend.type === 'swarming_nest') {
+      for (const p of getSwarmingNestTargets(state)) {
+        targetMap.set(`${p.r},${p.c}`, { kind: 'special', ghostVal: 'H' });
+      }
     }
   } else if (state.phase === 'explore' || ui.armed?.kind === 'chalk') {
     if (ui.armed?.kind === 'chalk') {
@@ -1371,6 +1426,15 @@ function renderDungeonMap(state) {
       if (ui.armed?.kind === 'final_strike') {
         opts.finalStrike = true;
         markVal = Math.min(6, markVal * 2);
+      }
+      if (ui.armed?.kind === 'scroll_of_plenty') {
+        opts.scrollOfPlenty = true;
+      }
+      if (ui.armed?.kind === 'undead_army') {
+        const maxB = Math.min(6 - selDie.val, Object.keys(state.completedDungeons || {}).length + 1);
+        const b = Math.max(1, Math.min(ui.armed.bonus || 1, maxB));
+        opts.undeadArmyBonus = b;
+        markVal = Math.min(6, markVal + b);
       }
       if (activeWeapon.effect?.type === 'curse') {
         markVal = Math.max(1, markVal - (activeWeapon.effect.amount || 1));
@@ -1439,17 +1503,41 @@ function renderDungeonMap(state) {
         const mon = getMonsterById(dungeon, cell.monsterId);
         const mdef = getMonsterDef(region, mon.slot);
         if (mon.defeated) classes.push('defeated');
-        const isAnchor = mon.cells[0].r === r && mon.cells[0].c === c;
-        if (mdef.size === 2 && isAnchor && c + 1 < cEnd && r + 1 < dungeon.height) {
-          skippedBossCells.add(`${r},${c + 1}`);
-          skippedBossCells.add(`${r + 1},${c}`);
-          skippedBossCells.add(`${r + 1},${c + 1}`);
-          extraStyle = ' style="grid-column:span 2;grid-row:span 2"';
-          classes.push('boss-2x2');
+        if (mon.sleeping && !mon.defeated) classes.push('sleeping');
+        let isVisAnchor = mon.cells[0].r === r && mon.cells[0].c === c;
+        if (mon.cells.length > 1) {
+          let minR = Infinity;
+          let maxR = -Infinity;
+          let minC = Infinity;
+          let maxC = -Infinity;
+          for (const mc of mon.cells) {
+            if (mc.r < minR) minR = mc.r;
+            if (mc.r > maxR) maxR = mc.r;
+            if (mc.c < minC) minC = mc.c;
+            if (mc.c > maxC) maxC = mc.c;
+          }
+          const vMinC = Math.max(minC, cStart);
+          const vMaxC = Math.min(maxC, cEnd - 1);
+          isVisAnchor = r === minR && c === vMinC;
+          if (isVisAnchor) {
+            const rowSpan = maxR - minR + 1;
+            const colSpan = vMaxC - vMinC + 1;
+            for (let rr = minR; rr <= maxR; rr++) {
+              for (let cc = vMinC; cc <= vMaxC; cc++) {
+                if (rr !== r || cc !== c) skippedBossCells.add(`${rr},${cc}`);
+              }
+            }
+            if (rowSpan > 1 || colSpan > 1) {
+              extraStyle = ` style="grid-column:span ${colSpan};grid-row:span ${rowSpan}"`;
+              classes.push('boss-2x2');
+              if (Math.max(rowSpan, colSpan) >= 3) classes.push('boss-giant');
+            }
+          }
         }
-        inner = `${monsterArt(mdef.id)}${!mon.defeated && isAnchor ? `<span class="mon-hp">${mon.hp}</span>` : ''}`;
+        const sleepBadge = mon.sleeping && !mon.defeated && isVisAnchor ? '<span class="mon-sleep" title="Sleeping (will not attack until a space adjacent to it is marked)">💤</span>' : '';
+        inner = `${monsterArt(mdef.id)}${sleepBadge}${!mon.defeated && isVisAnchor ? `<span class="mon-hp">${mon.hp}</span>` : ''}`;
         const defTxt = mdef.id === 'gareth' ? 'Disarm Snap Traps' : `DEF ${getMonsterDefValue(state, mon)}+`;
-        aria = `${mdef.name} (${mon.defeated ? 'defeated' : `${mon.hp}/${mon.maxHp} HP, ${defTxt}`})`;
+        aria = `${mdef.name} (${mon.defeated ? 'defeated' : `${mon.hp}/${mon.maxHp} HP, ${defTxt}${mon.sleeping ? ', sleeping' : ''}`})`;
       } else if (cell.type === 'item' && cell.itemId) {
         const it = getItemById(dungeon, cell.itemId);
         if (it.collected) classes.push('collected');
@@ -1467,7 +1555,7 @@ function renderDungeonMap(state) {
         aria = `Row ${r + 1} Col ${c + 1} marked ${cell.free ? 'Free wildcard' : cell.mark}${cell.wild && !cell.free ? ' (Chalk wildcard)' : ''}`;
       } else if (cell.type !== 'empty' && cell.type !== 'void' && cell.type !== 'wall') {
         inner = tileArt(cell.type, region.trap.baseId || region.trap.id, cell);
-        if (cell.type === 'trap') aria = `${region.trap.name} trap (Disarm ${region.trap.disarm})`;
+        if (cell.type === 'trap') aria = `${region.trap.name} trap (${region.trap.undisarmable ? 'Cannot be disarmed' : `Disarm ${region.trap.disarm}`})`;
         if (cell.type === 'combo_lock') aria = `Combination Lock (requires ${(cell.comboReq || []).join(' & ')} in dice pool)`;
       }
 
@@ -1497,7 +1585,8 @@ function renderDungeonMap(state) {
         }
       }
     }
-    colDots += `<div class="col-dot ${!hasWhite ? 'none' : completedCols.has(c) ? 'done' : ''}" title="Column ${c + 1}${isCrushed ? ' (Crushed)' : completedCols.has(c) ? ' (+1 XP)' : ''}"></div>`;
+    const isDone = completedCols.has(c);
+    colDots += `<div class="col-dot ${!hasWhite && !isDone ? 'none' : isDone ? 'done' : ''}" title="Column ${c + 1}${isCrushed ? ' (Crushed)' : isDone ? ' (+1 XP)' : ''}"></div>`;
   }
 
   const gridClass = isWideBoss
@@ -1514,6 +1603,7 @@ function renderDungeonMap(state) {
             · ${completedCols.size} Col XP
             ${dungeon.crushingWall ? ` · <strong style="color:var(--crimson)">Crushing Wall: ${dungeon.crushedCols?.length || 0}/${dungeon.width}</strong>` : ''}
             ${dungeon.finalScore ? ` · <strong style="color:${oddGreen > evenGreen ? 'var(--crimson)' : 'var(--emerald)'}">Green Even ${evenGreen} / Odd ${oddGreen}</strong>` : ''}
+            ${dungeon.sleepingSerpents ? ` · <strong style="color:var(--cobalt)">Sleeping Serpents (${dungeon.monsters.filter((m) => !m.defeated && m.sleeping).length} asleep)</strong>` : ''}
           </div>
         </div>
         ${isWideBoss ? `
@@ -1562,6 +1652,11 @@ function renderMonstersPanel(state) {
       dispDmg = uniq > 0 ? uniq : '*';
     } else if (mdef.id === 'koraviss') {
       dispDmg = mdef.dmg + (state.poisonedHpCount || 0);
+    } else if (mdef.id === 'berserk_piranha') {
+      const anyMarkedTrap = dungeon ? dungeon.cells.some((row) => row.some((c) => c.type === 'trap' && c.mark !== null)) : false;
+      dispDmg = anyMarkedTrap ? 2 : mdef.dmg;
+    } else if (mdef.id === 'dire_golem') {
+      dispDmg = dungeon?.trapTriggeredHere ? 4 : mdef.dmg;
     }
 
     return `
@@ -1573,8 +1668,8 @@ function renderMonstersPanel(state) {
             ${dungeon && inDungeon.length > 0 ? `<span class="badge ${aliveCount > 0 ? 'badge-crimson' : 'badge-emerald'}">${aliveCount}/${inDungeon.length}</span>` : ''}
           </div>
           <div class="mon-stats">
-            <span class="stat-chip trg">${mdef.trigger}+</span>
-            <span class="stat-chip dmg">${dispDmg} DMG</span>
+            <span class="stat-chip trg">${mdef.trigger >= 99 ? '✦' : `${mdef.trigger}+`}</span>
+            <span class="stat-chip dmg">${mdef.trigger >= 99 && mdef.dmg === 0 ? 'Spawns' : `${dispDmg} DMG`}</span>
             <span class="stat-chip def">${effDef >= 99 ? 'DEF —' : `DEF ${effDef}+`}</span>
             <span class="stat-chip">♥ ${mdef.hp}</span>
             <span class="stat-chip">★ ${mdef.xp} XP</span>
@@ -1599,7 +1694,7 @@ function renderMonstersPanel(state) {
           <div style="flex:1">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
               <strong style="font-size:14px">${esc(trap.name)}</strong>
-              <span class="badge badge-cobalt">Disarm ${trap.disarm}${trap.disarm < 6 ? '+' : ''}</span>
+              <span class="badge badge-cobalt">${trap.undisarmable ? 'Disarm X' : `Disarm ${trap.disarm}${trap.disarm < 6 ? '+' : ''}`}</span>
             </div>
             <div class="mon-ability">${esc(trap.desc)}</div>
           </div>
@@ -1677,9 +1772,11 @@ function renderHeroSheet(state) {
       'runed_shield',
       'crystal_arrows',
       'scroll_of_final_strike',
+      'scroll_of_plenty',
+      'blood_chalice',
       'scarlet_tunic',
     ].includes(base);
-    const anytimeInDungeon = ['elder_salve', 'improved_salve', 'frost_giant_hand', 'chalk'].includes(base);
+    const anytimeInDungeon = ['elder_salve', 'improved_salve', 'frost_giant_hand', 'chalk', 'cursed_orb'].includes(base);
     const canClick =
       owned &&
       chargesLeft > 0 &&
@@ -1720,7 +1817,7 @@ function renderHeroSheet(state) {
         ${state.dungeon && state.turn.pending.length === 0 && (state.phase === 'explore' || state.phase === 'monster_phase') ? `<button class="btn btn-xs btn-ghost" data-act="open-ability" ${!canUseHeroAbilityNow(state) ? 'disabled' : ''}>Use Ability</button>` : ''}
       </div>
       <div style="font-size:12.5px;padding:7px 9px;border-radius:8px;background:var(--sheet-2);border:1px solid var(--line-soft);margin-bottom:10px">
-        <strong>${esc(hero.ability.name)}:</strong> ${esc(hero.ability.desc)}
+        <strong>${esc(hero.ability.name)}:</strong> ${esc(hero.ability.desc)}${hero.ability.id === 'undead_army' ? ` <span class="badge badge-plum">${state.undeadArmyLeft ?? 4}/4 left</span>` : ''}
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
@@ -1851,6 +1948,13 @@ function canUseHeroAbilityNow(state) {
       state.dice.some((d) => d.status === 'unused' && doubles.some((v) => d.val !== v))
     );
   }
+  if (abId === 'undead_army') {
+    return (
+      state.phase === 'explore' &&
+      (state.undeadArmyLeft || 0) > 0 &&
+      state.dice.some((d) => d.status === 'unused' && d.val < 6)
+    );
+  }
   const unusedGood = state.dice.filter((d) => d.kind === 'good' && d.status === 'unused');
   if (unusedGood.length === 0) return false;
   if (abId === 'finesse') return !state.turn.finesseUsed;
@@ -1866,6 +1970,19 @@ function openAbilityModal(sel = {}) {
   const unusedGood = s.dice.filter((d) => d.kind === 'good' && d.status === 'unused');
   const unusedEvil = s.dice.filter((d) => d.kind === 'evil' && d.status === 'unused');
   const unusedAll = s.dice.filter((d) => d.status === 'unused');
+
+  if (ab.id === 'undead_army') {
+    const elig = unusedAll.filter((d) => d.val < 6);
+    if (elig.length === 0 || (s.undeadArmyLeft || 0) <= 0) return;
+    if (!elig.some((d) => d.id === ui.selectedDieId)) {
+      ui.selectedDieId = elig[0].id;
+    }
+    const selDie = s.dice.find((d) => d.id === ui.selectedDieId);
+    const maxB = Math.min(6 - selDie.val, Object.keys(s.completedDungeons || {}).length + 1);
+    ui.armed = { kind: 'undead_army', bonus: maxB };
+    render();
+    return;
+  }
 
   if (ab.id === 'two_of_a_kind') {
     const doubles = s.turn.naturalDoublesVals || [];
@@ -2367,6 +2484,54 @@ function openRelicModal(relicId) {
         </div>
       </div>
     `);
+    return;
+  }
+  if (base === 'cursed_orb') {
+    const cols = getCursedOrbColumns(s);
+    openModal(`
+      <div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
+      <div class="modal-body">
+        <p>${esc(rDef.desc)}</p>
+        <div class="prompt-actions">
+          ${cols.map((c) => `<button class="btn btn-plum" data-mact="cursed-orb" data-id="${relicId}" data-col="${c}">Complete Col ${c + 1} (Take 2 DMG)</button>`).join('') || '<p>No incomplete columns available.</p>'}
+        </div>
+      </div>
+    `);
+    return;
+  }
+  if (base === 'great_ale') {
+    const unusedGood = s.dice.filter((d) => d.kind === 'good' && d.status === 'unused');
+    const canBoostAll = unusedGood.some((d) => d.val < 6);
+    openModal(`
+      <div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
+      <div class="modal-body">
+        <p>${esc(rDef.desc)}</p>
+        ${canBoostAll ? `<div class="prompt-actions" style="margin-bottom:10px"><button class="btn btn-emerald" data-mact="great-ale-all" data-id="${relicId}">Increase ALL Good Dice by +1</button></div>` : ''}
+        ${unusedGood.length > 0 ? `
+          <div style="display:grid;gap:8px">
+            ${unusedGood.map((d) => `
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">
+                <strong style="font-size:13px">Set Good [${d.val}] to:</strong>
+                ${[1, 2, 3, 4, 5, 6].filter((v) => v !== d.val).map((v) => `<button class="btn btn-xs btn-cobalt" data-mact="great-ale-set" data-id="${relicId}" data-did="${d.id}" data-val="${v}">${v}</button>`).join('')}
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p>No unused Good Dice available.</p>'}
+      </div>
+    `);
+    return;
+  }
+  if (base === 'ring_of_trickery') {
+    const unusedEvil = s.dice.filter((d) => d.kind === 'evil' && d.status === 'unused');
+    openModal(`
+      <div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
+      <div class="modal-body">
+        <p>Choose an unused Evil Die to reroll:</p>
+        <div class="prompt-actions">
+          ${unusedEvil.map((d) => `<button class="btn btn-cobalt" data-mact="relic-die" data-id="${relicId}" data-did="${d.id}">Reroll Evil [${d.val}]</button>`).join('') || '<p>No unused Evil Dice.</p>'}
+        </div>
+      </div>
+    `);
   }
 }
 
@@ -2524,6 +2689,10 @@ function handleCellClick(r, c) {
       }
       return;
     }
+    if (pend.type === 'swarming_nest') {
+      setState(resolvePending(s, { r, c }));
+      return;
+    }
     return;
   }
 
@@ -2596,6 +2765,15 @@ function handleCellClick(r, c) {
   if (ui.armed?.kind === 'final_strike') {
     opts.finalStrike = true;
     markVal = Math.min(6, markVal * 2);
+  }
+  if (ui.armed?.kind === 'scroll_of_plenty') {
+    opts.scrollOfPlenty = true;
+  }
+  if (ui.armed?.kind === 'undead_army') {
+    const maxB = Math.min(6 - die.val, Object.keys(s.completedDungeons || {}).length + 1);
+    const b = Math.max(1, Math.min(ui.armed.bonus || 1, maxB));
+    opts.undeadArmyBonus = b;
+    markVal = Math.min(6, markVal + b);
   }
   if (w.effect?.type === 'curse') {
     markVal = Math.max(1, markVal - (w.effect.amount || 1));
@@ -2748,7 +2926,7 @@ root.addEventListener('click', (e) => {
     setState(useRelic(ui.state, el.dataset.id));
   } else if (act === 'select-die') {
     ui.selectedDieId = el.dataset.id;
-    if (ui.armed && ['magic', 'crystal', 'missile', 'final_strike'].includes(ui.armed.kind)) ui.armed = null;
+    if (ui.armed && ['magic', 'crystal', 'missile', 'final_strike', 'scroll_of_plenty', 'undead_army'].includes(ui.armed.kind)) ui.armed = null;
     render();
   } else if (act === 'select-weapon') {
     if (ui.state && ui.state.weapons.includes(el.dataset.id)) {
@@ -2796,6 +2974,23 @@ root.addEventListener('click', (e) => {
   } else if (act === 'arm-final-strike') {
     ui.armed = ui.armed?.kind === 'final_strike' ? null : { kind: 'final_strike' };
     render();
+  } else if (act === 'arm-scroll-plenty') {
+    ui.armed = ui.armed?.kind === 'scroll_of_plenty' ? null : { kind: 'scroll_of_plenty' };
+    render();
+  } else if (act === 'arm-undead-army') {
+    if (ui.armed?.kind === 'undead_army') {
+      ui.armed = null;
+    } else {
+      const selDie = ui.state?.dice?.find((d) => d.id === ui.selectedDieId && d.status === 'unused');
+      const maxB = selDie && ui.state ? Math.min(6 - selDie.val, Object.keys(ui.state.completedDungeons || {}).length + 1) : 1;
+      ui.armed = { kind: 'undead_army', bonus: Math.max(1, maxB) };
+    }
+    render();
+  } else if (act === 'undead-bonus') {
+    if (ui.armed?.kind === 'undead_army') {
+      ui.armed.bonus = Number(el.dataset.val) || 1;
+      render();
+    }
   } else if (act === 'cancel-armed') {
     ui.armed = null;
     render();
@@ -2827,6 +3022,10 @@ root.addEventListener('click', (e) => {
     setState(resolvePending(ui.state, { type: 'accept' }));
   } else if (act === 'pend-force-empty') {
     setState(resolvePending(ui.state, { r: -1, c: -1 }));
+  } else if (act === 'pend-swarm-empty') {
+    setState(resolvePending(ui.state, { r: -1, c: -1 }));
+  } else if (act === 'pend-frozen-orc') {
+    setState(resolvePending(ui.state, { dieId: el.dataset.id }));
   } else if (act === 'pend-poison-discard') {
     setState(resolvePending(ui.state, { choice: 'discard', dieId: el.dataset.id }));
   } else if (act === 'pend-poison-dmg') {
@@ -2929,6 +3128,15 @@ dlg.addEventListener('click', (e) => {
   } else if (mact === 'fairy-item') {
     closeModal();
     setState(useRelic(ui.state, el.dataset.id, { itemId: el.dataset.item }));
+  } else if (mact === 'cursed-orb') {
+    closeModal();
+    setState(useRelic(ui.state, el.dataset.id, { col: Number(el.dataset.col) }));
+  } else if (mact === 'great-ale-all') {
+    closeModal();
+    setState(useRelic(ui.state, el.dataset.id, { mode: 'boost_all' }));
+  } else if (mact === 'great-ale-set') {
+    closeModal();
+    setState(useRelic(ui.state, el.dataset.id, { mode: 'set_one', dieId: el.dataset.did, val: Number(el.dataset.val) }));
   } else if (mact === 'relic-die') {
     closeModal();
     setState(useRelic(ui.state, el.dataset.id, { dieId: el.dataset.did }));

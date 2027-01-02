@@ -33,7 +33,11 @@ import {
   getLuckyHelmTargets,
   getAdjacentToMarkedTargets,
   getChalkTargets,
+  getCursedOrbColumns,
+  getSwarmingNestTargets,
+  getCompletedColumns,
   hasComboDiceInPool,
+  hasDoublesInPool,
   evaluateDungeonPath,
   previewMonsterAttacks,
   previewPlacement,
@@ -46,9 +50,9 @@ function seqRng(vals) {
   return () => vals[i++ % vals.length];
 }
 
-test('All 18 heroes and 18 regions (90 dungeons) parse cleanly with doors, chests, and valid grids', () => {
-  assert.equal(HERO_LIST.length, 18);
-  assert.equal(REGION_LIST.length, 18);
+test('All 24 heroes and 24 regions (120 dungeons) parse cleanly with doors, chests, and valid grids', () => {
+  assert.equal(HERO_LIST.length, 24);
+  assert.equal(REGION_LIST.length, 24);
 
   for (const hId of HERO_LIST) {
     const h = HEROES[hId];
@@ -75,10 +79,10 @@ test('All 18 heroes and 18 regions (90 dungeons) parse cleanly with doors, chest
       }
     }
   }
-  assert.equal(totalDungeons, 90);
+  assert.equal(totalDungeons, 120);
 });
 
-test('Mix & Match: any of the 18 heroes can pair with any of the 18 regions', () => {
+test('Mix & Match: any of the 24 heroes can pair with any of the 24 regions (576 combos)', () => {
   for (const hId of HERO_LIST) {
     for (const rId of REGION_LIST) {
       const s = createGame(hId, rId);
@@ -910,6 +914,253 @@ test('Batch 2 Monsters, Bosses & Traps: Echo Chamber, Maestro, Lightning Orb, Be
   assert.equal(dragons[0].cells.length, 4);
   assert.equal(dragons[1].cells.length, 4);
 });
+
+test('Year-Long Batch 3 Heroes & Relics: Valensi Undead Army, Cursed Orb, Blood Chalice, Great Ale, Ring of Trickery, Scroll of Plenty', () => {
+  // 1. Valensi: Undead Army (+X where X = completed cols + 1, 4 boxes) + Cursed Orb + Blood Chalice
+  let v = createGame('valensi_abyss', 'highmount');
+  assert.equal(v.undeadArmyLeft, 4);
+  v.relics.cursed_orb.unlocked = true;
+  v.relics.blood_chalice.unlocked = true;
+  v = enterDungeon(v, 'the_cave'); // 1 Guardian
+  // Cursed Orb: take 2 DMG to dot an incomplete column
+  const hp0 = getHealthSummary(v).remaining;
+  const orbCols = getCursedOrbColumns(v);
+  assert.ok(orbCols.length > 0);
+  v = useRelic(v, 'cursed_orb', { col: orbCols[0] });
+  assert.equal(getHealthSummary(v).remaining, hp0 - 2);
+  assert.ok(getCompletedColumns(v.dungeon).includes(orbCols[0]), 'Cursed Orb column counts as completed');
+
+  // With 1 completed dungeon, Undead Army allows up to +2 (completedDungeons + 1)
+  v.completedDungeons.the_barrow = { sequential: true, xpEarned: 4 };
+  v = rollDice(v, seqRng([2, 1])); // Good=2, Evil=1
+  const tgts = getValidTargets(v, v.selectedWeaponId, 4, { dieKind: 'good', dieId: 'g0', undeadArmyBonus: 2 });
+  assert.ok(tgts.length > 0);
+  v = activateDieOnCell(v, 'g0', v.selectedWeaponId, tgts[0].r, tgts[0].c, { undeadArmyBonus: 2 });
+  assert.equal(v.dungeon.cells[tgts[0].r][tgts[0].c].mark, 4);
+  assert.equal(v.undeadArmyLeft, 3);
+
+  // Blood Chalice: defeating the last monster in a dungeon auto-grants +1 Health Potion once per dungeon
+  const hpPot0 = v.items.health_potion;
+  const mon = v.dungeon.monsters[0];
+  mon.hp = 1;
+  const adjMon = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dr, dc]) => ({ r: mon.cells[0].r + dr, c: mon.cells[0].c + dc }))
+    .find((p) => {
+      const c = v.dungeon.cells[p.r]?.[p.c];
+      return c && (c.type === 'empty' || c.type === 'trap') && c.mark === null;
+    });
+  assert.ok(adjMon);
+  v.dice[1].val = 6;
+  v.dungeon.cells[adjMon.r][adjMon.c].mark = null;
+  const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dr, dc]) => ({ r: adjMon.r + dr, c: adjMon.c + dc }))
+    .find((p) => v.dungeon.cells[p.r]?.[p.c]?.type === 'empty');
+  if (nb) v.dungeon.cells[nb.r][nb.c].mark = 5;
+  v = activateDieOnCell(v, 'e0', v.selectedWeaponId, adjMon.r, adjMon.c);
+  assert.equal(v.dungeon.monsters[0].defeated, true);
+  assert.equal(v.items.health_potion, hpPot0 + 1);
+  assert.equal(v.dungeon.bloodChaliceUsed, true);
+
+  // 2. Drok (Wk 16): 28 HP & Great Ale (boost_all and set_one)
+  let dr = createGame('drok_adventurous', 'highmount');
+  assert.equal(HEROES.drok_adventurous.healthGroups.reduce((a, b) => a + b, 0), 28);
+  dr.goodDiceCount = 2;
+  dr.relics.great_ale.unlocked = true;
+  dr = enterDungeon(dr, 'the_cave');
+  dr = rollDice(dr, seqRng([2, 4, 1])); // Good=2,4, Evil=1
+  const drAll = useRelic(dr, 'great_ale', { mode: 'boost_all' });
+  assert.equal(drAll.dice.find((d) => d.id === 'g0').val, 3);
+  assert.equal(drAll.dice.find((d) => d.id === 'g1').val, 5);
+  const drSet = useRelic(dr, 'great_ale', { mode: 'set_one', dieId: 'g0', val: 6 });
+  assert.equal(drSet.dice.find((d) => d.id === 'g0').val, 6);
+
+  // 3. Krete & Kreeg (Wk 17): Ring of Trickery rerolls an Evil die
+  let kk = createGame('krete_kreeg_questing', 'highmount');
+  kk.relics.ring_of_trickery.unlocked = true;
+  kk = enterDungeon(kk, 'the_cave');
+  kk = rollDice(kk, seqRng([3, 6])); // Evil=6 (Guardian triggers)
+  assert.equal(kk.phase, 'monster_phase');
+  kk = useRelic(kk, 'ring_of_trickery', { dieId: 'e0' }, seqRng([2]));
+  assert.equal(kk.dice.find((d) => d.id === 'e0').val, 2);
+
+  // 4. Zafinn (Wk 18): Scroll of Plenty on last die repeats value on all orthogonally adjacent open spaces
+  let zf = createGame('zafinn_brash', 'highmount');
+  zf.relics.scroll_of_plenty.unlocked = true;
+  zf = enterDungeon(zf, 'the_cave');
+  zf = rollDice(zf, seqRng([4, 2])); // Good=4, Evil=2
+  zf.dice[1].status = 'used'; // only g0 left (last die!)
+  const zTgts = getValidTargets(zf, zf.selectedWeaponId, 4, { dieKind: 'good', dieId: 'g0', scrollOfPlenty: true });
+  const zAdjOpen = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dr, dc]) => ({ r: zTgts[0].r + dr, c: zTgts[0].c + dc }))
+    .filter((p) => {
+      const c = zf.dungeon.cells[p.r]?.[p.c];
+      return c && (c.type === 'empty' || c.type === 'trap') && c.mark === null;
+    });
+  assert.ok(zAdjOpen.length > 0);
+  zf = activateDieOnCell(zf, 'g0', zf.selectedWeaponId, zTgts[0].r, zTgts[0].c, { scrollOfPlenty: true });
+  for (const p of zAdjOpen) {
+    assert.equal(zf.dungeon.cells[p.r][p.c].mark, 4, 'Scroll of Plenty repeats [4] on adjacent open spaces');
+  }
+});
+
+test('Year-Long Batch 3 Regions (Weeks 13-18): traps, monsters, and 3x3/4x4/5x5 bosses', () => {
+  // 1. Tearburn Fields: Swinging Log fills adjacent open cells with [1]; Stealing Shade crosses out Coin on [3]; 4x4 Shade King heals on [3]
+  let tb = createGame('valensi_abyss', 'tearburn_fields');
+  for (const d of REGIONS.tearburn_fields.dungeons.filter((x) => !x.isBoss)) tb.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  tb = enterDungeon(tb, 'tearburn_battlefield');
+  const sk = tb.dungeon.monsters.find((m) => m.defId === 'shade_king');
+  assert.ok(sk);
+  assert.equal(sk.cells.length, 16, 'Shade King is 4x4 (16 cells)');
+  sk.hp = 5; // below max 7
+  tb = rollDice(tb, seqRng([3, 1, 2, 1])); // Good=3, Evil=1,2,1
+  const adjSk = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .flatMap(([dr, dc]) => sk.cells.map((mc) => ({ r: mc.r + dr, c: mc.c + dc })))
+    .find((p) => {
+      const c = tb.dungeon.cells[p.r]?.[p.c];
+      return c && c.type === 'empty' && c.mark === null;
+    });
+  assert.ok(adjSk);
+  tb.dungeon.cells[adjSk.r][adjSk.c - 1] && (tb.dungeon.cells[adjSk.r][adjSk.c - 1].mark = 3);
+  const tbHealed = activateDieOnCell(tb, 'g0', tb.selectedWeaponId, adjSk.r, adjSk.c);
+  const skAfter = tbHealed.dungeon.monsters.find((m) => m.defId === 'shade_king');
+  assert.equal(skAfter.hp, 6, 'Shade King heals +1 HP when [3] marked adjacent');
+
+  // Swinging Log on minor dungeon (find first minor dungeon with a trap)
+  const trapDng = REGIONS.tearburn_fields.dungeons.find((d) => !d.isBoss && d.rows.some((row) => row.includes('t')));
+  let sl = createGame('valensi_abyss', 'tearburn_fields');
+  sl = enterDungeon(sl, trapDng.id);
+  let trapCell = null;
+  for (let r = 0; r < sl.dungeon.height; r++) {
+    for (let c = 0; c < sl.dungeon.width; c++) {
+      if (sl.dungeon.cells[r][c].type === 'trap') { trapCell = { r, c }; break; }
+    }
+    if (trapCell) break;
+  }
+  assert.ok(trapCell);
+  sl = rollDice(sl, seqRng([2, 1, 2])); // 2 < Disarm 5 -> triggers Swinging Log
+  const openAdjToTrap = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dr, dc]) => ({ r: trapCell.r + dr, c: trapCell.c + dc }))
+    .filter((p) => {
+      const c = sl.dungeon.cells[p.r]?.[p.c];
+      return c && c.type === 'empty' && c.mark === null;
+    });
+  assert.ok(openAdjToTrap.length > 0);
+  sl.dungeon.cells[openAdjToTrap[0].r][openAdjToTrap[0].c].mark = 2;
+  const openBefore = openAdjToTrap.slice(1);
+  sl = activateDieOnCell(sl, 'g0', sl.selectedWeaponId, trapCell.r, trapCell.c);
+  for (const p of openBefore) {
+    assert.equal(sl.dungeon.cells[p.r][p.c].mark, 1, 'Swinging Log marks adjacent open spaces with [1]');
+  }
+
+  // Stealing Shade: marking [3] adjacent crosses out 1 Coin
+  const shadeDng = REGIONS.tearburn_fields.dungeons.find((d) => !d.isBoss && d.rows.some((row) => row.includes('2')));
+  let ss = createGame('valensi_abyss', 'tearburn_fields');
+  ss.items.coin = 2;
+  ss = enterDungeon(ss, shadeDng.id);
+  const shade = ss.dungeon.monsters.find((m) => m.defId === 'stealing_shade');
+  assert.ok(shade);
+  const adjShade = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dr, dc]) => ({ r: shade.cells[0].r + dr, c: shade.cells[0].c + dc }))
+    .find((p) => ss.dungeon.cells[p.r]?.[p.c]?.type === 'empty');
+  assert.ok(adjShade);
+  ss = rollDice(ss, seqRng([3, 1, 2]));
+  const adjReach = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dr, dc]) => ({ r: adjShade.r + dr, c: adjShade.c + dc }))
+    .find((p) => ss.dungeon.cells[p.r]?.[p.c]?.type === 'empty');
+  if (adjReach) ss.dungeon.cells[adjReach.r][adjReach.c].mark = 3;
+  ss = activateDieOnCell(ss, 'g0', ss.selectedWeaponId, adjShade.r, adjShade.c);
+  assert.equal(ss.items.coin, 1, 'Stealing Shade removes 1 Coin when [3] marked adjacent');
+
+  // 2. Sunset Quarter: Stone Gargoyle DEF drops per completed col; Knollrise Mansion Sleeping Serpents & Vilsa LaPree
+  const sgDng = REGIONS.sunset_quarter.dungeons.find((d) => !d.isBoss && d.rows.some((row) => row.includes('2')));
+  let sgRun = createGame('mira_lawless', 'sunset_quarter');
+  sgRun = enterDungeon(sgRun, sgDng.id);
+  const sg = sgRun.dungeon.monsters.find((m) => m.defId === 'stone_gargoyle');
+  assert.ok(sg);
+  assert.equal(getMonsterDefValue(sgRun, sg), 6);
+  sgRun.dungeon.bonusCompletedCols.push(0, 1);
+  assert.equal(getMonsterDefValue(sgRun, sg), 4, 'Stone Gargoyle DEF reduced by completed columns');
+
+  let sq = createGame('mira_lawless', 'sunset_quarter');
+  for (const d of REGIONS.sunset_quarter.dungeons.filter((x) => !x.isBoss)) sq.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  sq = enterDungeon(sq, 'knollrise_mansion');
+  assert.equal(sq.dungeon.sleepingSerpents, true);
+  const serpents = sq.dungeon.monsters.filter((m) => m.defId === 'serpent_sunset');
+  assert.ok(serpents.length > 0 && serpents.every((m) => m.sleeping === true));
+  sq = rollDice(sq, seqRng([2, 4, 1, 2])); // Evil 4 triggers Vilsa & serpents, but sleeping serpents must NOT attack!
+  const prevSq = previewMonsterAttacks(sq);
+  assert.equal(prevSq.attackers.some((a) => a.defId === 'serpent_sunset'), false, 'Sleeping Serpents do not attack');
+
+  // 3. Aqira: 3x3 Corrupt Whelk (+1 Evil Dice when roll total > 20) & Berserk Piranha (+1 DMG when trap marked)
+  let aq = createGame('flynn_blue_glove', 'aqira');
+  for (const d of REGIONS.aqira.dungeons.filter((x) => !x.isBoss)) aq.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  aq = enterDungeon(aq, 'ruined_palace');
+  const whelk = aq.dungeon.monsters.find((m) => m.defId === 'corrupt_whelk');
+  assert.ok(whelk);
+  assert.equal(whelk.cells.length, 9, 'Corrupt Whelk is 3x3 (9 cells)');
+  aq.goodDiceCount = 2;
+  aq = rollDice(aq, seqRng([6, 6, 5, 4, 2])); // total = 23 > 20 -> Evil dice +1!
+  assert.equal(aq.turn.corruptWhelkApplied, true);
+  assert.equal(aq.dice.find((d) => d.id === 'e0').val, 6);
+  assert.equal(aq.dice.find((d) => d.id === 'e1').val, 5);
+  assert.equal(aq.dice.find((d) => d.id === 'e2').val, 3);
+
+  // 4. Chundar Village: Swarming Nest spawns [H] Hornet
+  const nestDng = REGIONS.chundar_village.dungeons.find((d) => !d.isBoss && d.rows.some((row) => row.includes('2')));
+  let cv = createGame('drok_adventurous', 'chundar_village');
+  cv = enterDungeon(cv, nestDng.id);
+  const nest = cv.dungeon.monsters.find((m) => m.defId === 'swarming_nest');
+  assert.ok(nest);
+  cv = rollDice(cv, seqRng([4, 2, 1])); // Swarming Nest pauses in monster_phase so Love Letter etc. can react
+  assert.equal(cv.phase, 'monster_phase');
+  cv = resolveMonsterAttacks(cv);
+  assert.equal(cv.turn.pending[0]?.type, 'swarming_nest');
+  const spawnTgts = getSwarmingNestTargets(cv);
+  assert.ok(spawnTgts.length > 0);
+  const monBefore = cv.dungeon.monsters.length;
+  cv = resolvePending(cv, spawnTgts[0]);
+  assert.equal(cv.dungeon.monsters.length, monBefore + 1);
+  assert.equal(cv.dungeon.cells[spawnTgts[0].r][spawnTgts[0].c].type, 'monster');
+
+  // 5. Belgor Mountain: Twin Griffins require doubles in dice pool
+  let bm = createGame('krete_kreeg_questing', 'belgor_mountain');
+  for (const d of REGIONS.belgor_mountain.dungeons.filter((x) => !x.isBoss)) bm.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  bm = enterDungeon(bm, 'mountain_cave');
+  const griffins = bm.dungeon.monsters.filter((m) => m.defId === 'twin_griffins');
+  assert.equal(griffins.length, 2, 'Twin Griffins has 2 separate boss monsters');
+  bm = rollDice(bm, seqRng([1, 2, 3, 4])); // all distinct -> no doubles!
+  bm = resolveMonsterAttacks(bm);
+  assert.equal(hasDoublesInPool(bm), false);
+  const adjGrif = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dr, dc]) => ({ r: griffins[0].cells[0].r + dr, c: griffins[0].cells[0].c + dc }))
+    .find((p) => bm.dungeon.cells[p.r]?.[p.c]?.type === 'empty');
+  assert.ok(adjGrif);
+  const grifReach = [[1, 0], [-1, 0], [0, 1], [0, -1]]
+    .map(([dr, dc]) => ({ r: adjGrif.r + dr, c: adjGrif.c + dc }))
+    .find((p) => bm.dungeon.cells[p.r]?.[p.c]?.type === 'empty');
+  if (grifReach) bm.dungeon.cells[grifReach.r][grifReach.c].mark = 2;
+  const noDblTargets = getValidTargets(bm, bm.selectedWeaponId, 4, { dieKind: 'evil', dieId: 'e2' });
+  assert.equal(noDblTargets.some((t) => t.r === adjGrif.r && t.c === adjGrif.c), false, 'Cannot mark adjacent to Twin Griffins without doubles');
+  bm.dice[0].val = 2; // Now 2 & 2 doubles exist!
+  assert.equal(hasDoublesInPool(bm), true);
+  const withDblTargets = getValidTargets(bm, bm.selectedWeaponId, 4, { dieKind: 'evil', dieId: 'e2' });
+  assert.equal(withDblTargets.some((t) => t.r === adjGrif.r && t.c === adjGrif.c), true, 'Can mark adjacent to Twin Griffins with doubles');
+
+  // 6. Thatchwood: 5x5 Dire Golem (4 DMG after trap triggered), Rockslide undisarmable, Horror Bats (Good doubles -> 1 DMG)
+  let tw = createGame('zafinn_brash', 'thatchwood');
+  for (const d of REGIONS.thatchwood.dungeons.filter((x) => !x.isBoss)) tw.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  tw = enterDungeon(tw, 'grumderge_keeper');
+  const golem = tw.dungeon.monsters.find((m) => m.defId === 'dire_golem');
+  assert.ok(golem);
+  assert.equal(golem.cells.length, 25, 'Dire Golem is 5x5 (25 cells)');
+  tw.goodDiceCount = 2;
+  tw = rollDice(tw, seqRng([3, 3, 4, 1, 2])); // Good doubles 3,3 -> Horror Bats deals 1 DMG; Evil 4 -> Dire Golem 2 DMG
+  assert.equal(previewMonsterAttacks(tw).attackers.find((a) => a.defId === 'dire_golem')?.dmg, 2);
+  tw.dungeon.trapTriggeredHere = true;
+  assert.equal(previewMonsterAttacks(tw).attackers.find((a) => a.defId === 'dire_golem')?.dmg, 4, 'Dire Golem deals 4 DMG once a Rockslide trap was triggered');
+  assert.equal(REGIONS.thatchwood.trap.undisarmable, true);
+});
+
 
 
 
