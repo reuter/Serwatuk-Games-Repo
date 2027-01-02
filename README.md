@@ -26,6 +26,8 @@ All of Andy's browser games in one repo, served from **games.serwatuk.ca** behin
 
 ## Sign-in (Cloudflare Zero Trust Access)
 
+Turned on 01/02/2027. The login is set up in the Cloudflare dashboard, not in this repo. To try changes without signing in, run `sh build.sh` and serve `dist/` locally.
+
 1. Check that the Access protection covers every hostname of the Worker: `games.serwatuk.ca`, the `workers.dev` address and preview URLs. Otherwise anyone could skip sign-in through one of them.
 2. Policy: Allow, with the emails of the people you want in. Login method: one-time PIN (same as Got Five).
 3. Session duration: a long one (e.g. 1 month) means fewer sign-in prompts.
@@ -35,7 +37,7 @@ All of Andy's browser games in one repo, served from **games.serwatuk.ca** behin
 Each game, and the landing page, has its own service worker scoped to its folder and its own manifest, so each installs as a separate app.
 
 - Open a game once while online and signed in. After that it plays with no connection.
-- Ace-catraz, Roll For It!, Farkle, Dice Throne, Bang! and the landing page check the network first when online, so updates arrive right away and an expired Access session leads to the sign-in page. Offline, they serve the cached copy.
+- Ace-catraz, Roll For It!, Farkle, Dice Throne, Bang!, The 80s vs Evil, Dungeon Pages and the landing page check the network first when online, so updates arrive right away and an expired Access session leads to the sign-in page. Offline, they serve the cached copy.
 - Wild Solo serves its cached copy first and updates in the background. If its Access session has expired it keeps playing the version it has; opening the landing page (or any other game) online signs you back in, and Wild Solo updates on its next launch.
 - Redirects (Cloudflare's `/index.html` → `/`, and Access's sign-in page) are never cached in place of a game.
 - Moving to this domain is a new site to the browser: reinstall the apps from here, and saved games from the old addresses don't carry over.
