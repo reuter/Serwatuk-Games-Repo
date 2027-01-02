@@ -57,6 +57,8 @@ export function itemArt(kind, amount = 1) {
       return svg('0 0 32 32', '<rect x="13" y="4" width="6" height="4" rx="1" fill="#7c5d42" stroke="#18301d" stroke-width="1.6"/><path d="M13 8h6l1 4c4 1.8 6 5.4 6 9.5A6.5 6.5 0 0 1 19.5 28h-7A6.5 6.5 0 0 1 6 21.5c0-4.1 2-7.7 6-9.5z" fill="#3a9c59" stroke="#18301d" stroke-width="2"/><circle cx="13.5" cy="19" r="1.7" fill="#e9ffec"/><circle cx="18.5" cy="19" r="1.7" fill="#e9ffec"/><path d="M13.5 23.2h5" stroke="#e9ffec" stroke-width="1.8" stroke-linecap="round"/>');
     case 'teleport_potion':
       return svg('0 0 32 32', '<rect x="13" y="4" width="6" height="4" rx="1" fill="#7c5d42" stroke="#142b38" stroke-width="1.6"/><path d="M13 8h6l1 4c4 1.8 6 5.4 6 9.5A6.5 6.5 0 0 1 19.5 28h-7A6.5 6.5 0 0 1 6 21.5c0-4.1 2-7.7 6-9.5z" fill="#2b8ea8" stroke="#142b38" stroke-width="2"/><path d="M17 14l-4.5 5.5h4L15 25l4.5-5.5h-4z" fill="#e8fbff"/>');
+    case 'intellect_potion':
+      return svg('0 0 32 32', '<rect x="13" y="4" width="6" height="4" rx="1" fill="#7c5d42" stroke="#2a163d" stroke-width="1.6"/><path d="M13 8h6l1 4c4 1.8 6 5.4 6 9.5A6.5 6.5 0 0 1 19.5 28h-7A6.5 6.5 0 0 1 6 21.5c0-4.1 2-7.7 6-9.5z" fill="#7c42a8" stroke="#2a163d" stroke-width="2"/><path d="M16 14.5l1.3 3.2 3.2 1.3-3.2 1.3L16 23.5l-1.3-3.2-3.2-1.3 3.2-1.3z" fill="#fff0b3"/>');
     default:
       return '';
   }
@@ -70,6 +72,15 @@ export function tileArt(type, trapId = '', extra = {}) {
       return svg('0 0 32 32', '<rect x="4" y="10" width="24" height="17" rx="3" fill="#a8682c" stroke="#2e1b0b" stroke-width="2.2"/><path d="M4 16h24" stroke="#2e1b0b" stroke-width="2.2"/><rect x="13" y="13.5" width="6" height="6" rx="1.2" fill="#f4c542" stroke="#2e1b0b" stroke-width="1.6"/><path d="M8 10v17M24 10v17" stroke="#f4c542" stroke-width="1.6" opacity=".8"/>');
     case 'locked':
       return svg('0 0 32 32', '<path d="M11 14v-3.5a5 5 0 0 1 10 0V14" fill="none" stroke="#efe6d6" stroke-width="2.6" stroke-linecap="round"/><rect x="8" y="14" width="16" height="13" rx="2.5" fill="#d9cbb4" stroke="#2b211a" stroke-width="2"/><circle cx="16" cy="20" r="2" fill="#2b211a"/><path d="M16 21v3" stroke="#2b211a" stroke-width="2" stroke-linecap="round"/>');
+    case 'combo_lock': {
+      const req = Array.isArray(extra.comboReq) ? extra.comboReq.join('·') : '•';
+      return svg(
+        '0 0 32 32',
+        `<path d="M11 12V9a5 5 0 0 1 10 0v3" fill="none" stroke="#f3e6cc" stroke-width="2.4" stroke-linecap="round"/><rect x="4" y="12" width="24" height="16" rx="3" fill="#c9a86a" stroke="#2b2012" stroke-width="2"/><text x="16" y="23.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="#23170a">${req}</text>`
+      );
+    }
+    case 'crushed':
+      return svg('0 0 32 32', '<rect x="3" y="3" width="26" height="26" rx="3" fill="#4f463f" stroke="#211b17" stroke-width="2"/><path d="M8 8l16 16M24 8L8 24" stroke="#e8d7bd" stroke-width="3.2" stroke-linecap="round"/>');
     case 'chasm':
       if (extra.bridged) {
         return svg('0 0 32 32', '<path d="M3 7l6 6-4 7 6 7M21 5l5 7-4 8 6 7" stroke="#5b4837" stroke-width="1.6" fill="none" opacity=".45"/><rect x="5" y="10" width="22" height="12" rx="2" fill="#c79557" stroke="#3c2612" stroke-width="2"/><path d="M10 10v12M16 10v12M22 10v12" stroke="#3c2612" stroke-width="1.4"/>');
@@ -89,7 +100,7 @@ export function tileArt(type, trapId = '', extra = {}) {
       }
       return svg('0 0 32 32', '<rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="#78528a" stroke-width="2.2" stroke-dasharray="5 3"/>');
     case 'trap': {
-      const base = trapId.replace(/_thorne$/, '');
+      const base = (trapId || '').replace(/_(thorne|havington|hoggle|bordertown)$/, '');
       if (base === 'cursed_fog') {
         return svg('0 0 32 32', '<path d="M5 12c4-3 8 3 12 0s8 3 10 0M5 20c4-3 8 3 12 0s8 3 10 0" fill="none" stroke="#4b7b9e" stroke-width="2.4" stroke-linecap="round"/>');
       }
@@ -105,6 +116,15 @@ export function tileArt(type, trapId = '', extra = {}) {
       if (base === 'shifting_tiles') {
         return svg('0 0 32 32', '<path d="M7 11h12v12M19 11l-4-4M19 11l-4 4M19 23l-4-4M19 23l4-4" fill="none" stroke="#5b6d8a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
       }
+      if (base === 'snap_trap') {
+        return svg('0 0 32 32', '<path d="M5 17c0-6 5-10 11-10s11 4 11 10M5 17l3-3 3 3 2.5-3 2.5 3 2.5-3 2.5 3 3-3 3 3" fill="none" stroke="#9e2828" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="22" r="4" fill="#d94646" stroke="#4a1111" stroke-width="1.8"/>');
+      }
+      if (base === 'cursed_rune') {
+        return svg('0 0 32 32', '<path d="M16 5v22M10 10l6-5 6 5M10 22l12-10M10 12l12 10" fill="none" stroke="#5a4ba3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>');
+      }
+      if (base === 'odd_statue') {
+        return svg('0 0 32 32', '<path d="M10 27h12l-1-6 3-5c0-5-3.5-9-8-9s-8 4-8 9l3 5z" fill="#b3a796" stroke="#362c22" stroke-width="2" stroke-linejoin="round"/><circle cx="13.5" cy="14" r="1.5" fill="#7c42a8"/><circle cx="18.5" cy="14" r="1.5" fill="#7c42a8"/><path d="M13 19h6" stroke="#362c22" stroke-width="1.8" stroke-linecap="round"/>');
+      }
       return svg('0 0 32 32', '<path d="M16 6l10 20H6z" fill="none" stroke="#a04338" stroke-width="2.2"/>');
     }
     default:
@@ -113,7 +133,7 @@ export function tileArt(type, trapId = '', extra = {}) {
 }
 
 export function monsterArt(defId) {
-  const base = (defId || '').replace(/_thorne$/, '');
+  const base = defId === 'vhor_gi_shan' ? defId : (defId || '').replace(/_(thorne|hoggle|shan|abyssal)$/, '');
   switch (base) {
     case 'guardian':
       return svg('0 0 32 32', '<path d="M9 17a7 7 0 1 1 14 0v5l-2 3H11l-2-3z" fill="#467a8a" stroke="#182a30" stroke-width="2"/><circle cx="13" cy="16" r="2" fill="#fff7e6"/><circle cx="19" cy="16" r="2" fill="#fff7e6"/><path d="M13 22v3M16 22v3M19 22v3" stroke="#fff7e6" stroke-width="1.5"/>');
@@ -122,22 +142,50 @@ export function monsterArt(defId) {
       return svg('0 0 32 32', '<path d="M7 10l4 4M25 10l-4 4" stroke="#1b3026" stroke-width="2.6" stroke-linecap="round"/><rect x="8" y="10" width="16" height="15" rx="5" fill="#428268" stroke="#1b3026" stroke-width="2"/><circle cx="13" cy="16" r="1.8" fill="#fff5d6"/><circle cx="19" cy="16" r="1.8" fill="#fff5d6"/><path d="M11 22l2-3 2 3M17 22l2-3 2 3" fill="#fff5d6"/>');
     case 'berserk_dragon':
       return svg('0 0 48 48', '<path d="M9 10l9 7M39 10l-9 7" stroke="#2a1618" stroke-width="3.2" stroke-linecap="round"/><path d="M12 18c0-6 5-9 12-9s12 3 12 9l4 9-8 4-3 8H19l-3-8-8-4z" fill="#9c2e38" stroke="#2a1618" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 21l5 2-3 3zM31 21l-5 2 3 3z" fill="#ffdf7a"/><path d="M18 33l3-4 3 4 3-4 3 4" fill="none" stroke="#fff3d6" stroke-width="2.2" stroke-linejoin="round"/>');
+    case 'frozen_dragon':
+      return svg('0 0 48 48', '<path d="M10 9l7 9M38 9l-7 9M24 5l-3 7h6z" fill="#a8e8ff" stroke="#133347" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 19c0-6 5-9 12-9s12 3 12 9l4 8-8 5-3 8H19l-3-8-8-5z" fill="#3a8cb0" stroke="#133347" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 22l5 2-3 3zM31 22l-5 2 3 3z" fill="#e8fbff"/><path d="M18 33l3-4 3 4 3-4 3 4" fill="none" stroke="#d8f5ff" stroke-width="2.2" stroke-linejoin="round"/>');
     case 'gargoyle':
       return svg('0 0 32 32', '<path d="M4 13c3-4 7-4 9 0h6c2-4 6-4 9 0l-4 8-8 5-8-5z" fill="#5b6f7a" stroke="#1c242b" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="17" r="1.6" fill="#ffdf7a"/><circle cx="19" cy="17" r="1.6" fill="#ffdf7a"/>');
+    case 'shade':
     case 'horror_shade':
       return svg('0 0 32 32', '<path d="M16 5c5.5 0 9 4.5 9 10.5V26l-3.5-2.5L18 26l-2-2.5L14 26l-3.5-2.5L7 26V15.5C7 9.5 10.5 5 16 5z" fill="#4f4875" stroke="#19162b" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="14" r="2" fill="#e6f5ff"/><circle cx="19" cy="14" r="2" fill="#e6f5ff"/>');
+    case 'corrupt_rats':
+      return svg('0 0 32 32', '<circle cx="10" cy="10" r="3.5" fill="#7a5e54" stroke="#241916" stroke-width="1.8"/><circle cx="22" cy="10" r="3.5" fill="#7a5e54" stroke="#241916" stroke-width="1.8"/><path d="M8 14c0-3 3.5-5 8-5s8 2 8 5l-3 9-5 4-5-4z" fill="#8f6c5e" stroke="#241916" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="15" r="1.6" fill="#ff6666"/><circle cx="19" cy="15" r="1.6" fill="#ff6666"/><circle cx="16" cy="21" r="1.8" fill="#241916"/>');
     case 'thera':
       return svg('0 0 32 32', '<path d="M9 9l3 3 4-5 4 5 3-3v13l-7 5-7-5z" fill="#7c2838" stroke="#221018" stroke-width="2" stroke-linejoin="round"/><path d="M11 16h10M16 14v9" stroke="#f7d788" stroke-width="2.2" stroke-linecap="round"/>');
     case 'frozen_guardian':
       return svg('0 0 32 32', '<path d="M10 10l3-5 3 4 3-4 3 5" fill="#9ee3f7" stroke="#173847" stroke-width="1.8"/><path d="M9 17a7 7 0 1 1 14 0v5l-2 3H11l-2-3z" fill="#4a9bb5" stroke="#173847" stroke-width="2"/><circle cx="13" cy="17" r="1.9" fill="#e8fbff"/><circle cx="19" cy="17" r="1.9" fill="#e8fbff"/>');
     case 'hunting_spiders':
       return svg('0 0 32 32', '<path d="M5 10l6 4M4 17h7M6 24l5-4M27 10l-6 4M28 17h-7M26 24l-5-4" stroke="#2b1e29" stroke-width="2.1" stroke-linecap="round"/><ellipse cx="16" cy="14" rx="5.5" ry="5" fill="#6d3a5e" stroke="#2b1e29" stroke-width="2"/><circle cx="16" cy="21" r="4" fill="#4a2640" stroke="#2b1e29" stroke-width="2"/><circle cx="14.2" cy="19.5" r="1.1" fill="#ff7d7d"/><circle cx="17.8" cy="19.5" r="1.1" fill="#ff7d7d"/>');
+    case 'stunning_spider':
+      return svg('0 0 32 32', '<path d="M4 9l7 5M3 17h8M5 25l6-5M28 9l-7 5M29 17h-8M27 25l-6-5" stroke="#261a0e" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="16" cy="14" rx="6" ry="5.5" fill="#c47d21" stroke="#261a0e" stroke-width="2"/><path d="M16 10l-2 4h3l-1 4" fill="none" stroke="#fff3b0" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="22" r="4" fill="#5e3269" stroke="#261a0e" stroke-width="2"/><circle cx="14" cy="21" r="1.2" fill="#ffe66d"/><circle cx="18" cy="21" r="1.2" fill="#ffe66d"/>');
     case 'bats':
       return svg('0 0 32 32', '<path d="M3 14c4-5 8-3 10 1l3-3 3 3c2-4 6-6 10-1-3 2-4 5-5 8-3-2-5-1-8 2-3-3-5-4-8-2-1-3-2-6-5-8z" fill="#524669" stroke="#1b1526" stroke-width="1.9" stroke-linejoin="round"/><circle cx="14.2" cy="15.5" r="1.2" fill="#ffd970"/><circle cx="17.8" cy="15.5" r="1.2" fill="#ffd970"/>');
     case 'grim_vampire':
-      return svg('0 0 32 32', '<path d="M6 12l5 5v9h10v-9l5-5-4 14H10z" fill="#6e1e2e" stroke="#210d14" stroke-width="1.9"/><circle cx="16" cy="15" r="6.5" fill="#e8ddd4" stroke="#210d14" stroke-width="2"/><circle cx="13.5" cy="14" r="1.4" fill="#8f1826"/><circle cx="18.5" cy="14" r="1.4" fill="#8f1826"/><path d="M13 18.5l1.2 2.2 1.2-2.2M16.6 18.5l1.2 2.2 1.2-2.2" fill="#fff"/>');
+    case 'horror_vampire':
+      return svg('0 0 32 32', '<path d="M5 10l6 7v10h10V17l6-7-4 16H9z" fill="#6e1e2e" stroke="#210d14" stroke-width="1.9"/><circle cx="16" cy="15" r="6.5" fill="#e8ddd4" stroke="#210d14" stroke-width="2"/><circle cx="13.5" cy="14" r="1.5" fill="#b8162a"/><circle cx="18.5" cy="14" r="1.5" fill="#b8162a"/><path d="M13 18.5l1.2 2.4 1.2-2.4M16.6 18.5l1.2 2.4 1.2-2.4" fill="#fff"/>');
+    case 'splatter_plant':
+      return svg('0 0 32 32', '<path d="M16 27V15M16 21c-5 0-8-2-9-5 4-1 7 1 9 5zm0-2c5 0 8-2 9-5-4-1-7 1-9 5z" fill="#3a8a4c" stroke="#17331d" stroke-width="1.8"/><circle cx="16" cy="11" r="6.5" fill="#7a3b7d" stroke="#241026" stroke-width="2"/><circle cx="7" cy="7" r="1.8" fill="#6bd46e"/><circle cx="25" cy="8" r="1.8" fill="#6bd46e"/><path d="M12 10l4 4 4-4" fill="none" stroke="#ffeb99" stroke-width="2"/>');
+    case 'werewolf':
+      return svg('0 0 32 32', '<path d="M8 14L7 6l6 4h6l6-4-1 8-2 8-6 5-6-5z" fill="#6b5547" stroke="#241a14" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="15" r="1.6" fill="#ffcf4a"/><circle cx="19" cy="15" r="1.6" fill="#ffcf4a"/><path d="M13 21l1.5-2 1.5 2 1.5-2 1.5 2" fill="none" stroke="#fff6e0" stroke-width="1.6"/>');
     case 'cultist':
       return svg('0 0 32 32', '<path d="M16 4l9 12-3 11H10L7 16z" fill="#3a6b6e" stroke="#14292b" stroke-width="2" stroke-linejoin="round"/><path d="M11 16h10l-5 6z" fill="#14292b"/><circle cx="14" cy="17.5" r="1.3" fill="#9cf2e6"/><circle cx="18" cy="17.5" r="1.3" fill="#9cf2e6"/>');
+    case 'steadfast_cultist':
+      return svg('0 0 32 32', '<path d="M16 4l9 11-3 12H10L7 15z" fill="#5e3a4c" stroke="#24111b" stroke-width="2" stroke-linejoin="round"/><path d="M11 15h10v6l-5 4-5-4z" fill="#b09c84" stroke="#24111b" stroke-width="1.6"/><circle cx="14" cy="17.5" r="1.3" fill="#ffe680"/><circle cx="18" cy="17.5" r="1.3" fill="#ffe680"/>');
+    case 'gareth':
+      return svg('0 0 32 32', '<path d="M4 13h24l-5-6H9z" fill="#4f3723" stroke="#1f140b" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="19" r="7" fill="#7d4a2d" stroke="#1f140b" stroke-width="2"/><circle cx="13.5" cy="18" r="1.4" fill="#ffe066"/><circle cx="18.5" cy="18" r="1.4" fill="#ffe066"/><path d="M12 22.5l2-1.5 2 1.5 2-1.5 2 1.5" fill="none" stroke="#f7e8d0" stroke-width="1.6"/>');
+    case 'serpent':
+      return svg('0 0 32 32', '<path d="M8 25c0-5 14-3 14-9 0-5-10-4-10-9 0-2 3-3 6-2" fill="none" stroke="#3c8a4b" stroke-width="4.5" stroke-linecap="round"/><circle cx="19" cy="7" r="3.2" fill="#3c8a4b" stroke="#16331b" stroke-width="1.6"/><path d="M22 7h4M26 7l2-2M26 7l2 2" stroke="#cc3333" stroke-width="1.4" stroke-linecap="round"/><circle cx="19.5" cy="6.2" r="1" fill="#ffe866"/>');
+    case 'berserk_troll':
+      return svg('0 0 32 32', '<rect x="7" y="8" width="18" height="17" rx="5" fill="#7c6342" stroke="#261c10" stroke-width="2"/><path d="M10 12l4 2M22 12l-4 2" stroke="#261c10" stroke-width="2.2" stroke-linecap="round"/><circle cx="13" cy="16" r="1.7" fill="#ff7340"/><circle cx="19" cy="16" r="1.7" fill="#ff7340"/><path d="M10 23l2-4 2 4M18 23l2-4 2 4" fill="#fff3d6"/>');
+    case 'horror_mummy':
+      return svg('0 0 32 32', '<rect x="8" y="6" width="16" height="20" rx="6" fill="#d9cbb0" stroke="#362b1c" stroke-width="2"/><path d="M8 11l16 2M8 17l16-2M8 21l16 2" stroke="#7d6c52" stroke-width="1.6"/><rect x="10.5" y="12.5" width="11" height="4" rx="1.5" fill="#2b2116"/><circle cx="13.5" cy="14.5" r="1.3" fill="#ffcf4a"/><circle cx="18.5" cy="14.5" r="1.3" fill="#ffcf4a"/>');
+    case 'vhor_gi_shan':
+      return svg('0 0 32 32', '<path d="M7 11l3-6h12l3 6-2 15-7 3-7-3z" fill="#c9962b" stroke="#2e2008" stroke-width="2" stroke-linejoin="round"/><path d="M9 11h14M10 16h12M11 21h10" stroke="#264b73" stroke-width="2"/><circle cx="13.5" cy="15" r="1.6" fill="#80f0ff"/><circle cx="18.5" cy="15" r="1.6" fill="#80f0ff"/><path d="M16 5v5" stroke="#2e2008" stroke-width="2.2"/>');
+    case 'abyssal_outsider':
+      return svg('0 0 32 32', '<path d="M16 4c6 0 10 5 10 12l-3 11H9L6 16C6 9 10 4 16 4z" fill="#3a285c" stroke="#140c24" stroke-width="2"/><ellipse cx="16" cy="14" rx="5.5" ry="3.5" fill="#d9b3ff" stroke="#140c24" stroke-width="1.6"/><circle cx="16" cy="14" r="2" fill="#4f1475"/><path d="M11 22c3-2 7-2 10 0" fill="none" stroke="#b380ff" stroke-width="1.8"/>');
+    case 'eye_of_the_abyss':
+      return svg('0 0 48 48', '<path d="M8 12l7 6M40 12l-7 6M8 36l7-6M40 36l-7-6M24 5v7M24 43v-7" stroke="#361c54" stroke-width="3" stroke-linecap="round"/><ellipse cx="24" cy="24" rx="18" ry="12" fill="#4a2673" stroke="#170a26" stroke-width="2.6"/><ellipse cx="24" cy="24" rx="12" ry="8.5" fill="#f5e6ff" stroke="#170a26" stroke-width="1.8"/><circle cx="24" cy="24" r="5.5" fill="#9c2463"/><circle cx="24" cy="24" r="2.4" fill="#170a26"/><circle cx="26" cy="22" r="1.4" fill="#fff"/>');
     case 'corrupt_merfolk':
       return svg('0 0 32 32', '<path d="M16 6c5 0 8 4 8 9 0 6-4 11-8 12-4-1-8-6-8-12 0-5 3-9 8-9z" fill="#2c848a" stroke="#123033" stroke-width="2"/><path d="M6 12l3 4-3 3M26 12l-3 4 3 3" fill="none" stroke="#123033" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="15" r="1.6" fill="#ffdf78"/><circle cx="19" cy="15" r="1.6" fill="#ffdf78"/>');
     case 'king_tritus':
@@ -154,7 +202,8 @@ export function monsterArt(defId) {
 }
 
 export function heroPortraitSvg(heroId) {
-  switch (heroId) {
+  const base = (heroId || '').split('_')[0];
+  switch (base) {
     case 'zafinn':
       return svg('0 0 64 64', '<rect width="64" height="64" rx="12" fill="#e7eff7"/><circle cx="32" cy="32" r="24" fill="#2a5a8a" opacity=".16"/><path d="M18 49L44 15" stroke="#5c3d22" stroke-width="4.5" stroke-linecap="round"/><circle cx="44" cy="17" r="9" fill="#46a3db" stroke="#1b3a5c" stroke-width="2.5"/><path d="M44 10v14M37 17h14" stroke="#fff6d6" stroke-width="2" stroke-linecap="round"/><path d="M18 32c3-8 10-13 18-13" fill="none" stroke="#2a5a8a" stroke-width="2.4" stroke-dasharray="4 3"/>', 'portrait');
     case 'gloria':
@@ -167,6 +216,8 @@ export function heroPortraitSvg(heroId) {
       return svg('0 0 64 64', '<rect width="64" height="64" rx="12" fill="#e7f3e9"/><circle cx="32" cy="32" r="24" fill="#2e6b3e" opacity=".15"/><path d="M20 15c16 6 16 28 0 34" fill="none" stroke="#664023" stroke-width="4" stroke-linecap="round"/><path d="M20 15v34" stroke="#8a7a68" stroke-width="1.6"/><path d="M16 32h32M48 32l-7-5M48 32l-7 5" fill="none" stroke="#2e6b3e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>', 'portrait');
     case 'flynn':
       return svg('0 0 64 64', '<rect width="64" height="64" rx="12" fill="#efeaf7"/><circle cx="32" cy="32" r="24" fill="#634385" opacity=".16"/><circle cx="32" cy="28" r="13" fill="#463360" stroke="#1f142e" stroke-width="2.5"/><circle cx="27" cy="27" r="4" fill="#f0c869" stroke="#1f142e" stroke-width="1.8"/><circle cx="37" cy="27" r="4" fill="#f0c869" stroke="#1f142e" stroke-width="1.8"/><path d="M22 47h20l-4-8H26z" fill="#f6f1e7" stroke="#1f142e" stroke-width="2.2" stroke-linejoin="round"/>', 'portrait');
+    case 'drok':
+      return svg('0 0 64 64', '<rect width="64" height="64" rx="12" fill="#f7ede0"/><circle cx="32" cy="32" r="24" fill="#a35b1c" opacity=".16"/><path d="M20 49L41 18" stroke="#6b4423" stroke-width="5.5" stroke-linecap="round"/><path d="M36 14c7-2 13 3 12 10-4 2-8 2-12 0l-4-4z" fill="#efe3cb" stroke="#3d2410" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 46l6-5 6 5 6-5 6 5" fill="none" stroke="#a35b1c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>', 'portrait');
     default:
       return '';
   }

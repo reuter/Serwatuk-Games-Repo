@@ -1,7 +1,8 @@
-// Modular Core Set content definitions for Dungeon Pages (v1.03).
-// Heroes and Regions are decoupled by ID so any Hero can pair with any Region
-// (6 Heroes x 6 Regions = 36 combinations) and future Year-Long / Overland sets
-// can plug into the same schema.
+// Modular content definitions for Dungeon Pages (v1.03 Core Set + Year-Long Adventure).
+// Heroes and Regions are decoupled by ID so any Hero can pair with any Region,
+// and modular Year-Long batches plug cleanly into the shared registries.
+
+import { YLA_1_HEROES, YLA_1_REGIONS } from './content-yla-1.js';
 
 export const RANGE_META = {
   orthogonal: {
@@ -66,6 +67,12 @@ export const ITEMS_META = {
     name: 'Teleport Potion',
     short: 'Teleport Pot',
     desc: 'During Explore, cross out to mark any Wall or Locked Door within range as if it were an empty space.',
+  },
+  intellect_potion: {
+    id: 'intellect_potion',
+    name: 'Intellect Potion',
+    short: 'Intellect Pot',
+    desc: 'Gain 2 XP immediately (may unlock XP bonuses right away; weapons and relics are still claimed after a sequential dungeon path).',
   },
 };
 
@@ -273,9 +280,15 @@ export const HEROES = {
       { id: 'shadow_cloak_flynn', name: 'Shadow Cloak', xp: 30, charges: 2, baseId: 'shadow_cloak', desc: 'This turn, ignore all damage if Good Dice total is higher than Evil Dice total.' },
     ],
   },
+  ...YLA_1_HEROES,
 };
 
-export const HERO_LIST = ['zafinn', 'gloria', 'sygrid', 'amador', 'mira', 'flynn'];
+for (const h of Object.values(HEROES)) {
+  if (!h.pack) h.pack = 'core';
+  if (!h.character) h.character = h.name;
+}
+
+export const HERO_LIST = Object.keys(HEROES);
 
 // Grid cell token syntax (space-separated tokens per row):
 //   .   empty white space
@@ -1071,9 +1084,14 @@ export const REGIONS = {
       },
     ],
   },
+  ...YLA_1_REGIONS,
 };
 
-export const REGION_LIST = ['highmount', 'hellenburg', 'cliffdrop', 'thorne', 'reachport', 'iron_peaks'];
+for (const r of Object.values(REGIONS)) {
+  if (!r.pack) r.pack = 'core';
+}
+
+export const REGION_LIST = Object.keys(REGIONS);
 
 export function parseDungeonGrid(dungeonDef, regionDef) {
   const rows = dungeonDef.rows.map((line) => line.trim().split(/\s+/));
@@ -1099,10 +1117,11 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
       const cell = {
         r,
         c,
-        type: 'empty', // empty | void | wall | locked | door | chest | trap | item | monster | chasm | lever | stairs | tunnel | plate | chute
+        type: 'empty', // empty | void | wall | locked | combo_lock | door | chest | trap | item | monster | chasm | lever | stairs | tunnel | plate | chute
         mark: null,    // null | 1..6
-        blockedX: false, // Rock Chute marked with X
+        blockedX: false, // Rock Chute marked with X or Crushing Wall
         bridged: false,  // Chasm bridged by lever
+        comboReq: null,  // e.g. [4, 5] for Combination Lock
         monsterId: null,
         itemId: null,
         leverId: null,
@@ -1116,6 +1135,9 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
         cell.type = 'wall';
       } else if (tok === 'L') {
         cell.type = 'locked';
+      } else if (tok.startsWith('CL:')) {
+        cell.type = 'combo_lock';
+        cell.comboReq = tok.slice(3).split(',').map(Number);
       } else if (tok === 'D') {
         cell.type = 'door';
         door = { r, c };
@@ -1141,7 +1163,7 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
         cell.type = 'plate';
       } else if (tok === 'RC') {
         cell.type = 'chute';
-      } else if (tok === 'c1' || tok === 'c2' || tok === 'k' || tok === 'hp' || tok === 'pp' || tok === 'tp') {
+      } else if (tok === 'c1' || tok === 'c2' || tok === 'k' || tok === 'hp' || tok === 'pp' || tok === 'tp' || tok === 'ip') {
         const itemId = `it_${items.length}`;
         const map = {
           c1: { kind: 'coin', amount: 1 },
@@ -1150,6 +1172,7 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
           hp: { kind: 'health_potion', amount: 1 },
           pp: { kind: 'poison_potion', amount: 1 },
           tp: { kind: 'teleport_potion', amount: 1 },
+          ip: { kind: 'intellect_potion', amount: 1 },
         }[tok];
         cell.type = 'item';
         cell.itemId = itemId;
@@ -1211,6 +1234,9 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
     name: dungeonDef.name,
     evilDice: dungeonDef.evilDice,
     isBoss: dungeonDef.isBoss,
+    crushingWall: Boolean(dungeonDef.crushingWall),
+    crushedCols: [],
+    itemsCollectedHere: 0,
     height,
     width,
     cells,

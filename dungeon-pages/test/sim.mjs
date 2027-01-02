@@ -13,6 +13,7 @@ import {
   resolvePending,
   activateDieOnCell,
   useHealthPotion,
+  useIntellectPotion,
   useCoin,
   chooseReward,
   getValidTargets,
@@ -59,10 +60,17 @@ for (let g = 0; g < GAMES; g++) {
       throw new Error(`Runaway loop in game ${g} (${heroId} vs ${regionId}) phase=${s.phase} pending=${JSON.stringify(s.turn.pending)}`);
     }
 
-    // Pop health potions when low on HP
+    // Pop health potions when low on HP, and pop intellect potions immediately for XP
     const hp = getHealthSummary(s);
     if (s.items.health_potion > 0 && hp.nextLockedIdx !== -1 && hp.remaining <= 5) {
       const nextS = useHealthPotion(s);
+      if (nextS !== s) {
+        s = nextS;
+        continue;
+      }
+    }
+    if ((s.items.intellect_potion || 0) > 0) {
+      const nextS = useIntellectPotion(s);
       if (nextS !== s) {
         s = nextS;
         continue;
@@ -103,11 +111,16 @@ for (let g = 0; g < GAMES; g++) {
       } else if (p.type === 'underwater') {
         const ug = s.dice.find((d) => d.kind === 'good' && d.status === 'unused');
         s = resolvePending(s, ug ? { choice: 'reduce_good', dieId: ug.id } : { choice: 'damage' }, rngDie);
-      } else if (p.type === 'shifting_tiles') {
+      } else if (p.type === 'shifting_tiles' || p.type === 'splatter_plant') {
         const adj = DIRS_ORTHO.map(([dr, dc]) => ({ r: p.originR + dr, c: p.originC + dc })).filter((c) =>
           isCellNormallyMarkable(s, c.r, c.c)
         );
         s = resolvePending(s, adj[0], rngDie);
+      } else if (p.type === 'snap_trap_mark') {
+        const adj = DIRS_ORTHO.map(([dr, dc]) => ({ r: p.garethR + dr, c: p.garethC + dc })).filter((c) =>
+          isCellNormallyMarkable(s, c.r, c.c)
+        );
+        s = resolvePending(s, adj.length ? adj[0] : { choice: 'damage' }, rngDie);
       } else if (p.type === 'pressure_plate' || p.type === 'vodan_chute') {
         const chutes = getOpenRockChutes(s.dungeon);
         s = resolvePending(s, chutes[0], rngDie);
@@ -120,8 +133,9 @@ for (let g = 0; g < GAMES; g++) {
         );
         s = resolvePending(s, adj.length ? adj[0] : { choice: 'skip' }, rngDie);
       } else if (p.type === 'repeat_mark') {
-        const tgts = getValidTargets(s, s.selectedWeaponId, p.val);
-        s = resolvePending(s, tgts.length ? { ...tgts[0], weaponId: s.selectedWeaponId } : { choice: 'skip' }, rngDie);
+        const wId = p.lockWeaponId || s.selectedWeaponId;
+        const tgts = getValidTargets(s, wId, p.val);
+        s = resolvePending(s, tgts.length ? { ...tgts[0], weaponId: wId } : { choice: 'skip' }, rngDie);
       } else if (p.type === 'frozen_guardian_discard') {
         const ug = s.dice.find((d) => d.kind === 'good' && d.status === 'unused');
         s = resolvePending(s, { dieId: ug.id }, rngDie);
@@ -164,7 +178,7 @@ for (let g = 0; g < GAMES; g++) {
         }
         if (saved) continue;
       }
-      s = resolveMonsterAttacks(s);
+      s = resolveMonsterAttacks(s, rngDie);
       continue;
     }
 
@@ -188,9 +202,16 @@ for (let g = 0; g < GAMES; g++) {
             for (const t of tgts) {
               const prev = previewPlacement(s, t.r, t.c, d.val);
               let score = 0;
-              if (prev.bossIncomplete) score -= 50000;
+              if (prev.snapTrapLethal) score -= 90000;
+              else if (prev.bossIncomplete) score -= 50000;
               else if (prev.completes && prev.sequential) score += 2000;
               else if (prev.completes) score += 120;
+
+              // Disarm Snap Traps with 6!
+              const cell = s.dungeon.cells[t.r][t.c];
+              if (cell.type === 'trap' && (region.trap.baseId || region.trap.id) === 'snap_trap' && d.val >= 6) {
+                score += 600;
+              }
 
               // Attack adjacent monsters!
               const adjMons = getMonstersAdjacentToCell(s.dungeon, t.r, t.c);
@@ -213,7 +234,7 @@ for (let g = 0; g < GAMES; g++) {
               const dist = Math.abs(t.r - goal.r) + Math.abs(t.c - goal.c);
               score -= dist * 4;
 
-              if (s.dungeon.cells[t.r][t.c].type === 'trap' && d.val < 6) score -= 45;
+              if (cell.type === 'trap' && d.val < region.trap.disarm) score -= 45;
               score += rand() * 2;
               if (score > bestScore) {
                 bestScore = score;
@@ -239,5 +260,5 @@ for (let g = 0; g < GAMES; g++) {
 }
 
 console.log(
-  `Simulated ${GAMES} games across all 36 Hero×Region pairs: ${wins} wins, ${losses} losses (${((wins / GAMES) * 100).toFixed(1)}% win rate), avg ${(totalDungeonsCleared / GAMES).toFixed(2)} dungeons cleared, avg ${(totalTurns / GAMES).toFixed(1)} turns/game, max XP ${maxXp}.`
+  `Simulated ${GAMES} games across all ${HERO_LIST.length * REGION_LIST.length} Hero×Region pairs: ${wins} wins, ${losses} losses (${((wins / GAMES) * 100).toFixed(1)}% win rate), avg ${(totalDungeonsCleared / GAMES).toFixed(2)} dungeons cleared, avg ${(totalTurns / GAMES).toFixed(1)} turns/game, max XP ${maxXp}.`
 );

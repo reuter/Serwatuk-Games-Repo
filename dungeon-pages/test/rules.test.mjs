@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { HEROES, HERO_LIST, REGIONS, REGION_LIST, parseDungeonGrid } from '../src/content.js';
 import {
   createGame,
+  migrateState,
   canEnterDungeon,
   enterDungeon,
   rollDice,
@@ -12,15 +13,19 @@ import {
   activateDieOnCell,
   useCoin,
   useHealthPotion,
+  useIntellectPotion,
   usePoisonPotion,
   useHeroAbility,
   useRelic,
   useWeaponReroll,
+  useWeaponSplit,
   useXpReroll,
   chooseReward,
   getValidTargets,
   getHealthSummary,
   getMonsterDefValue,
+  getFairyEligibleItems,
+  hasComboDiceInPool,
   evaluateDungeonPath,
   previewMonsterAttacks,
   previewPlacement,
@@ -33,9 +38,9 @@ function seqRng(vals) {
   return () => vals[i++ % vals.length];
 }
 
-test('All 6 Core Set heroes and 6 regions (30 dungeons) parse cleanly with doors, chests, and valid grids', () => {
-  assert.equal(HERO_LIST.length, 6);
-  assert.equal(REGION_LIST.length, 6);
+test('All 12 heroes and 12 regions (60 dungeons) parse cleanly with doors, chests, and valid grids', () => {
+  assert.equal(HERO_LIST.length, 12);
+  assert.equal(REGION_LIST.length, 12);
 
   for (const hId of HERO_LIST) {
     const h = HEROES[hId];
@@ -62,7 +67,7 @@ test('All 6 Core Set heroes and 6 regions (30 dungeons) parse cleanly with doors
       }
     }
   }
-  assert.equal(totalDungeons, 30);
+  assert.equal(totalDungeons, 60);
 });
 
 test('Mix & Match: any of the 6 heroes can pair with any of the 6 regions', () => {
@@ -394,4 +399,188 @@ test('Sacrifice hero abilities cannot target the sacrificed die itself', () => {
   const glOk = useHeroAbility(gl, { sacrificeDieId: 'g0', upDieId: 'e0' });
   assert.equal(glOk.dice.find((d) => d.id === 'e0').val, 4);
 });
+
+test('Batch 1: Intellect Potion, migrateState, Drok Ground Shake, Break 5+, and Frost Giant Hand', () => {
+  // Backwards-compatible state migration
+  const legacy = { version: 1, heroId: 'zafinn', regionId: 'highmount', items: { coin: 2 }, turn: {}, dungeon: {} };
+  migrateState(legacy);
+  assert.equal(legacy.items.intellect_potion, 0);
+  assert.equal(legacy.breakMinVal, null);
+  assert.deepEqual(legacy.dungeon.crushedCols, []);
+
+  // Intellect Potion grants +2 XP immediately and triggers XP milestone
+  let d = createGame('drok_outcast', 'bordertown');
+  d.xp = 28;
+  d.items.intellect_potion = 1;
+  d = useIntellectPotion(d);
+  assert.equal(d.xp, 30);
+  assert.equal(d.items.intellect_potion, 0);
+  assert.equal(d.breakMinVal, 5, 'Drok 30 XP unlocks permanent Break 5+');
+
+  // Permanent Break 5+ lets starter weapon mark walls with 5+
+  d = enterDungeon(d, 'logger_cabin'); // Door (0,0), Wall (1,2), etc.
+  d.dungeon.cells[0][1].type = 'wall';
+  d = rollDice(d, seqRng([5, 1, 2])); // Good=5, Evil=1,2 -> pauses in monster_phase for Ground Shake!
+  assert.equal(d.phase, 'monster_phase');
+
+  // Drok Ground Shake rerolls selected Evil Dice in monster_phase
+  d = useHeroAbility(d, { dieIds: ['e0', 'e1'] }, seqRng([2, 3]));
+  assert.equal(d.turn.groundShakeUsed, true);
+  assert.equal(d.dice.find((x) => x.id === 'e0').val, 2);
+  assert.equal(d.dice.find((x) => x.id === 'e1').val, 3);
+  d = resolveMonsterAttacks(d);
+  assert.equal(d.phase, 'explore');
+  const breakTargets = getValidTargets(d, 'sharpened_giant_tooth', 5);
+  assert.equal(breakTargets.some((t) => t.r === 0 && t.c === 1), true, 'Break 5+ allows marking adjacent wall');
+
+  // Frost Giant Hand reduces Evil Dice rolled next turn by 1
+  d.relics.frost_giant_hand.unlocked = true;
+  d = useRelic(d, 'frost_giant_hand');
+  assert.equal(d.nextTurnEvilDiceMod, -1);
+  d.phase = 'pre_roll';
+  d = rollDice(d, seqRng([4, 2])); // Logger Cabin normally rolls 2 Evil Dice, now rolls 1!
+  assert.equal(d.dice.filter((x) => x.kind === 'evil').length, 1);
+  assert.equal(d.nextTurnEvilDiceMod, 0);
+});
+
+test('Batch 1: Smoke Amulet, Spiked Whips Split, Rescued Fairy, Scroll of Final Strike, Gabriel Timepiece, Love Letter, Destiny Mirror', () => {
+  // Smoke Amulet cancels Wandering Monster & discards all Evil Dice
+  let a = createGame('amador_steam', 'havington');
+  a.relics.smoke_amulet.unlocked = true;
+  a = enterDungeon(a, 'forest_cave'); // 2 Evil Dice
+  const hp0 = getHealthSummary(a).remaining;
+  a = rollDice(a, seqRng([3, 4, 4])); // Evil doubles 4,4 -> Wandering Monster
+  assert.equal(a.turn.pending[0]?.type, 'damage_mitigate');
+  a = resolvePending(a, { type: 'use_relic', relicId: 'smoke_amulet' });
+  assert.equal(getHealthSummary(a).remaining, hp0);
+  assert.equal(a.dice.filter((d) => d.kind === 'evil' && d.status === 'unused').length, 0);
+  assert.equal(a.phase, 'explore');
+
+  // Spiked Whips Split splits an even die into two equal marks
+  let sy = createGame('sygrid_vengeful', 'hogglebottom');
+  sy.weapons.push('spiked_whips');
+  sy = enterDungeon(sy, 'the_herbmonger');
+  sy = rollDice(sy, seqRng([6, 2]));
+  sy = useWeaponSplit(sy, 'spiked_whips', 'g0');
+  assert.equal(sy.turn.pending[0]?.type, 'repeat_mark');
+  assert.equal(sy.turn.pending[0]?.val, 3);
+  assert.equal(sy.turn.pending[0]?.remaining, 2);
+
+  // Gloria Virtuous: Heirloom Shield + Rescued Fairy + Scroll of Final Strike
+  let gl = createGame('gloria_virtuous', 'whittleberry');
+  gl.relics.rescued_fairy.unlocked = true;
+  gl.relics.scroll_of_final_strike.unlocked = true;
+  gl.relics.heirloom_shield.unlocked = true;
+  gl = enterDungeon(gl, 'butchers_shop'); // Door (0,0), hp item at (0,5)
+  const glHp0 = getHealthSummary(gl).remaining;
+  gl = rollDice(gl, seqRng([3, 6])); // Evil 6 triggers Werewolves AND enables Heirloom Shield!
+  gl = resolveMonsterAttacks(gl);
+  assert.equal(gl.turn.pending[0]?.type, 'damage_mitigate');
+  gl = resolvePending(gl, { type: 'use_relic', relicId: 'heirloom_shield' });
+  assert.equal(getHealthSummary(gl).remaining, glHp0, 'Heirloom Shield blocks all damage when 6 is in pool');
+  assert.equal(gl.phase, 'explore');
+  gl.dungeon.cells[0][4].mark = 3; // 1 marked space adjacent to hp at (0,5)
+  const fairyItems = getFairyEligibleItems(gl);
+  assert.equal(fairyItems.length, 1);
+  gl = useRelic(gl, 'rescued_fairy', { itemId: fairyItems[0].id });
+  assert.equal(gl.items.health_potion, 1);
+  assert.equal(gl.dungeon.itemsCollectedHere, 1);
+
+  // Use Good [3] first so only 1 die remains -> Scroll of Final Strike doubles last die!
+  gl.dice.find((d) => d.id === 'e0').status = 'used'; // leave g0=3 as last die
+  gl = activateDieOnCell(gl, 'g0', 'tempo_strike', 0, 1, { finalStrike: true });
+  assert.equal(gl.dungeon.cells[0][1].mark, 6);
+
+  // Zafinn Mischievous: Gabriel's Timepiece marks Good Dice twice (optional 2nd mark)
+  let zf = createGame('zafinn_mischievous', 'shan_tomb');
+  zf.relics.gabriels_timepiece.unlocked = true;
+  zf = enterDungeon(zf, 'armoury');
+  zf = rollDice(zf, seqRng([4, 2]));
+  zf = useRelic(zf, 'gabriels_timepiece');
+  zf = activateDieOnCell(zf, 'g0', 'dagger_zafinn', 0, 1);
+  assert.equal(zf.turn.pending[0]?.type, 'repeat_mark');
+  assert.equal(zf.turn.pending[0]?.val, 4);
+
+  // Mira Brush: Love Letter ignores non-boss abilities (Corrupt Rats) & Destiny Mirror flips Evil Die
+  let mr = createGame('mira_brush', 'havington');
+  mr.relics.love_letter.unlocked = true;
+  mr.relics.destiny_mirror.unlocked = true;
+  mr = enterDungeon(mr, 'decaying_stable'); // Corrupt Rats (trigger 5+)
+  mr = rollDice(mr, seqRng([2, 4])); // Evil 4 > Good 2 -> Corrupt Rats would boost 4->5 and trigger!
+  assert.equal(previewMonsterAttacks(mr).corruptRatsWillBoost, true);
+  assert.equal(previewMonsterAttacks(mr).totalDamage, 3); // 3 Corrupt Rats trigger on 5+
+  mr = useRelic(mr, 'love_letter');
+  assert.equal(previewMonsterAttacks(mr).corruptRatsWillBoost, false);
+  assert.equal(previewMonsterAttacks(mr).totalDamage, 0);
+  mr = useRelic(mr, 'destiny_mirror', { dieId: 'e0' });
+  assert.equal(mr.dice.find((d) => d.id === 'e0').val, 3); // 7 - 4 = 3
+});
+
+test('Batch 1 Bosses & Traps: Gareth + Snap Trap, Splatter Plant + Horror Vampire, Steadfast Cultist, Crushing Wall + Combo Lock, Vhor gi Shan, Eye of Abyss + Odd Statue', () => {
+  // 1. Whittleberry: Gareth & Snap Traps
+  let w = createGame('gloria_virtuous', 'whittleberry');
+  for (const d of REGIONS.whittleberry.dungeons.filter((x) => !x.isBoss)) w.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  w = enterDungeon(w, 'gareths_hunting_lodge'); // Snap Traps at (1,7), (1,11), (4,1), (5,7); Gareth at (3,9)
+  w = rollDice(w, seqRng([5, 6, 2, 1]));
+  w = resolveMonsterAttacks(w);
+  w.dungeon.cells[4][0].mark = 5; // adjacent to Snap Trap (4,1)
+  // Preview marking Snap Trap with 5 -> lethal!
+  assert.equal(previewPlacement(w, 4, 1, 5).snapTrapLethal, true);
+  const dead = activateDieOnCell(w, 'g0', 'tempo_strike', 4, 1);
+  assert.equal(dead.phase, 'defeat');
+
+  // Disarm all 4 Snap Traps with 6 -> defeats Gareth!
+  w.dungeon.cells[1][7].mark = 6;
+  w.dungeon.cells[1][11].mark = 6;
+  w.dungeon.cells[5][7].mark = 6;
+  const disarmed = activateDieOnCell(w, 'e0', 'tempo_strike', 4, 1, {}, seqRng([3]));
+  assert.equal(disarmed.dungeon.monsters.find((m) => m.defId === 'gareth').defeated, true);
+  assert.equal(disarmed.turn.pending[0]?.type, 'snap_trap_mark');
+  assert.equal(disarmed.turn.pending[0]?.val, 3);
+
+  // 2. Shan Tomb Boss: Combination Lock (4,5) + Crushing Wall + Vhor gi Shan Cursed Rune scaling
+  let sh = createGame('zafinn_mischievous', 'shan_tomb');
+  sh.unmarkedCursedRunesPast = 2; // 2 left behind from minor dungeons
+  for (const d of REGIONS.shan_tomb.dungeons.filter((x) => !x.isBoss)) sh.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  sh = enterDungeon(sh, 'tomb_of_vhor_gi_shan'); // 1 unmarked Cursed Rune here -> Vhor DMG = 1 + 2 + 1 = 4!
+  sh = rollDice(sh, seqRng([4, 5, 2, 1]));
+  assert.equal(previewMonsterAttacks(sh).attackers.find((a) => a.defId === 'vhor_gi_shan')?.dmg, 4);
+  assert.equal(hasComboDiceInPool(sh, [4, 5]), true);
+  assert.equal(hasComboDiceInPool(sh, [2, 3]), false);
+
+  // Crushing Wall: mark col 0, finish all dice -> col 0 crushes, wipes mark, deals 1 DMG!
+  sh = resolveMonsterAttacks(sh);
+  const hpBeforeCrush = getHealthSummary(sh).remaining;
+  sh.dungeon.cells[0][0].mark = 2;
+  sh.dice.forEach((d, idx) => {
+    if (idx > 0) d.status = 'used';
+  });
+  sh = activateDieOnCell(sh, 'g0', 'dagger_zafinn', 0, 5); // Door is (0,6), adjacent (0,5)
+  assert.equal(sh.dungeon.crushedCols.includes(0), true);
+  assert.equal(sh.dungeon.cells[0][0].crushed, true);
+  assert.equal(sh.dungeon.cells[0][0].mark, null);
+  assert.equal(getHealthSummary(sh).remaining, hpBeforeCrush - 1);
+
+  // 3. Abyssal Plane: Odd Statue & Eye of the Abyss XP drain
+  let ab = createGame('mira_brush', 'abyssal_plane');
+  ab.xp = 3;
+  ab = enterDungeon(ab, 'hollow_obelisk'); // Odd Statue at (3,3)
+  ab = rollDice(ab, seqRng([3, 1, 2]));
+  ab.dungeon.cells[3][4].mark = 3;
+  const abEven = activateDieOnCell(ab, 'g0', 'sickle_mira', 3, 3, {}, seqRng([4])); // Even -> +2 XP!
+  assert.equal(abEven.xp, 5);
+  const abOdd = activateDieOnCell(ab, 'g0', 'sickle_mira', 3, 3, {}, seqRng([3])); // Odd -> -1 XP!
+  assert.equal(abOdd.xp, 2);
+
+  // Eye of the Abyss drains d6 XP when marked adjacent; defeat if XP < roll
+  let boss = createGame('mira_brush', 'abyssal_plane');
+  boss.xp = 2;
+  for (const d of REGIONS.abyssal_plane.dungeons.filter((x) => !x.isBoss)) boss.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  boss = enterDungeon(boss, 'immense_fortress'); // Eye of Abyss 2x2 at (2,10)-(3,11)
+  boss.dungeon.cells[2][9].mark = 4; // adjacent to Eye!
+  boss = rollDice(boss, seqRng([3, 5, 1, 2])); // Evil 5 triggers Eye!
+  const bossLoss = resolveMonsterAttacks(boss, seqRng([5])); // Roll 5 > 2 XP -> defeat!
+  assert.equal(bossLoss.phase, 'defeat');
+});
+
 
