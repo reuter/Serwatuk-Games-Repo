@@ -54,16 +54,20 @@ export function getHealthSummary(state) {
   let unlockedTotal = 0;
   let maxTotal = 0;
   let nextLockedIdx = -1;
+  let poisonedTotal = 0;
   state.health.groups.forEach((g, idx) => {
+    const p = g.poisoned || 0;
+    poisonedTotal += p;
     maxTotal += g.size;
     if (g.unlocked) {
-      unlockedTotal += g.size;
-      remaining += g.size - g.used;
-    } else if (nextLockedIdx === -1) {
+      const cap = Math.max(0, g.size - p);
+      unlockedTotal += cap;
+      remaining += Math.max(0, cap - g.used);
+    } else if (nextLockedIdx === -1 && g.size - p > 0) {
       nextLockedIdx = idx;
     }
   });
-  return { remaining, unlockedTotal, maxTotal, nextLockedIdx };
+  return { remaining, unlockedTotal, maxTotal, nextLockedIdx, poisonedTotal };
 }
 
 export function addLog(state, msg) {
@@ -107,19 +111,37 @@ export function migrateState(state) {
   if (!state || typeof state !== 'object') return state;
   if (!state.items) state.items = {};
   if (typeof state.items.intellect_potion !== 'number') state.items.intellect_potion = 0;
+  if (typeof state.items.speed_potion !== 'number') state.items.speed_potion = 0;
+  if (typeof state.items.strength_potion !== 'number') state.items.strength_potion = 0;
   if (state.breakMinVal === undefined) state.breakMinVal = null;
   if (typeof state.nextTurnEvilDiceMod !== 'number') state.nextTurnEvilDiceMod = 0;
   if (typeof state.unmarkedCursedRunesPast !== 'number') state.unmarkedCursedRunesPast = 0;
+  if (typeof state.poisonedHpCount !== 'number') state.poisonedHpCount = 0;
+  if (state.health && Array.isArray(state.health.groups)) {
+    for (const g of state.health.groups) {
+      if (typeof g.poisoned !== 'number') g.poisoned = 0;
+    }
+  }
   if (state.dungeon) {
     if (!Array.isArray(state.dungeon.crushedCols)) state.dungeon.crushedCols = [];
     if (typeof state.dungeon.itemsCollectedHere !== 'number') state.dungeon.itemsCollectedHere = 0;
     if (typeof state.dungeon.crushingWall !== 'boolean') state.dungeon.crushingWall = false;
+    if (typeof state.dungeon.finalScore !== 'boolean') state.dungeon.finalScore = false;
+    if (typeof state.dungeon.strengthBreak !== 'boolean') state.dungeon.strengthBreak = false;
   }
   if (state.turn) {
     if (typeof state.turn.corruptRatsApplied !== 'boolean') state.turn.corruptRatsApplied = false;
+    if (typeof state.turn.corruptDragonApplied !== 'boolean') state.turn.corruptDragonApplied = false;
     if (typeof state.turn.groundShakeUsed !== 'boolean') state.turn.groundShakeUsed = false;
+    if (typeof state.turn.twoOfAKindUsed !== 'boolean') state.turn.twoOfAKindUsed = false;
+    if (!Array.isArray(state.turn.naturalDoublesVals)) state.turn.naturalDoublesVals = [];
+    if (typeof state.turn.goodNaturalDoubles !== 'boolean') state.turn.goodNaturalDoubles = false;
     if (typeof state.turn.attackedThisTurn !== 'boolean') state.turn.attackedThisTurn = false;
     if (typeof state.turn.heirloomShieldActive !== 'boolean') state.turn.heirloomShieldActive = false;
+    if (typeof state.turn.heavyPlatemailActive !== 'boolean') state.turn.heavyPlatemailActive = false;
+    if (typeof state.turn.ignoreOneWall !== 'boolean') state.turn.ignoreOneWall = false;
+    if (typeof state.turn.luteNullifyAll !== 'number') state.turn.luteNullifyAll = 0;
+    if (typeof state.turn.luteNullifyNonBoss !== 'number') state.turn.luteNullifyNonBoss = 0;
     if (typeof state.turn.gabrielTimepieceActive !== 'boolean') state.turn.gabrielTimepieceActive = false;
     if (typeof state.turn.ignoreNonBossAbilities !== 'boolean') state.turn.ignoreNonBossAbilities = false;
   }
@@ -132,11 +154,16 @@ function emptyTurnState() {
     wanderingResolved: false,
     merfolkApplied: false,
     corruptRatsApplied: false,
+    corruptDragonApplied: false,
     monstersAttacked: false,
     rangeMod: 0,
     rangeThroughMonsters: false,
+    ignoreOneWall: false,
     finesseUsed: false,
     groundShakeUsed: false,
+    twoOfAKindUsed: false,
+    naturalDoublesVals: [],
+    goodNaturalDoubles: false,
     xpRerollGoodUsed: false,
     xpRerollEvilUsed: false,
     xpRerollAllUsed: false,
@@ -144,6 +171,9 @@ function emptyTurnState() {
     relicOncePerTurnUsed: {},
     shadowCloakActive: false,
     heirloomShieldActive: false,
+    heavyPlatemailActive: false,
+    luteNullifyAll: 0,
+    luteNullifyNonBoss: 0,
     gabrielTimepieceActive: false,
     ignoreNonBossAbilities: false,
     attackedThisTurn: false,
@@ -185,11 +215,13 @@ export function createGame(heroId = 'zafinn', regionId = null) {
     hasRerollAll: false,
     nextTurnEvilDiceMod: 0,
     unmarkedCursedRunesPast: 0,
+    poisonedHpCount: 0,
     health: {
       groups: hero.healthGroups.map((size, idx) => ({
         size,
         unlocked: idx === 0,
         used: 0,
+        poisoned: 0,
       })),
     },
     weapons: [starterWeapon.id],
@@ -202,6 +234,8 @@ export function createGame(heroId = 'zafinn', regionId = null) {
       poison_potion: 0,
       teleport_potion: 0,
       intellect_potion: 0,
+      speed_potion: 0,
+      strength_potion: 0,
     },
     completedDungeons: {},
     dungeon: null,
@@ -328,6 +362,12 @@ export function getMonsterDefValue(state, monster) {
     if (aliveOrcs === 1) def = 5;
   } else if (!ignoreAbility && mdef.id === 'steadfast_cultist') {
     def = Math.min(6, mdef.def + (state.dungeon.itemsCollectedHere || 0));
+  } else if (!ignoreAbility && mdef.id === 'steadfast_merfolk') {
+    const aliveMerfolk = state.dungeon.monsters.filter((m) => !m.defeated && m.defId === 'steadfast_merfolk').length;
+    def = Math.min(6, mdef.def + aliveMerfolk);
+  } else if (mdef.id === 'steadfast_dragons') {
+    const aliveDragons = state.dungeon.monsters.filter((m) => !m.defeated && m.defId === 'steadfast_dragons').length;
+    if (aliveDragons === 1) def = 6;
   }
   if (state.tactics) def = Math.max(1, def - 1);
   return def;
@@ -384,6 +424,7 @@ export function countGrimVampireReduction(dungeon) {
 export function getAvailableDamageMitigationRelics(state, source = '') {
   const hero = getHero(state);
   const avail = [];
+  const activeDice = state.dice.filter((d) => d.status !== 'sacrificed' && d.status !== 'discarded');
   for (const rDef of hero.relics) {
     const st = state.relics[rDef.id];
     if (!st || !st.unlocked || st.chargesLeft <= 0) continue;
@@ -393,18 +434,27 @@ export function getAvailableDamageMitigationRelics(state, source = '') {
       avail.push({ relicId: rDef.id, baseId: base, name: rDef.name, block: 1 });
     } else if (base === 'heirloom_platemail') {
       avail.push({ relicId: rDef.id, baseId: base, name: rDef.name, block: 2 });
+    } else if (base === 'heavy_platemail') {
+      avail.push({ relicId: rDef.id, baseId: base, name: rDef.name, block: 99 });
+    } else if (base === 'scarlet_tunic') {
+      const evenCount = activeDice.filter((d) => d.val % 2 === 0).length;
+      if (evenCount > 0) {
+        avail.push({ relicId: rDef.id, baseId: base, name: rDef.name, block: evenCount });
+      }
     } else if (base === 'runed_shield') {
-      const hasSix = state.dice.some((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === 6);
-      avail.push({ relicId: rDef.id, baseId: base, name: rDef.name, block: hasSix ? 2 : 1 });
+      const req = rDef.reqVal || 6;
+      const hasReq = activeDice.some((d) => d.val === req);
+      avail.push({ relicId: rDef.id, baseId: base, name: rDef.name, block: hasReq ? 2 : 1 });
     } else if (base === 'shadow_cloak') {
-      const goodSum = state.dice.filter((d) => d.kind === 'good' && d.status !== 'sacrificed' && d.status !== 'discarded').reduce((s, d) => s + d.val, 0);
-      const evilSum = state.dice.filter((d) => d.kind === 'evil' && d.status !== 'sacrificed' && d.status !== 'discarded').reduce((s, d) => s + d.val, 0);
+      const goodSum = activeDice.filter((d) => d.kind === 'good').reduce((s, d) => s + d.val, 0);
+      const evilSum = activeDice.filter((d) => d.kind === 'evil').reduce((s, d) => s + d.val, 0);
       if (goodSum > evilSum) {
         avail.push({ relicId: rDef.id, baseId: base, name: rDef.name, block: 99 });
       }
     } else if (base === 'heirloom_shield') {
-      const hasSix = state.dice.some((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === 6);
-      if (hasSix) {
+      const req = rDef.reqVal || 6;
+      const hasReq = activeDice.some((d) => d.val === req);
+      if (hasReq) {
         avail.push({ relicId: rDef.id, baseId: base, name: rDef.name, block: 99 });
       }
     } else if (base === 'smoke_amulet' && source === 'Wandering Monster') {
@@ -424,10 +474,14 @@ export function applyDamageRaw(state, amount, source) {
     addLog(state, `Heirloom Shield ignores ${amount} damage from ${source}.`);
     return 0;
   }
+  if (state.turn.heavyPlatemailActive) {
+    addLog(state, `Heavy Platemail ignores ${amount} damage from ${source}.`);
+    return 0;
+  }
   let left = amount;
   for (const g of state.health.groups) {
     if (!g.unlocked) continue;
-    const avail = g.size - g.used;
+    const avail = Math.max(0, g.size - (g.poisoned || 0) - g.used);
     const take = Math.min(avail, left);
     g.used += take;
     left -= take;
@@ -448,7 +502,7 @@ export function applyDamageRaw(state, amount, source) {
   return dealt;
 }
 
-function queueOrApplyDamage(state, amount, source, onAfter = null) {
+function queueOrApplyDamage(state, amount, source, onAfter = null, extra = {}) {
   if (amount <= 0) {
     if (onAfter) runAfterDamage(state, 0, onAfter);
     return;
@@ -463,14 +517,22 @@ function queueOrApplyDamage(state, amount, source, onAfter = null) {
     if (onAfter) runAfterDamage(state, 0, onAfter);
     return;
   }
+  if (state.turn.heavyPlatemailActive) {
+    addLog(state, `Heavy Platemail ignores ${amount} damage from ${source}.`);
+    if (onAfter) runAfterDamage(state, 0, onAfter);
+    return;
+  }
   const mitigators = getAvailableDamageMitigationRelics(state, source);
   const hp = getHealthSummary(state);
   const canPopHealthPot = state.items.health_potion > 0 && hp.nextLockedIdx !== -1 && hp.remaining <= amount;
-  if (mitigators.length > 0 || canPopHealthPot) {
+  const maestroDmg = extra.maestroDmg || 0;
+  const canMaestroCoin = maestroDmg > 0 && state.items.coin > 0;
+  if (mitigators.length > 0 || canPopHealthPot || canMaestroCoin) {
     state.turn.pending.unshift({
       type: 'damage_mitigate',
       amount,
       source,
+      maestroDmg,
       onAfter,
     });
   } else {
@@ -515,8 +577,9 @@ export function previewMonsterAttacks(state) {
   if (!dungeon) return { attackers: [], totalDamage: 0, specials: [] };
 
   const ignoreNonBoss = Boolean(state.turn?.ignoreNonBossAbilities);
-  const activeEvil = state.dice.filter((d) => d.kind === 'evil' && d.status !== 'discarded' && d.status !== 'sacrificed');
-  const activeGood = state.dice.filter((d) => d.kind === 'good' && d.status !== 'discarded' && d.status !== 'sacrificed');
+  const activeDice = state.dice.filter((d) => d.status !== 'discarded' && d.status !== 'sacrificed');
+  const activeEvil = activeDice.filter((d) => d.kind === 'evil');
+  const activeGood = activeDice.filter((d) => d.kind === 'good');
   const goodSum = activeGood.reduce((s, d) => s + d.val, 0);
   const evilSum = activeEvil.reduce((s, d) => s + d.val, 0);
 
@@ -524,6 +587,9 @@ export function previewMonsterAttacks(state) {
   const corruptRatsWillBoost = hasCorruptRats && !state.turn.corruptRatsApplied && activeEvil.length > 0 && evilSum > goodSum;
 
   const evilVals = activeEvil.map((d) => (corruptRatsWillBoost ? Math.min(6, d.val + 1) : d.val));
+  const poolVals = activeDice.map((d) => (d.kind === 'evil' && corruptRatsWillBoost ? Math.min(6, d.val + 1) : d.val));
+  const uniquePoolCount = new Set(poolVals).size;
+
   const attackers = [];
   const specials = [];
   let totalDamage = 0;
@@ -536,6 +602,9 @@ export function previewMonsterAttacks(state) {
   let stunningSpidersCount = 0;
   let abyssalOutsiderTriggered = false;
   let eyeOfAbyssTriggered = false;
+  let poisonSerpentCount = 0;
+  let fazDinderIds = [];
+  let maestroDmg = 0;
 
   const markedThrees = countMarkedValue(dungeon, 3);
   const aliveTrolls = dungeon.monsters.filter((m) => !m.defeated && m.defId === 'berserk_troll').length;
@@ -569,16 +638,23 @@ export function previewMonsterAttacks(state) {
         if (aliveTrolls === 1) dmg += 1;
       } else if (mdef.id === 'vhor_gi_shan') {
         dmg = 1 + (state.unmarkedCursedRunesPast || 0) + unmarkedTrapsHere;
+      } else if (mdef.id === 'the_maestro') {
+        dmg = uniquePoolCount;
+      } else if (mdef.id === 'berserk_rats' && !monIgnore) {
+        if (evilSum > goodSum) dmg += 1;
+      } else if (mdef.id === 'koraviss') {
+        dmg = mdef.dmg + (state.poisonedHpCount || 0);
       }
 
-      attackers.push({ monsterId: mon.id, name: mdef.name, dmg, defId: mdef.id });
-      totalDamage += dmg;
+      attackers.push({ monsterId: mon.id, name: mdef.name, dmg, defId: mdef.id, isBoss: Boolean(mdef.isBoss), nullified: false });
 
       if (!monIgnore && (mdef.baseId === 'frozen_guardian' || mdef.id === 'frozen_guardian')) frozenTriggered = true;
       if (!monIgnore && mdef.id === 'hunting_spiders') spidersTriggered = true;
       if (mdef.id === 'king_tritus') tritusTriggered = true;
       if (mdef.id === 'stunning_spider') stunningSpidersCount += 1;
       if (!monIgnore && mdef.id === 'abyssal_outsider') abyssalOutsiderTriggered = true;
+      if (!monIgnore && mdef.id === 'poison_serpent') poisonSerpentCount += 1;
+      if (mdef.id === 'faz_dinder') fazDinderIds.push(mon.id);
       if (mdef.id === 'eye_of_the_abyss') {
         let hasAdjMark = false;
         for (let r = 0; r < dungeon.height && !hasAdjMark; r++) {
@@ -595,6 +671,40 @@ export function previewMonsterAttacks(state) {
     if (mdef.id === 'vodan' && evilVals.includes(1)) vodanTriggered = true;
   }
 
+  // Apply Heartstring Lute (all monsters) and Lute (non-boss only), silencing highest damage first
+  let nullNonBoss = state.turn?.luteNullifyNonBoss || 0;
+  let nullAll = state.turn?.luteNullifyAll || 0;
+  if (nullNonBoss > 0 || nullAll > 0) {
+    const byDmgDesc = [...attackers].filter((a) => a.dmg > 0).sort((a, b) => b.dmg - a.dmg);
+    for (const a of byDmgDesc) {
+      if (!a.isBoss && nullNonBoss > 0) {
+        a.dmg = 0;
+        a.nullified = true;
+        nullNonBoss -= 1;
+      }
+    }
+    for (const a of byDmgDesc) {
+      if (!a.nullified && nullAll > 0) {
+        a.dmg = 0;
+        a.nullified = true;
+        nullAll -= 1;
+      }
+    }
+  }
+
+  for (const a of attackers) {
+    totalDamage += a.dmg;
+    if (a.defId === 'the_maestro' && a.dmg > 0) maestroDmg += a.dmg;
+  }
+
+  // Linemen Goblin: triggers if Evil Dice trigger ANY monster(s)
+  const linemenGoblinIds =
+    !ignoreNonBoss && attackers.length > 0
+      ? getUndefeatedMonsters(dungeon)
+          .filter((m) => m.defId === 'linemen_goblin')
+          .map((m) => m.id)
+      : [];
+
   if (frozenTriggered) specials.push('Frozen Guardian: discard 1 unused Good Die if damaged');
   if (spidersTriggered) specials.push('Hunting Spiders: decrease all Good Dice by 2 (min 1)');
   if (tritusTriggered) specials.push('King Tritus: spend a Good Die on Underwater or take +1 DMG');
@@ -603,10 +713,15 @@ export function previewMonsterAttacks(state) {
   if (stunningSpidersCount > 0) specials.push(`Stunning Spider: -${stunningSpidersCount} Range this turn (min 1)`);
   if (abyssalOutsiderTriggered) specials.push('Abyssal Outsider: lose 1 earned XP if damaged');
   if (eyeOfAbyssTriggered) specials.push('Eye of the Abyss: roll d6 & lose that much earned XP (or lose!)');
+  if (poisonSerpentCount > 0) specials.push(`Poison Serpent: circle & cross out ${poisonSerpentCount} unearned + if damaged`);
+  if (linemenGoblinIds.length > 0) specials.push(`Linemen Goblin: mark [1] diagonal to Goblin or a 1 (else 1 DMG)`);
+  if (fazDinderIds.length > 0) specials.push(`Faz Dinder: mark [3] diagonal to Boss or a 3`);
+  if (maestroDmg > 0) specials.push(`The Maestro: may spend Coins (-2 DMG each) when taking damage`);
 
   return {
     attackers,
     totalDamage,
+    maestroDmg,
     specials,
     corruptRatsWillBoost,
     frozenTriggered,
@@ -617,6 +732,9 @@ export function previewMonsterAttacks(state) {
     stunningSpidersCount,
     abyssalOutsiderTriggered,
     eyeOfAbyssTriggered,
+    poisonSerpentCount,
+    linemenGoblinIds,
+    fazDinderIds,
   };
 }
 
@@ -634,9 +752,33 @@ function applyCorruptMerfolkBoost(state) {
   }
 }
 
+function applyCorruptDragonBoost(state) {
+  if (state.turn.corruptDragonApplied || !state.dungeon) return;
+  state.turn.corruptDragonApplied = true;
+  const dragon = state.dungeon.monsters.find((m) => !m.defeated && m.defId === 'corrupt_dragon');
+  if (!dragon) return;
+  let adjMarked = 0;
+  for (let r = 0; r < state.dungeon.height; r++) {
+    for (let c = 0; c < state.dungeon.width; c++) {
+      if (state.dungeon.cells[r][c].mark !== null && isAdjacentToMonster(state.dungeon, r, c, dragon)) {
+        adjMarked++;
+      }
+    }
+  }
+  if (adjMarked > 0) {
+    for (const d of state.dice) {
+      if (d.kind === 'evil' && d.status === 'unused') {
+        d.val = Math.min(6, d.val + adjMarked);
+      }
+    }
+    addLog(state, `Corrupt Dragon (+${adjMarked} adj marks): Evil Dice increased by ${adjMarked} (max 6).`);
+  }
+}
+
 function finalizePostWandering(state) {
   if (state.phase === 'defeat') return;
   applyCorruptMerfolkBoost(state);
+  applyCorruptDragonBoost(state);
 
   const preview = previewMonsterAttacks(state);
   const hero = getHero(state);
@@ -691,6 +833,16 @@ export function rollDice(state, rng = defaultRng, options = {}) {
     dice.push({ id: `e${i}`, kind: 'evil', val: v, naturalVal: v, status: 'unused' });
   }
   next.dice = dice;
+
+  // Record natural doubles across all dice (for Krete & Kreeg Two of a Kind) and Good doubles (for Stunning Bats)
+  const counts = {};
+  for (const d of dice) counts[d.naturalVal] = (counts[d.naturalVal] || 0) + 1;
+  next.turn.naturalDoublesVals = Object.keys(counts)
+    .map(Number)
+    .filter((v) => counts[v] >= 2)
+    .sort((a, b) => a - b);
+  const goodVals = dice.filter((d) => d.kind === 'good').map((d) => d.naturalVal);
+  next.turn.goodNaturalDoubles = goodVals.length >= 2 && new Set(goodVals).size < goodVals.length;
 
   const gStr = dice.filter((d) => d.kind === 'good').map((d) => d.val).join(', ') || 'none';
   const eStr = dice.filter((d) => d.kind === 'evil').map((d) => d.val).join(', ') || 'none';
@@ -780,11 +932,14 @@ export function resolveMonsterAttacks(state, rng = defaultRng) {
     frozenTriggered: preview.frozenTriggered,
     tritusTriggered: preview.tritusTriggered,
     abyssalOutsiderTriggered: preview.abyssalOutsiderTriggered,
+    poisonSerpentCount: preview.poisonSerpentCount,
+    linemenGoblinIds: preview.linemenGoblinIds,
+    fazDinderIds: preview.fazDinderIds,
   };
 
   if (preview.totalDamage > 0) {
     const src = preview.attackers.filter((a) => a.dmg > 0).map((a) => `${a.name} (${a.dmg})`).join(', ');
-    queueOrApplyDamage(next, preview.totalDamage, src || 'Monsters', afterInfo);
+    queueOrApplyDamage(next, preview.totalDamage, src || 'Monsters', afterInfo, { maestroDmg: preview.maestroDmg });
   } else {
     finalizePostMonsterAttacks(next, 0, afterInfo);
   }
@@ -810,12 +965,50 @@ function finalizePostMonsterAttacks(state, dealt, info) {
     state.xp = Math.max(0, state.xp - 1);
     addLog(state, `Abyssal Outsider: drained 1 earned XP (${state.xp} XP left).`);
   }
+  if (info.poisonSerpentCount > 0 && dealt > 0) {
+    let poisonedNow = 0;
+    for (let i = 0; i < info.poisonSerpentCount; i++) {
+      const targetGroup = state.health.groups.find((g) => !g.unlocked && (g.poisoned || 0) < g.size);
+      if (targetGroup) {
+        targetGroup.poisoned = (targetGroup.poisoned || 0) + 1;
+        state.poisonedHpCount = (state.poisonedHpCount || 0) + 1;
+        poisonedNow++;
+      }
+    }
+    if (poisonedNow > 0) {
+      addLog(state, `Poison Serpent: crossed out & circled ${poisonedNow} unearned + (${state.poisonedHpCount} total).`);
+    }
+  }
+  // Linemen Goblin & Faz Dinder forced diagonal marks
+  if (info.linemenGoblinIds && info.linemenGoblinIds.length > 0) {
+    for (const mId of info.linemenGoblinIds) {
+      const tgts = getForceMarkTargets(state, mId, 1);
+      if (tgts.length > 0) {
+        state.turn.pending.push({ type: 'force_mark', val: 1, monsterId: mId, source: 'Linemen Goblin' });
+        addLog(state, 'Linemen Goblin: choose a space diagonal to it or a [1] to mark [1].');
+      } else {
+        addLog(state, 'Linemen Goblin: no diagonal space available — taking 1 damage!');
+        queueOrApplyDamage(state, 1, 'Linemen Goblin (no diagonal space)', { kind: 'check_turn_end' });
+      }
+    }
+  }
+  if (info.fazDinderIds && info.fazDinderIds.length > 0) {
+    for (const mId of info.fazDinderIds) {
+      const tgts = getForceMarkTargets(state, mId, 3);
+      if (tgts.length > 0) {
+        state.turn.pending.push({ type: 'force_mark', val: 3, monsterId: mId, source: 'Faz Dinder, Goldfoot', noDamageOnEmpty: true });
+        addLog(state, 'Faz Dinder: choose a space diagonal to him or a [3] to mark [3].');
+      }
+    }
+  }
   if (dealt > 0) {
     maybeOfferIvoryCrest(state);
   }
-  state.phase = 'explore';
-  addLog(state, 'Monster Phase complete. Activate dice to explore.');
-  checkExploreTurnProgress(state);
+  if (state.phase !== 'defeat') {
+    state.phase = 'explore';
+    addLog(state, 'Monster Phase complete. Activate dice to explore.');
+    checkExploreTurnProgress(state);
+  }
 }
 
 // --- Damage Mitigation Prompt Resolution ---
@@ -827,6 +1020,20 @@ export function resolveDamageMitigation(state, action) {
   pushUndo(next);
   const p = next.turn.pending[0];
 
+  if (action.type === 'maestro_coin') {
+    if (!p.maestroDmg || p.maestroDmg <= 0 || next.items.coin <= 0) return state;
+    next.items.coin -= 1;
+    const red = Math.min(2, p.maestroDmg);
+    p.maestroDmg = Math.max(0, p.maestroDmg - red);
+    p.amount = Math.max(0, p.amount - red);
+    addLog(next, `Spent 1 Coin against The Maestro: reduced damage by ${red} (${p.amount} remaining).`);
+    if (p.amount <= 0) {
+      next.turn.pending.shift();
+      if (p.onAfter) runAfterDamage(next, 0, p.onAfter);
+    }
+    return next;
+  }
+
   if (action.type === 'use_relic') {
     const hero = getHero(next);
     const rDef = getRelicDef(hero, action.relicId);
@@ -835,21 +1042,30 @@ export function resolveDamageMitigation(state, action) {
       return state;
     }
     const base = getRelicBaseId(rDef);
+    const activeDice = next.dice.filter((d) => d.status !== 'sacrificed' && d.status !== 'discarded');
     let block = 0;
     if (base === 'enchanted_chainmail') block = 1;
     else if (base === 'heirloom_platemail') block = 2;
-    else if (base === 'runed_shield') {
-      const hasSix = next.dice.some((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === 6);
-      block = hasSix ? 2 : 1;
+    else if (base === 'heavy_platemail') {
+      block = p.amount;
+      next.turn.heavyPlatemailActive = true;
+    } else if (base === 'scarlet_tunic') {
+      block = activeDice.filter((d) => d.val % 2 === 0).length;
+      if (block <= 0) return state;
+    } else if (base === 'runed_shield') {
+      const req = rDef.reqVal || 6;
+      const hasReq = activeDice.some((d) => d.val === req);
+      block = hasReq ? 2 : 1;
     } else if (base === 'shadow_cloak') {
-      const goodSum = next.dice.filter((d) => d.kind === 'good' && d.status !== 'sacrificed' && d.status !== 'discarded').reduce((s, d) => s + d.val, 0);
-      const evilSum = next.dice.filter((d) => d.kind === 'evil' && d.status !== 'sacrificed' && d.status !== 'discarded').reduce((s, d) => s + d.val, 0);
+      const goodSum = activeDice.filter((d) => d.kind === 'good').reduce((s, d) => s + d.val, 0);
+      const evilSum = activeDice.filter((d) => d.kind === 'evil').reduce((s, d) => s + d.val, 0);
       if (goodSum <= evilSum) return state;
       block = p.amount;
       next.turn.shadowCloakActive = true;
     } else if (base === 'heirloom_shield') {
-      const hasSix = next.dice.some((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === 6);
-      if (!hasSix) return state;
+      const req = rDef.reqVal || 6;
+      const hasReq = activeDice.some((d) => d.val === req);
+      if (!hasReq) return state;
       block = p.amount;
       next.turn.heirloomShieldActive = true;
     } else if (base === 'smoke_amulet') {
@@ -917,6 +1133,32 @@ export function useIntellectPotion(state) {
   return next;
 }
 
+export function useStrengthPotion(state) {
+  if ((state.items.strength_potion || 0) <= 0) return state;
+  if (!state.dungeon || state.dungeon.strengthBreak) return state;
+  if (state.phase === 'victory' || state.phase === 'defeat') return state;
+  const next = cloneState(state);
+  pushUndo(next);
+  next.items.strength_potion -= 1;
+  next.dungeon.strengthBreak = true;
+  addLog(next, 'Used Strength Potion: gained Break 5+ for the rest of this dungeon!');
+  return next;
+}
+
+export function useSpeedPotion(state, r, c, val, rng = defaultRng) {
+  if (state.phase !== 'explore' || state.turn.pending.length > 0) return state;
+  if ((state.items.speed_potion || 0) <= 0) return state;
+  if (val !== 1 && val !== 2 && val !== 3) return state;
+  const targets = getAllOpenTargets(state);
+  if (!targets.some((t) => t.r === r && t.c === c)) return state;
+  const next = cloneState(state);
+  pushUndo(next);
+  next.items.speed_potion -= 1;
+  addLog(next, `Used Speed Potion: marked [${val}] at (${r + 1},${c + 1}).`);
+  placeFreeMark(next, r, c, val, 'Speed Potion', rng);
+  return next;
+}
+
 export function useCoin(state, dieId, delta) {
   if (state.items.coin <= 0) return state;
   if (delta !== 1 && delta !== -1) return state;
@@ -968,6 +1210,25 @@ export function useHeroAbility(state, params = {}, rng = defaultRng) {
     nd.val = 7 - nd.val;
     next.turn.finesseUsed = true;
     addLog(next, `Finesse: flipped Good Die ${oldVal} → ${nd.val}.`);
+    return next;
+  }
+
+  // Krete & Kreeg's Two of a Kind: when natural doubles are rolled, change any one other die to match them (1/turn)
+  if (ab === 'two_of_a_kind') {
+    if (state.turn.twoOfAKindUsed || !state.turn.wanderingResolved || state.turn.pending.length > 0) return state;
+    const doublesVals = state.turn.naturalDoublesVals || [];
+    if (doublesVals.length === 0) return state;
+    const matchVal = Number(params.matchVal ?? doublesVals[0]);
+    if (!doublesVals.includes(matchVal)) return state;
+    const die = state.dice.find((d) => d.id === params.targetDieId && d.status === 'unused' && d.val !== matchVal);
+    if (!die) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    const nd = next.dice.find((d) => d.id === die.id);
+    const oldVal = nd.val;
+    nd.val = matchVal;
+    next.turn.twoOfAKindUsed = true;
+    addLog(next, `Two of a Kind: changed ${nd.kind} Die [${oldVal} → ${matchVal}] to match natural doubles.`);
     return next;
   }
 
@@ -1415,14 +1676,167 @@ export function useRelic(state, relicId, params = {}, rng = defaultRng) {
   if (base === 'heirloom_shield') {
     if (state.phase !== 'monster_phase' && state.phase !== 'explore') return state;
     if (state.turn.relicOncePerTurnUsed[relicId]) return state;
-    const hasSix = state.dice.some((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === 6);
-    if (!hasSix) return state;
+    const req = rDef.reqVal || 6;
+    const hasReq = state.dice.some((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === req);
+    if (!hasReq) return state;
     const next = cloneState(state);
     pushUndo(next);
     next.relics[relicId].chargesLeft -= 1;
     next.turn.relicOncePerTurnUsed[relicId] = true;
     next.turn.heirloomShieldActive = true;
-    addLog(next, 'Heirloom Shield activated (6 in pool): ignoring all damage this turn!');
+    addLog(next, `Heirloom Shield activated (${req} in pool): ignoring all damage this turn!`);
+    return next;
+  }
+
+  if (base === 'heavy_platemail') {
+    if (state.phase !== 'monster_phase' && state.phase !== 'explore') return state;
+    if (state.turn.heavyPlatemailActive) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    next.turn.relicOncePerTurnUsed[relicId] = true;
+    next.turn.heavyPlatemailActive = true;
+    addLog(next, 'Heavy Platemail activated: ignoring all damage for the rest of this turn!');
+    return next;
+  }
+
+  if (base === 'festarios_spyglass') {
+    if (state.phase !== 'monster_phase' && state.phase !== 'explore') return state;
+    if (state.turn.ignoreOneWall) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    next.turn.ignoreOneWall = true;
+    addLog(next, "Festario's Spyglass: may ignore 1 wall or locked door when counting range this turn!");
+    return next;
+  }
+
+  if (base === 'heartstring_lute' || base === 'lute') {
+    if (state.phase !== 'monster_phase' || state.turn.monstersAttacked) return state;
+    const req = rDef.reqVal || 4;
+    const count = state.dice.filter((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === req).length;
+    if (count <= 0) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    if (base === 'heartstring_lute') {
+      next.turn.luteNullifyAll = (next.turn.luteNullifyAll || 0) + count;
+      addLog(next, `Heartstring Lute: ${count}× [${req}] in pool — ${count} monster(s) deal no damage this turn!`);
+    } else {
+      next.turn.luteNullifyNonBoss = (next.turn.luteNullifyNonBoss || 0) + count;
+      addLog(next, `Lute: ${count}× [${req}] in pool — ${count} non-boss monster(s) deal no damage this turn!`);
+    }
+    return next;
+  }
+
+  if (base === 'liars_lyre') {
+    if (state.phase !== 'monster_phase' && state.phase !== 'explore') return state;
+    const gDie = state.dice.find((x) => x.id === params.goodDieId && x.kind === 'good' && x.status === 'unused');
+    const eDie = state.dice.find((x) => x.id === params.evilDieId && x.kind === 'evil' && x.status === 'unused');
+    if (!gDie || !eDie || gDie.val === eDie.val) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    const ng = next.dice.find((x) => x.id === gDie.id);
+    const ne = next.dice.find((x) => x.id === eDie.id);
+    const tmp = ng.val;
+    ng.val = ne.val;
+    ne.val = tmp;
+    addLog(next, `Liar's Lyre: swapped Good [${tmp}→${ng.val}] with Evil [${ng.val}→${ne.val}].`);
+    return next;
+  }
+
+  if (base === 'wand_of_shrinking') {
+    if (state.phase !== 'monster_phase' && state.phase !== 'explore') return state;
+    const d = state.dice.find((x) => x.id === params.dieId && x.status === 'unused' && x.val > 1);
+    if (!d) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    const nd = next.dice.find((x) => x.id === d.id);
+    const oldVal = nd.val;
+    nd.val = Math.max(1, nd.val - 1);
+    addLog(next, `Wand of Shrinking: decreased ${nd.kind} Die [${oldVal} → ${nd.val}].`);
+    return next;
+  }
+
+  if (base === 'ring_of_repeat') {
+    if ((state.phase !== 'monster_phase' && state.phase !== 'explore') || !state.turn.wanderingResolved) return state;
+    const unused = state.dice.filter((x) => x.status === 'unused');
+    const freq = {};
+    for (const d of unused) freq[d.val] = (freq[d.val] || 0) + 1;
+    const matching = unused.filter((d) => freq[d.val] >= 2);
+    if (matching.length === 0) return state;
+    const next = cloneState(state);
+    next.undoStack = [];
+    next.relics[relicId].chargesLeft -= 1;
+    const changes = [];
+    for (const m of matching) {
+      const nd = next.dice.find((x) => x.id === m.id);
+      const oldVal = nd.val;
+      nd.val = rng();
+      changes.push(`${nd.kind}[${oldVal}→${nd.val}]`);
+    }
+    addLog(next, `Ring of Repeat: rerolled matching dice ${changes.join(', ')}.`);
+    return next;
+  }
+
+  if (base === 'lucky_helm') {
+    if (state.phase !== 'explore' || state.turn.pending.length > 0) return state;
+    if (!state.turn.attackedThisTurn) return state;
+    const d = state.dice.find((x) => x.id === params.dieId && x.status === 'unused');
+    const { r, c } = params;
+    if (!d) return state;
+    const targets = getLuckyHelmTargets(state, d);
+    if (!targets.some((t) => t.r === r && t.c === c)) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    next.dice.find((x) => x.id === d.id).status = 'used';
+    next.turn.lastMarkedDieId = d.id;
+    addLog(next, `Lucky Helm: marked [${d.val}] next to item at (${r + 1},${c + 1}).`);
+    completeMarkCell(next, r, c, d.id, null, d.val, { freeSource: 'Lucky Helm' }, rng);
+    return next;
+  }
+
+  if (base === 'old_boots') {
+    if (state.phase !== 'explore' || state.turn.pending.length > 0) return state;
+    if (state.turn.relicOncePerTurnUsed[relicId]) return state;
+    const { r, c } = params;
+    const targets = getAdjacentToMarkedTargets(state, false);
+    if (!targets.some((t) => t.r === r && t.c === c)) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    next.turn.relicOncePerTurnUsed[relicId] = true;
+    addLog(next, `Old Boots: marked [2] at (${r + 1},${c + 1}).`);
+    placeFreeMark(next, r, c, 2, 'Old Boots', rng);
+    return next;
+  }
+
+  if (base === 'chalk') {
+    if (!state.dungeon || state.phase === 'victory' || state.phase === 'defeat') return state;
+    const { r, c } = params;
+    const cell = getCell(state.dungeon, r, c);
+    if (!cell || cell.mark === null || cell.wild || cell.crushed) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    getCell(next.dungeon, r, c).wild = true;
+    addLog(next, `Chalk: circled (${r + 1},${c + 1}) as wildcard for sequential paths!`);
+    return next;
+  }
+
+  if (base === 'wyrm_egg') {
+    if (state.phase !== 'explore' || state.turn.pending.length > 0) return state;
+    const completedCount = Object.keys(state.completedDungeons || {}).length;
+    if (completedCount <= 0) return state;
+    if (getWyrmEggTargets(state).length === 0) return state;
+    const next = cloneState(state);
+    pushUndo(next);
+    next.relics[relicId].chargesLeft -= 1;
+    next.turn.pending.push({ type: 'wyrm_egg', remaining: completedCount });
+    addLog(next, `Wyrm Egg: choose ${completedCount} Free space(s) up to 3 Range!`);
     return next;
   }
 
@@ -1450,7 +1864,7 @@ export function useRelic(state, relicId, params = {}, rng = defaultRng) {
     pushUndo(next);
     next.relics[relicId].chargesLeft -= 1;
     addLog(next, `Steam-Powered Boots: marked [1] at (${r + 1},${c + 1}).`);
-    placeFreeMark(next, r, c, 1, 'Steam-Powered Boots');
+    placeFreeMark(next, r, c, 1, 'Steam-Powered Boots', rng);
     return next;
   }
 
@@ -1464,7 +1878,7 @@ export function useRelic(state, relicId, params = {}, rng = defaultRng) {
     pushUndo(next);
     next.relics[relicId].chargesLeft -= 1;
     addLog(next, `Cursed Statue: marked [${val}] at (${r + 1},${c + 1}) (taking 2 damage).`);
-    placeFreeMark(next, r, c, val, 'Cursed Statue');
+    placeFreeMark(next, r, c, val, 'Cursed Statue', rng);
     if (next.phase !== 'victory' && next.phase !== 'defeat' && next.phase !== 'reward_choice' && next.phase !== 'select_dungeon') {
       queueOrApplyDamage(next, 2, 'Cursed Statue', { kind: 'check_turn_end' });
     }
@@ -1513,6 +1927,16 @@ export function isTheraBlocked(state, r, c) {
   return isAdjacentToMonster(dungeon, r, c, thera);
 }
 
+export function isHinVakaAdjacent(dungeon, r, c) {
+  const hv = dungeon.monsters.find((m) => !m.defeated && m.defId === 'hin_vaka');
+  if (!hv) return false;
+  return isAdjacentToMonster(dungeon, r, c, hv);
+}
+
+export function canPayHinVakaSacrifice(state, excludeDieId = null) {
+  return state.dice.some((d) => d.status === 'unused' && d.val === 6 && d.id !== excludeDieId);
+}
+
 export function isCellNormallyMarkable(state, r, c, opts = {}) {
   const cell = getCell(state.dungeon, r, c);
   if (!cell) return false;
@@ -1520,11 +1944,23 @@ export function isCellNormallyMarkable(state, r, c, opts = {}) {
   if (cell.mark !== null) return false;
   if (isTheraBlocked(state, r, c)) return false;
 
+  // Shallow Grave trap (The Hungry Isles): cannot place an Evil Die here
+  if (cell.type === 'trap' && opts.dieKind === 'evil') {
+    const region = getRegion(state);
+    const trapBase = region.trap ? (region.trap.baseId || region.trap.id) : '';
+    if (trapBase === 'shallow_grave') return false;
+  }
+
+  // Hin Vaka, 3rd Sword (The Hungry Isles Boss): must sacrifice a 6 to mark an adjacent space
+  if (!opts.ignoreHinVaka && isHinVakaAdjacent(state.dungeon, r, c)) {
+    if (!canPayHinVakaSacrifice(state, opts.dieId || null)) return false;
+  }
+
   if (cell.type === 'empty' || cell.type === 'trap' || cell.type === 'plate') return true;
   if (cell.type === 'chute' && !cell.blockedX) return true;
   if (cell.type === 'chasm' && cell.bridged) return true;
   if (cell.type === 'combo_lock') return Boolean(opts.teleport) || hasComboDiceInPool(state, cell.comboReq);
-  if (opts.allowWall && cell.type === 'wall') return true;
+  if (opts.allowWall && cell.type === 'wall' && !cell.slidWall) return true;
   if (opts.allowLocked && cell.type === 'locked') return true;
   return false;
 }
@@ -1580,7 +2016,22 @@ export function getRangeAnchors(state) {
 }
 
 export function getEffectiveWeaponRange(state, weapon) {
-  return Math.max(1, weapon.range + state.rangeBonus + state.turn.rangeMod);
+  let mod = state.turn.rangeMod || 0;
+  // Stunning Bats (Capital City): if Good Dice rolled natural doubles, -1 Range this turn (min 1)
+  if (
+    state.turn?.goodNaturalDoubles &&
+    !state.turn?.ignoreNonBossAbilities &&
+    state.dungeon?.monsters?.some((m) => !m.defeated && m.defId === 'stunning_bats')
+  ) {
+    mod -= 1;
+  }
+  return Math.max(1, weapon.range + state.rangeBonus + mod);
+}
+
+function isSpyglassWall(state, r, c) {
+  const cell = getCell(state.dungeon, r, c);
+  if (!cell || cell.crushed) return false;
+  return (cell.type === 'wall' || cell.type === 'locked' || cell.type === 'combo_lock') && cell.mark === null;
 }
 
 function canStepDiag(state, r, c, dr, dc) {
@@ -1598,23 +2049,38 @@ export function getValidTargets(state, weaponId, dieVal, opts = {}) {
 
   const effectiveBreakMin = Math.min(
     weapon.effect && weapon.effect.type === 'break' ? weapon.effect.minVal : 99,
-    state.breakMinVal || 99
+    state.breakMinVal || 99,
+    dungeon.strengthBreak ? 5 : 99
   );
   const allowWall = Boolean(opts.teleport) || dieVal >= effectiveBreakMin;
   const allowLocked = Boolean(opts.key) || Boolean(opts.teleport);
 
   // Missile effect (Freeze Darts, Blunderbow): if using a 1 with Missile, ANY open space in dungeon!
   if (opts.missile && weapon.effect?.type === 'missile' && dieVal === 1 && !state.turn.weaponEffectUsed[weapon.id]) {
-    return getAllOpenTargets(state, { allowWall: false, allowLocked: false });
+    return getAllOpenTargets(state, {
+      allowWall: false,
+      allowLocked: false,
+      dieKind: opts.dieKind,
+      dieId: opts.dieId,
+    });
   }
 
   const maxRange = getEffectiveWeaponRange(state, weapon);
   const anchors = getRangeAnchors(state);
   const reachable = new Set();
+  const canIgnoreWall = Boolean(state.turn?.ignoreOneWall);
 
   const tryReach = (r, c) => {
     if (!inBounds(dungeon, r, c)) return;
-    if (isCellNormallyMarkable(state, r, c, { allowWall, allowLocked })) {
+    if (
+      isCellNormallyMarkable(state, r, c, {
+        allowWall,
+        allowLocked,
+        teleport: Boolean(opts.teleport),
+        dieKind: opts.dieKind,
+        dieId: opts.dieId,
+      })
+    ) {
       if (opts.crystalArrows) {
         if (getMonstersAdjacentToCell(dungeon, r, c).length === 0) return;
       }
@@ -1625,8 +2091,8 @@ export function getValidTargets(state, weaponId, dieVal, opts = {}) {
   const runBfs = (dirs, isDiag) => {
     for (const start of anchors) {
       const dist = new Map();
-      const q = [{ r: start.r, c: start.c, d: 0 }];
-      dist.set(`${start.r},${start.c}`, 0);
+      const q = [{ r: start.r, c: start.c, d: 0, w: 0 }];
+      dist.set(`${start.r},${start.c},0`, 0);
       while (q.length > 0) {
         const cur = q.shift();
         if (cur.d >= maxRange) continue;
@@ -1636,14 +2102,21 @@ export function getValidTargets(state, weaponId, dieVal, opts = {}) {
           if (!inBounds(dungeon, nr, nc)) continue;
           if (isDiag && !canStepDiag(state, cur.r, cur.c, dr, dc)) continue;
           const nd = cur.d + 1;
-          const key = `${nr},${nc}`;
           tryReach(nr, nc);
-          // Can only continue counting THROUGH (nr, nc) if it is not a range blocker
-          if (!isRangeBlocker(state, nr, nc)) {
-            if (!dist.has(key) || dist.get(key) > nd) {
-              dist.set(key, nd);
-              q.push({ r: nr, c: nc, d: nd });
+          // Can continue counting THROUGH (nr, nc) if not a blocker, OR if Festario's Spyglass ignores 1 wall/lock
+          const blocked = isRangeBlocker(state, nr, nc);
+          let nw = cur.w;
+          if (blocked) {
+            if (canIgnoreWall && cur.w === 0 && isSpyglassWall(state, nr, nc)) {
+              nw = 1;
+            } else {
+              continue;
             }
+          }
+          const key = `${nr},${nc},${nw}`;
+          if (!dist.has(key) || dist.get(key) > nd) {
+            dist.set(key, nd);
+            q.push({ r: nr, c: nc, d: nd, w: nw });
           }
         }
       }
@@ -1655,13 +2128,20 @@ export function getValidTargets(state, weaponId, dieVal, opts = {}) {
       for (const [dr, dc] of dirs) {
         let cr = start.r;
         let cc = start.c;
+        let wallsIgnored = 0;
         for (let step = 1; step <= maxRange; step++) {
           const nr = cr + dr;
           const nc = cc + dc;
           if (!inBounds(dungeon, nr, nc)) break;
           if (isDiag && !canStepDiag(state, cr, cc, dr, dc)) break;
           tryReach(nr, nc);
-          if (isRangeBlocker(state, nr, nc)) break;
+          if (isRangeBlocker(state, nr, nc)) {
+            if (canIgnoreWall && wallsIgnored === 0 && isSpyglassWall(state, nr, nc)) {
+              wallsIgnored = 1;
+            } else {
+              break;
+            }
+          }
           cr = nr;
           cc = nc;
         }
@@ -1686,6 +2166,109 @@ export function getValidTargets(state, weaponId, dieVal, opts = {}) {
     const [r, c] = k.split(',').map(Number);
     return { r, c };
   });
+}
+
+export function getLuckyHelmTargets(state, die) {
+  const dungeon = state.dungeon;
+  if (!dungeon || !die) return [];
+  const res = [];
+  const seen = new Set();
+  for (const it of dungeon.items) {
+    if (it.collected) continue;
+    for (const [dr, dc] of DIRS_ORTHO) {
+      const nr = it.r + dr;
+      const nc = it.c + dc;
+      const k = `${nr},${nc}`;
+      if (!seen.has(k) && isCellNormallyMarkable(state, nr, nc, { dieKind: die.kind, dieId: die.id })) {
+        seen.add(k);
+        res.push({ r: nr, c: nc });
+      }
+    }
+  }
+  return res;
+}
+
+export function getWyrmEggTargets(state) {
+  const dungeon = state.dungeon;
+  if (!dungeon) return [];
+  const anchors = getRangeAnchors(state);
+  const reachable = new Set();
+  for (const start of anchors) {
+    const dist = new Map();
+    const q = [{ r: start.r, c: start.c, d: 0 }];
+    dist.set(`${start.r},${start.c}`, 0);
+    while (q.length > 0) {
+      const cur = q.shift();
+      if (cur.d >= 3) continue;
+      for (const [dr, dc] of DIRS_ORTHO) {
+        const nr = cur.r + dr;
+        const nc = cur.c + dc;
+        if (!inBounds(dungeon, nr, nc)) continue;
+        const nd = cur.d + 1;
+        const cell = getCell(dungeon, nr, nc);
+        if (cell && !cell.crushed && cell.mark === null && !isTheraBlocked(state, nr, nc) && (cell.type === 'empty' || cell.type === 'trap' || cell.type === 'plate' || (cell.type === 'chute' && !cell.blockedX) || (cell.type === 'chasm' && cell.bridged))) {
+          reachable.add(`${nr},${nc}`);
+        }
+        if (!isRangeBlocker(state, nr, nc)) {
+          const key = `${nr},${nc}`;
+          if (!dist.has(key) || dist.get(key) > nd) {
+            dist.set(key, nd);
+            q.push({ r: nr, c: nc, d: nd });
+          }
+        }
+      }
+    }
+  }
+  return [...reachable].map((k) => {
+    const [r, c] = k.split(',').map(Number);
+    return { r, c };
+  });
+}
+
+export function getForceMarkTargets(state, monsterId, val) {
+  const dungeon = state.dungeon;
+  if (!dungeon) return [];
+  const origins = [];
+  const mon = getMonsterById(dungeon, monsterId);
+  if (mon && !mon.defeated) {
+    for (const p of mon.cells) origins.push(p);
+  }
+  for (let r = 0; r < dungeon.height; r++) {
+    for (let c = 0; c < dungeon.width; c++) {
+      if (dungeon.cells[r][c].mark === val && !dungeon.cells[r][c].crushed) {
+        origins.push({ r, c });
+      }
+    }
+  }
+  const seen = new Set();
+  const res = [];
+  for (const o of origins) {
+    for (const [dr, dc] of DIRS_DIAG) {
+      const nr = o.r + dr;
+      const nc = o.c + dc;
+      const k = `${nr},${nc}`;
+      if (!seen.has(k) && isCellNormallyMarkable(state, nr, nc, { ignoreHinVaka: true })) {
+        seen.add(k);
+        res.push({ r: nr, c: nc });
+      }
+    }
+  }
+  return res;
+}
+
+export function getChalkTargets(state) {
+  const dungeon = state.dungeon;
+  if (!dungeon) return [];
+  const res = [];
+  for (let r = 0; r < dungeon.height; r++) {
+    for (let c = 0; c < dungeon.width; c++) {
+      const cell = dungeon.cells[r][c];
+      if (cell.mark !== null && !cell.wild && !cell.crushed) {
+        res.push({ r, c });
+      }
+    }
+  }
+  return res;
 }
 
 export function getAllOpenTargets(state, opts = {}) {
@@ -1866,6 +2449,10 @@ export function previewPlacement(state, r, c, markVal) {
     return { completes: false, sequential: false, bossIncomplete: false, snapTrapLethal: true };
   }
   cell.mark = markVal;
+  if (markVal === 'F') {
+    cell.wild = true;
+    cell.free = true;
+  }
   // Simulate monster damage & Gareth snap trap defeat
   for (const mon of getMonstersAdjacentToCell(sim.dungeon, r, c)) {
     if (markVal >= getMonsterDefValue(sim, mon)) {
@@ -1937,6 +2524,10 @@ export function activateDieOnCell(state, dieId, weaponId, r, c, opts = {}, rng =
     usedFinalStrikeRelicId = found.rDef.id;
   }
 
+  if (weapon.effect && weapon.effect.type === 'curse') {
+    markVal = Math.max(1, markVal - (weapon.effect.amount || 1));
+  }
+
   if (opts.key) {
     if (state.items.key <= 0) return state;
     usedKey = true;
@@ -1955,6 +2546,8 @@ export function activateDieOnCell(state, dieId, weaponId, r, c, opts = {}, rng =
     teleport: usedTeleport,
     missile: usedMissile,
     crystalArrows: Boolean(usedCrystalRelicId),
+    dieKind: die.kind,
+    dieId: die.id,
   });
   if (!targets.some((t) => t.r === r && t.c === c)) return state;
 
@@ -1981,6 +2574,16 @@ export function activateDieOnCell(state, dieId, weaponId, r, c, opts = {}, rng =
   }
   if (usedKey) next.items.key -= 1;
   if (usedTeleport) next.items.teleport_potion -= 1;
+
+  // Hin Vaka, 3rd Sword: marking adjacent requires sacrificing an unused 6 (prefer Evil 6 first)
+  if (isHinVakaAdjacent(next.dungeon, r, c)) {
+    const sacSix =
+      next.dice.find((d) => d.status === 'unused' && d.val === 6 && d.kind === 'evil') ||
+      next.dice.find((d) => d.status === 'unused' && d.val === 6);
+    if (!sacSix) return state;
+    sacSix.status = 'sacrificed';
+    addLog(next, `Hin Vaka: sacrificed ${sacSix.kind} [6] to mark adjacent space.`);
+  }
 
   const markOpts = {
     usedMagic,
@@ -2021,8 +2624,17 @@ export function activateDieOnCell(state, dieId, weaponId, r, c, opts = {}, rng =
   return next;
 }
 
-function placeFreeMark(state, r, c, markVal, sourceLabel, rng = defaultRng) {
-  completeMarkCell(state, r, c, null, null, markVal, { freeSource: sourceLabel }, rng);
+function placeFreeMark(state, r, c, markVal, sourceLabel, rng = defaultRng, extraOpts = {}) {
+  if (!extraOpts.ignoreHinVaka && isHinVakaAdjacent(state.dungeon, r, c)) {
+    const sacSix =
+      state.dice.find((d) => d.status === 'unused' && d.val === 6 && d.kind === 'evil') ||
+      state.dice.find((d) => d.status === 'unused' && d.val === 6);
+    if (sacSix) {
+      sacSix.status = 'sacrificed';
+      addLog(state, `Hin Vaka: sacrificed ${sacSix.kind} [6] to mark adjacent space.`);
+    }
+  }
+  completeMarkCell(state, r, c, null, null, markVal, { freeSource: sourceLabel, ...extraOpts }, rng);
 }
 
 function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng = defaultRng) {
@@ -2036,9 +2648,17 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
   const trapBase = trap ? (trap.baseId || trap.id) : '';
   const ignoreNonBoss = Boolean(state.turn?.ignoreNonBossAbilities);
 
+  // Lightning Orb trap (Stormshield, Disarm 5+): reroll die and place the new number instead
+  if (wasTrap && trapBase === 'lightning_orb' && typeof markVal === 'number' && markVal < trap.disarm && !opts.fromLightningReroll) {
+    state.undoStack = [];
+    const rolled = rng();
+    addLog(state, `Lightning Orb zapped [${markVal}] → rerolled [${rolled}] at (${r + 1},${c + 1})!`);
+    markVal = rolled;
+  }
+
   // Check Horror Mummy duplicate adjacent mark BEFORE setting cell.mark (while undefeated)
   let horrorMummyDmg = 0;
-  if (!ignoreNonBoss) {
+  if (!ignoreNonBoss && typeof markVal === 'number') {
     for (const mon of getMonstersAdjacentToCell(dungeon, r, c)) {
       if (mon.defId === 'horror_mummy') {
         const mc = mon.cells[0];
@@ -2063,7 +2683,7 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
   }
 
   // Snap Trap immediate lethal check BEFORE path completion!
-  if (wasTrap && trapBase === 'snap_trap' && markVal < trap.disarm) {
+  if (wasTrap && trapBase === 'snap_trap' && typeof markVal === 'number' && markVal < trap.disarm) {
     state.phase = 'defeat';
     state.outcomeReason = `Triggered a Snap Trap at (${r + 1},${c + 1}) with [${markVal}] — instant defeat!`;
     state.turn.pending = [];
@@ -2083,7 +2703,7 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
       frozenDragonAdj = true;
     }
     const def = getMonsterDefValue(state, mon);
-    if (markVal >= def) {
+    if (typeof markVal === 'number' && markVal >= def) {
       mon.hp -= 1;
       damagedAny = true;
       if (!ignoreNonBoss && mdef.id === 'splatter_plant') {
@@ -2316,6 +2936,90 @@ function completeMarkCell(state, r, c, dieId, weaponId, markVal, opts = {}, rng 
         addLog(state, state.outcomeReason);
         return;
       }
+    } else if (trapBase === 'echo_chamber' && cell.echoDir && typeof markVal === 'number') {
+      // Echo Chamber: mark all unmarked white spaces (empty/trap) in arrow direction to dungeon edge; chains additional Echo Chambers
+      const dirVec = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] };
+      const echoQueue = [{ r, c, dir: cell.echoDir }];
+      const triggeredEchoes = new Set([`${r},${c}`]);
+      while (echoQueue.length > 0 && state.phase === 'explore') {
+        const curEcho = echoQueue.shift();
+        const vec = dirVec[curEcho.dir];
+        if (!vec) continue;
+        let er = curEcho.r + vec[0];
+        let ec = curEcho.c + vec[1];
+        while (inBounds(dungeon, er, ec)) {
+          const ecCell = getCell(dungeon, er, ec);
+          if (
+            ecCell &&
+            !ecCell.crushed &&
+            ecCell.mark === null &&
+            (ecCell.type === 'empty' || ecCell.type === 'trap') &&
+            !isTheraBlocked(state, er, ec)
+          ) {
+            ecCell.mark = markVal;
+            addLog(state, `Echo Chamber echoed [${markVal}] at (${er + 1},${ec + 1}).`);
+            // Check adjacent monster hits
+            for (const mon of getMonstersAdjacentToCell(dungeon, er, ec)) {
+              const mdef = getMonsterDef(region, mon.slot);
+              if (markVal >= getMonsterDefValue(state, mon)) {
+                mon.hp -= 1;
+                if (mon.hp <= 0) {
+                  mon.defeated = true;
+                  addLog(state, `Echo defeated ${mdef.name}! (+${mdef.xp} XP on sequential exit)`);
+                } else {
+                  addLog(state, `Echo hit ${mdef.name} (${mon.hp}/${mon.maxHp} HP left).`);
+                }
+              }
+            }
+            // Check adjacent item collection
+            for (const [idr, idc] of DIRS_ORTHO) {
+              const nb = getCell(dungeon, er + idr, ec + idc);
+              if (nb && nb.type === 'item' && nb.itemId) {
+                const it = getItemById(dungeon, nb.itemId);
+                if (it && !it.collected && hasMatchingAdjacentPair(dungeon, it.r, it.c)) {
+                  it.collected = true;
+                  state.items[it.kind] = (state.items[it.kind] || 0) + it.amount;
+                  dungeon.itemsCollectedHere = (dungeon.itemsCollectedHere || 0) + 1;
+                  addLog(state, `Collected ${it.amount > 1 ? `${it.amount}× ` : ''}${it.kind.replace('_', ' ')}!`);
+                }
+              }
+            }
+            // Chain another Echo Chamber if hit
+            if (ecCell.type === 'trap' && ecCell.echoDir && !triggeredEchoes.has(`${er},${ec}`)) {
+              triggeredEchoes.add(`${er},${ec}`);
+              echoQueue.push({ r: er, c: ec, dir: ecCell.echoDir });
+            }
+            // Immediate completion check
+            const echoPath = evaluateDungeonPath(dungeon);
+            if (echoPath.connected) {
+              completeDungeon(state, echoPath);
+              return;
+            }
+          }
+          er += vec[0];
+          ec += vec[1];
+        }
+      }
+    } else if (trapBase === 'powderkeg' && typeof markVal === 'number') {
+      if (markVal % 2 === 1) {
+        addLog(state, `Powderkeg exploded on odd [${markVal}] at (${r + 1},${c + 1}) (1 damage)!`);
+        horrorMummyDmg += 0; // handled via reactive dmg below
+        queueOrApplyDamage(state, 1, 'Powderkeg', { kind: 'check_turn_end' });
+        return;
+      }
+    } else if (trapBase === 'sliding_wall') {
+      const adjEmpty = DIRS_ORTHO.map(([dr, dc]) => ({ r: r + dr, c: c + dc })).filter((p) => {
+        const nb = getCell(dungeon, p.r, p.c);
+        return nb && nb.type === 'empty' && nb.mark === null && !nb.crushed;
+      });
+      if (adjEmpty.length > 0) {
+        state.turn.pending.unshift({ type: 'sliding_wall', originR: r, originC: c });
+        addLog(state, 'Sliding Wall triggered! Choose an empty adjacent space to turn into an X wall.');
+      } else {
+        addLog(state, 'Sliding Wall triggered (no empty adjacent space): taking 1 damage.');
+        queueOrApplyDamage(state, 1, 'Sliding Wall', { kind: 'check_turn_end' });
+        return;
+      }
     }
   }
 
@@ -2336,7 +3040,7 @@ function hasMatchingAdjacentPair(dungeon, r, c) {
   const vals = [];
   for (const [dr, dc] of DIRS_ORTHO) {
     const nb = getCell(dungeon, r + dr, c + dc);
-    if (nb && nb.mark !== null) {
+    if (nb && typeof nb.mark === 'number') {
       if (vals.includes(nb.mark)) return true;
       vals.push(nb.mark);
     }
@@ -2590,6 +3294,74 @@ export function resolvePending(state, action, rng = defaultRng) {
     return next;
   }
 
+  if (p.type === 'sliding_wall') {
+    const { r, c } = action;
+    if (Math.abs(r - p.originR) + Math.abs(c - p.originC) !== 1) return state;
+    const cell = getCell(next.dungeon, r, c);
+    if (!cell || cell.type !== 'empty' || cell.mark !== null || cell.crushed) return state;
+    pushUndo(next);
+    next.turn.pending.shift();
+    cell.type = 'wall';
+    cell.slidWall = true;
+    cell.blockedX = true;
+    addLog(next, `Sliding Wall: sealed (${r + 1},${c + 1}) into an X wall.`);
+    checkExploreTurnProgress(next);
+    return next;
+  }
+
+  if (p.type === 'force_mark') {
+    const tgts = getForceMarkTargets(next, p.monsterId, p.val);
+    if (tgts.length === 0) {
+      pushUndo(next);
+      next.turn.pending.shift();
+      if (!p.noDamageOnEmpty) {
+        addLog(next, `${p.source}: no diagonal space left — taking 1 damage.`);
+        queueOrApplyDamage(next, 1, p.source, { kind: 'check_turn_end' });
+      } else {
+        checkExploreTurnProgress(next);
+      }
+      return next;
+    }
+    const { r, c } = action;
+    if (!tgts.some((t) => t.r === r && t.c === c)) return state;
+    pushUndo(next);
+    next.turn.pending.shift();
+    addLog(next, `${p.source}: marked [${p.val}] at (${r + 1},${c + 1}).`);
+    placeFreeMark(next, r, c, p.val, p.source, rng, { ignoreHinVaka: true });
+    return next;
+  }
+
+  if (p.type === 'wyrm_egg') {
+    if (action.choice === 'skip') {
+      pushUndo(next);
+      next.turn.pending.shift();
+      checkExploreTurnProgress(next);
+      return next;
+    }
+    const { r, c } = action;
+    const tgts = getWyrmEggTargets(next);
+    if (!tgts.some((t) => t.r === r && t.c === c)) return state;
+    pushUndo(next);
+    p.remaining -= 1;
+    if (p.remaining <= 0) next.turn.pending.shift();
+    const cell = getCell(next.dungeon, r, c);
+    cell.mark = 'F';
+    cell.free = true;
+    cell.wild = true;
+    next.turn.lastMarkedCell = { r, c };
+    addLog(next, `Wyrm Egg: marked Free (★) space at (${r + 1},${c + 1})!`);
+    const path = evaluateDungeonPath(next.dungeon);
+    if (path.connected) {
+      completeDungeon(next, path);
+      return next;
+    }
+    if (p.remaining > 0 && getWyrmEggTargets(next).length === 0) {
+      next.turn.pending.shift();
+    }
+    checkExploreTurnProgress(next);
+    return next;
+  }
+
   return state;
 }
 
@@ -2693,13 +3465,13 @@ export function evaluateDungeonPath(dungeon) {
         }
         return path.reverse();
       }
-      const curVal = dungeon.cells[cur.r][cur.c].mark;
+      const curCell = dungeon.cells[cur.r][cur.c];
       for (const nb of getNeighbors(cur.r, cur.c)) {
         const nk = `${nb.r},${nb.c}`;
         if (parent.has(nk)) continue;
         if (requireSeq) {
-          const nbVal = dungeon.cells[nb.r][nb.c].mark;
-          if (Math.abs(nbVal - curVal) > 1) continue;
+          const nbCell = dungeon.cells[nb.r][nb.c];
+          if (!curCell.wild && !nbCell.wild && Math.abs(nbCell.mark - curCell.mark) > 1) continue;
         }
         parent.set(nk, ck);
         q.push(nb);
@@ -2791,6 +3563,29 @@ function completeDungeon(state, path) {
     }
   }
 
+  // Bakorio Province Arena of the People Final Score check
+  let finalScoreBonus = 0;
+  if (dungeon.finalScore) {
+    let oddGreen = 0;
+    let evenGreen = 0;
+    for (let r = 0; r < dungeon.height; r++) {
+      for (let c = 0; c < dungeon.width; c++) {
+        const cell = dungeon.cells[r][c];
+        if (cell.green && typeof cell.mark === 'number') {
+          if (cell.mark % 2 === 1) oddGreen++;
+          else evenGreen++;
+        }
+      }
+    }
+    if (oddGreen > evenGreen) {
+      state.phase = 'defeat';
+      state.outcomeReason = `Final Score failed in ${dungeon.name}: more green spaces had odd numbers (${oddGreen}) than even (${evenGreen})!`;
+      addLog(state, state.outcomeReason);
+      return;
+    }
+    finalScoreBonus = evenGreen;
+  }
+
   const completedCols = getCompletedColumns(dungeon);
   const defeatedMonsters = dungeon.monsters.filter((m) => m.defeated);
   const monsterXp = defeatedMonsters.reduce((s, m) => s + getMonsterDef(region, m.slot).xp, 0);
@@ -2799,8 +3594,8 @@ function completeDungeon(state, path) {
   let bonusesUnlocked = [];
 
   if (dungeon.isBoss) {
-    xpEarned = path.sequential ? completedCols.length + monsterXp : 0;
-    if (path.sequential) {
+    xpEarned = (path.sequential ? completedCols.length + monsterXp : 0) + finalScoreBonus;
+    if (xpEarned > 0) {
       awardXpAndUnlockBonuses(state, xpEarned, false);
     }
     state.completedDungeons[dungeon.id] = {
@@ -2816,13 +3611,14 @@ function completeDungeon(state, path) {
       sequential: path.sequential,
       colsCompleted: completedCols.length,
       monsterXp,
+      finalScoreBonus,
       xpEarned,
       bonusesUnlocked: [],
       seqPath: path.seqPath,
       anyPath: path.anyPath,
     };
     state.phase = 'victory';
-    state.outcomeReason = `Conquered ${region.name}! Final Score: ${state.xp} XP.`;
+    state.outcomeReason = `Conquered ${region.name}!${finalScoreBonus > 0 ? ` (+${finalScoreBonus} Final Score XP)` : ''} Final Score: ${state.xp} XP.`;
     addLog(state, state.outcomeReason);
     return;
   }
@@ -2922,35 +3718,44 @@ export function hasAnyLegalExploreMove(state) {
 
   const hero = getHero(state);
   for (const d of unused) {
+    const dOpts = { dieKind: d.kind, dieId: d.id };
     for (const wId of state.weapons) {
       const w = getWeaponDef(hero, wId);
-      if (getValidTargets(state, wId, d.val).length > 0) return true;
-      if (state.items.key > 0 && getValidTargets(state, wId, d.val, { key: true }).length > 0) return true;
-      if (state.items.teleport_potion > 0 && getValidTargets(state, wId, d.val, { teleport: true }).length > 0) return true;
-      if (w.effect?.type === 'missile' && d.val === 1 && !state.turn.weaponEffectUsed[w.id] && getValidTargets(state, wId, 1, { missile: true }).length > 0) return true;
+      const effVal = w.effect?.type === 'curse' ? Math.max(1, d.val - (w.effect.amount || 1)) : d.val;
+      if (getValidTargets(state, wId, effVal, dOpts).length > 0) return true;
+      if (state.items.key > 0 && getValidTargets(state, wId, effVal, { ...dOpts, key: true }).length > 0) return true;
+      if (state.items.teleport_potion > 0 && getValidTargets(state, wId, effVal, { ...dOpts, teleport: true }).length > 0) return true;
+      if (w.effect?.type === 'missile' && d.val === 1 && !state.turn.weaponEffectUsed[w.id] && getValidTargets(state, wId, 1, { ...dOpts, missile: true }).length > 0) return true;
       if (w.effect?.type === 'magic' && d.kind === 'good' && !state.turn.weaponEffectUsed[w.id]) {
         const boosted = Math.min(6, d.val + w.effect.amount);
-        if (getValidTargets(state, wId, boosted).length > 0) return true;
+        if (getValidTargets(state, wId, boosted, dOpts).length > 0) return true;
       }
-      if (w.effect?.type === 'split' && d.val % 2 === 0 && getValidTargets(state, wId, d.val / 2).length > 0) return true;
+      if (w.effect?.type === 'split' && d.val % 2 === 0 && getValidTargets(state, wId, d.val / 2, dOpts).length > 0) return true;
       if (unused.length === 1 && findUnlockedRelicByBase(state, 'scroll_of_final_strike')) {
         const doubled = Math.min(6, d.val * 2);
-        if (getValidTargets(state, wId, doubled).length > 0) return true;
+        if (getValidTargets(state, wId, doubled, dOpts).length > 0) return true;
       }
     }
   }
   if (state.items.poison_potion > 0 && getPoisonPotionTargets(state).length > 0) return true;
+  if ((state.items.speed_potion || 0) > 0 && getAllOpenTargets(state).length > 0) return true;
+  if ((state.items.strength_potion || 0) > 0 && !state.dungeon?.strengthBreak) return true;
   if (state.items.coin > 0) return true;
   const unusedGood = unused.filter((d) => d.kind === 'good');
   if (hero.ability.id === 'trick_shot' && unusedGood.length > 0) return true;
   if (hero.ability.id === 'finesse' && !state.turn.finesseUsed && unusedGood.length > 0) return true;
+  if (hero.ability.id === 'two_of_a_kind' && !state.turn.twoOfAKindUsed && (state.turn.naturalDoublesVals || []).length > 0) return true;
   for (const r of hero.relics) {
     const st = state.relics[r.id];
     if (!st || !st.unlocked || st.chargesLeft <= 0) continue;
     const base = getRelicBaseId(r);
     if (base === 'steam_powered_boots' && getAdjacentToMarkedTargets(state, false).length > 0) return true;
+    if (base === 'old_boots' && !state.turn.relicOncePerTurnUsed[r.id] && getAdjacentToMarkedTargets(state, false).length > 0) return true;
+    if (base === 'festarios_spyglass' && !state.turn.ignoreOneWall) return true;
+    if (base === 'wyrm_egg' && Object.keys(state.completedDungeons || {}).length > 0 && getWyrmEggTargets(state).length > 0) return true;
+    if (base === 'lucky_helm' && state.turn.attackedThisTurn && unused.some((d) => getLuckyHelmTargets(state, d).length > 0)) return true;
     if ((base === 'cursed_statue_any' && getAllOpenTargets(state).length > 0) || (base === 'cursed_statue_adj' && getAdjacentToMarkedTargets(state, true).length > 0)) return true;
-    if (base === 'destiny_mirror' || base === 'wand_of_growth' || base === 'ring_of_good_fortune' || base === 'ring_of_confounding') return true;
+    if (base === 'destiny_mirror' || base === 'wand_of_growth' || base === 'wand_of_shrinking' || base === 'liars_lyre' || base === 'ring_of_good_fortune' || base === 'ring_of_confounding' || base === 'ring_of_repeat') return true;
     if (base === 'rescued_fairy' && getFairyEligibleItems(state).length > 0) return true;
   }
   return false;

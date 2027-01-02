@@ -59,6 +59,10 @@ export function itemArt(kind, amount = 1) {
       return svg('0 0 32 32', '<rect x="13" y="4" width="6" height="4" rx="1" fill="#7c5d42" stroke="#142b38" stroke-width="1.6"/><path d="M13 8h6l1 4c4 1.8 6 5.4 6 9.5A6.5 6.5 0 0 1 19.5 28h-7A6.5 6.5 0 0 1 6 21.5c0-4.1 2-7.7 6-9.5z" fill="#2b8ea8" stroke="#142b38" stroke-width="2"/><path d="M17 14l-4.5 5.5h4L15 25l4.5-5.5h-4z" fill="#e8fbff"/>');
     case 'intellect_potion':
       return svg('0 0 32 32', '<rect x="13" y="4" width="6" height="4" rx="1" fill="#7c5d42" stroke="#2a163d" stroke-width="1.6"/><path d="M13 8h6l1 4c4 1.8 6 5.4 6 9.5A6.5 6.5 0 0 1 19.5 28h-7A6.5 6.5 0 0 1 6 21.5c0-4.1 2-7.7 6-9.5z" fill="#7c42a8" stroke="#2a163d" stroke-width="2"/><path d="M16 14.5l1.3 3.2 3.2 1.3-3.2 1.3L16 23.5l-1.3-3.2-3.2-1.3 3.2-1.3z" fill="#fff0b3"/>');
+    case 'speed_potion':
+      return svg('0 0 32 32', '<rect x="13" y="4" width="6" height="4" rx="1" fill="#7c5d42" stroke="#452308" stroke-width="1.6"/><path d="M13 8h6l1 4c4 1.8 6 5.4 6 9.5A6.5 6.5 0 0 1 19.5 28h-7A6.5 6.5 0 0 1 6 21.5c0-4.1 2-7.7 6-9.5z" fill="#e08b26" stroke="#452308" stroke-width="2"/><path d="M17.5 13.5L13 19.5h3.5l-1.5 5 4.5-6H16z" fill="#fff6cc"/>');
+    case 'strength_potion':
+      return svg('0 0 32 32', '<rect x="13" y="4" width="6" height="4" rx="1" fill="#7c5d42" stroke="#26201c" stroke-width="1.6"/><path d="M13 8h6l1 4c4 1.8 6 5.4 6 9.5A6.5 6.5 0 0 1 19.5 28h-7A6.5 6.5 0 0 1 6 21.5c0-4.1 2-7.7 6-9.5z" fill="#7d6e63" stroke="#26201c" stroke-width="2"/><path d="M11 20c0-2.5 2-4 5-4s5 1.5 5 4M13 20v3.5M19 20v3.5M13 22h6" fill="none" stroke="#fff2d6" stroke-width="2" stroke-linecap="round"/>');
     default:
       return '';
   }
@@ -100,7 +104,7 @@ export function tileArt(type, trapId = '', extra = {}) {
       }
       return svg('0 0 32 32', '<rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="#78528a" stroke-width="2.2" stroke-dasharray="5 3"/>');
     case 'trap': {
-      const base = (trapId || '').replace(/_(thorne|havington|hoggle|bordertown)$/, '');
+      const base = (trapId || '').replace(/_(thorne|havington|hoggle|bordertown|filgan)$/, '');
       if (base === 'cursed_fog') {
         return svg('0 0 32 32', '<path d="M5 12c4-3 8 3 12 0s8 3 10 0M5 20c4-3 8 3 12 0s8 3 10 0" fill="none" stroke="#4b7b9e" stroke-width="2.4" stroke-linecap="round"/>');
       }
@@ -125,6 +129,22 @@ export function tileArt(type, trapId = '', extra = {}) {
       if (base === 'odd_statue') {
         return svg('0 0 32 32', '<path d="M10 27h12l-1-6 3-5c0-5-3.5-9-8-9s-8 4-8 9l3 5z" fill="#b3a796" stroke="#362c22" stroke-width="2" stroke-linejoin="round"/><circle cx="13.5" cy="14" r="1.5" fill="#7c42a8"/><circle cx="18.5" cy="14" r="1.5" fill="#7c42a8"/><path d="M13 19h6" stroke="#362c22" stroke-width="1.8" stroke-linecap="round"/>');
       }
+      if (base === 'echo_chamber') {
+        const rot = { R: 0, D: 90, L: 180, U: 270 }[extra.echoDir || 'R'] || 0;
+        return svg('0 0 32 32', `<g transform="rotate(${rot} 16 16)"><circle cx="16" cy="16" r="11" fill="#dbe6f7" stroke="#3c6099" stroke-width="1.8"/><path d="M8 16h14M16 10l6 6-6 6" fill="none" stroke="#284c85" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 11.5a7 7 0 0 0 0 9" fill="none" stroke="#6286bd" stroke-width="1.8" stroke-linecap="round"/></g>`);
+      }
+      if (base === 'lightning_orb') {
+        return svg('0 0 32 32', '<circle cx="16" cy="16" r="11" fill="#e6f0ff" stroke="#3d65a8" stroke-width="1.8"/><path d="M18 6l-7 11h5l-2 9 7-11h-5z" fill="#4f83d6" stroke="#1e3c70" stroke-width="1.4" stroke-linejoin="round"/>');
+      }
+      if (base === 'shallow_grave') {
+        return svg('0 0 32 32', '<path d="M8 26V14a8 8 0 0 1 16 0v12z" fill="#b4b0c2" stroke="#3b364a" stroke-width="2"/><path d="M5 26h22M12 14h8M16 11v7" stroke="#3b364a" stroke-width="1.9" stroke-linecap="round"/>');
+      }
+      if (base === 'powderkeg') {
+        return svg('0 0 32 32', '<path d="M9 11c-2 4-2 10 0 14h14c2-4 2-10 0-14z" fill="#a86d3b" stroke="#3b2312" stroke-width="1.9" stroke-linejoin="round"/><path d="M8.5 15h15M8.5 21h15" stroke="#4f4959" stroke-width="2"/><path d="M16 11c0-3 2-5 5-5" fill="none" stroke="#3b2312" stroke-width="1.8" stroke-linecap="round"/><circle cx="22.5" cy="6" r="2.8" fill="#e89a2c"/><circle cx="22.5" cy="6" r="1.4" fill="#d94e36"/>');
+      }
+      if (base === 'sliding_wall') {
+        return svg('0 0 32 32', '<rect x="5" y="6" width="22" height="20" rx="2" fill="#d2d8e6" stroke="#485673" stroke-width="1.8"/><path d="M11 6l-3 20M17 6l-3 20M23 6l-3 20" stroke="#485673" stroke-width="2.2" stroke-linecap="round"/>');
+      }
       return svg('0 0 32 32', '<path d="M16 6l10 20H6z" fill="none" stroke="#a04338" stroke-width="2.2"/>');
     }
     default:
@@ -133,7 +153,7 @@ export function tileArt(type, trapId = '', extra = {}) {
 }
 
 export function monsterArt(defId) {
-  const base = defId === 'vhor_gi_shan' ? defId : (defId || '').replace(/_(thorne|hoggle|shan|abyssal)$/, '');
+  const base = defId === 'vhor_gi_shan' ? defId : (defId || '').replace(/_(thorne|hoggle|shan|abyssal|storm|bakorio|lariss|filgan)$/, '');
   switch (base) {
     case 'guardian':
       return svg('0 0 32 32', '<path d="M9 17a7 7 0 1 1 14 0v5l-2 3H11l-2-3z" fill="#467a8a" stroke="#182a30" stroke-width="2"/><circle cx="13" cy="16" r="2" fill="#fff7e6"/><circle cx="19" cy="16" r="2" fill="#fff7e6"/><path d="M13 22v3M16 22v3M19 22v3" stroke="#fff7e6" stroke-width="1.5"/>');
@@ -196,6 +216,36 @@ export function monsterArt(defId) {
       return svg('0 0 32 32', '<circle cx="16" cy="16" r="9.5" fill="#4b5a6b" stroke="#192028" stroke-width="2"/><rect x="8.5" y="12.5" width="15" height="5.5" rx="2.5" fill="#1d2229"/><circle cx="13" cy="15.2" r="1.5" fill="#ffdf7a"/><circle cx="19" cy="15.2" r="1.5" fill="#ffdf7a"/>');
     case 'vodan':
       return svg('0 0 32 32', '<rect x="7" y="9" width="18" height="16" rx="4" fill="#635378" stroke="#1f1829" stroke-width="2"/><circle cx="12.5" cy="16" r="3.4" fill="#f0c869" stroke="#1f1829" stroke-width="1.8"/><circle cx="19.5" cy="16" r="3.4" fill="#f0c869" stroke="#1f1829" stroke-width="1.8"/><path d="M12 22h8" stroke="#f0c869" stroke-width="2" stroke-linecap="round"/>');
+    case 'slime':
+      return svg('0 0 32 32', '<path d="M6 19c0-7 4-11 10-11s10 4 10 11v5c-2 2-3.5 0-5 2-2-2-3 0-5 1-2-1-3-3-5-1-1.5-2-3 0-5-2z" fill="#4aa68a" stroke="#16382e" stroke-width="2" stroke-linejoin="round"/><circle cx="12.5" cy="16" r="1.7" fill="#fff7d6"/><circle cx="19.5" cy="16" r="1.7" fill="#fff7d6"/>');
+    case 'stunning_bats':
+      return svg('0 0 32 32', '<path d="M3 13c4-5 8-3 10 1l3-3 3 3c2-4 6-6 10-1-3 2-4 5-5 8-3-2-5-1-8 2-3-3-5-4-8-2-1-3-2-6-5-8z" fill="#3a7a8c" stroke="#132c36" stroke-width="1.9" stroke-linejoin="round"/><circle cx="14" cy="15.5" r="1.4" fill="#ffe66d"/><circle cx="18" cy="15.5" r="1.4" fill="#ffe66d"/>');
+    case 'the_maestro':
+      return svg('0 0 32 32', '<path d="M8 10h16v12l-8 5-8-5z" fill="#e6ddd0" stroke="#261a24" stroke-width="2" stroke-linejoin="round"/><path d="M10 10c2-4 10-4 12 0" fill="#4a2340" stroke="#261a24" stroke-width="1.8"/><circle cx="13" cy="16" r="1.5" fill="#261a24"/><circle cx="19" cy="16" r="1.5" fill="#261a24"/><path d="M11 21c2 2 3-1 5 0 2-1 3 2 5 0" fill="none" stroke="#4a2340" stroke-width="2" stroke-linecap="round"/>');
+    case 'spiders':
+    case 'spider':
+      return svg('0 0 32 32', '<path d="M5 10l6 4M4 17h7M6 24l5-4M27 10l-6 4M28 17h-7M26 24l-5-4" stroke="#24292b" stroke-width="2.1" stroke-linecap="round"/><ellipse cx="16" cy="14" rx="5.5" ry="5" fill="#467a82" stroke="#17282b" stroke-width="2"/><circle cx="16" cy="21" r="4" fill="#325961" stroke="#17282b" stroke-width="2"/><circle cx="14.2" cy="19.5" r="1.1" fill="#ffdf78"/><circle cx="17.8" cy="19.5" r="1.1" fill="#ffdf78"/>');
+    case 'berserk_rats':
+    case 'rats':
+      return svg('0 0 32 32', '<circle cx="10" cy="10" r="3.4" fill="#6b7f82" stroke="#1e2729" stroke-width="1.8"/><circle cx="22" cy="10" r="3.4" fill="#6b7f82" stroke="#1e2729" stroke-width="1.8"/><path d="M8 14c0-3 3.5-5 8-5s8 2 8 5l-3 9-5 4-5-4z" fill="#7c9499" stroke="#1e2729" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="15" r="1.5" fill="#ffdf78"/><circle cx="19" cy="15" r="1.5" fill="#ffdf78"/><circle cx="16" cy="21" r="1.7" fill="#1e2729"/>');
+    case 'corrupt_dragon':
+      return svg('0 0 48 48', '<path d="M9 10l9 7M39 10l-9 7" stroke="#22112b" stroke-width="3.2" stroke-linecap="round"/><path d="M12 18c0-6 5-9 12-9s12 3 12 9l4 9-8 4-3 8H19l-3-8-8-4z" fill="#5e3a7d" stroke="#22112b" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 21l5 2-3 3zM31 21l-5 2 3 3z" fill="#80ffdb"/><path d="M18 33l3-4 3 4 3-4 3 4" fill="none" stroke="#f0d9ff" stroke-width="2.2" stroke-linejoin="round"/>');
+    case 'teracrab':
+      return svg('0 0 48 48', '<path d="M12 20c-6-5-7-11-2-14 2 4 4 4 6 2M36 20c6-5 7-11 2-14-2 4-4 4-6 2" fill="#d96b38" stroke="#36180a" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="24" cy="27" rx="14" ry="10" fill="#c95628" stroke="#36180a" stroke-width="2.5"/><path d="M10 31l-4 7M16 35l-2 7M38 31l4 7M32 35l2 7" stroke="#36180a" stroke-width="2.6" stroke-linecap="round"/><circle cx="19" cy="23" r="2.2" fill="#fff3c4"/><circle cx="29" cy="23" r="2.2" fill="#fff3c4"/>');
+    case 'steadfast_merfolk':
+      return svg('0 0 32 32', '<path d="M16 5c5 0 8 4 8 9 0 6-4 11-8 13-4-2-8-7-8-13 0-5 3-9 8-9z" fill="#2d7a78" stroke="#102e2d" stroke-width="2"/><path d="M5 11l4 4-3 4M27 11l-4 4 3 4M11 8l5-4 5 4" fill="none" stroke="#102e2d" stroke-width="2" stroke-linecap="round"/><circle cx="13" cy="15" r="1.6" fill="#e0fff9"/><circle cx="19" cy="15" r="1.6" fill="#e0fff9"/>');
+    case 'hin_vaka':
+      return svg('0 0 32 32', '<path d="M8 10l8-5 8 5v10l-8 7-8-7z" fill="#3a5e78" stroke="#12212e" stroke-width="2" stroke-linejoin="round"/><path d="M10 15h12M16 11v12" stroke="#dcefff" stroke-width="2.2" stroke-linecap="round"/><path d="M7 9l4 3M25 9l-4 3" stroke="#f0c869" stroke-width="2.2" stroke-linecap="round"/>');
+    case 'linemen_goblin':
+      return svg('0 0 32 32', '<path d="M4 12l6 2 6-5 6 5 6-2-4 7-3 7H11l-3-7z" fill="#5d8c4a" stroke="#1c2e16" stroke-width="2" stroke-linejoin="round"/><circle cx="13" cy="16" r="1.7" fill="#fff0a6"/><circle cx="19" cy="16" r="1.7" fill="#fff0a6"/><path d="M12 22h8" stroke="#fff0a6" stroke-width="1.8" stroke-linecap="round"/>');
+    case 'faz_dinder':
+      return svg('0 0 32 32', '<rect x="6" y="7" width="20" height="18" rx="6" fill="#c28d2c" stroke="#362408" stroke-width="2"/><path d="M10 13l4 2M22 13l-4 2" stroke="#362408" stroke-width="2.2" stroke-linecap="round"/><circle cx="12.5" cy="16.5" r="1.6" fill="#fff5cc"/><circle cx="19.5" cy="16.5" r="1.6" fill="#fff5cc"/><path d="M11 23l2-3 3 2 3-2 2 3" fill="none" stroke="#fff5cc" stroke-width="1.8"/>');
+    case 'poison_serpent':
+      return svg('0 0 32 32', '<path d="M8 25c0-5 14-3 14-9 0-5-10-4-10-9 0-2 3-3 6-2" fill="none" stroke="#629c3a" stroke-width="4.5" stroke-linecap="round"/><circle cx="19" cy="7" r="3.4" fill="#629c3a" stroke="#1c330f" stroke-width="1.6"/><path d="M22 7h4M26 7l2-2M26 7l2 2" stroke="#b336b8" stroke-width="1.6" stroke-linecap="round"/><circle cx="19.5" cy="6.2" r="1.1" fill="#f0ff66"/>');
+    case 'koraviss':
+      return svg('0 0 32 32', '<path d="M16 4c7 0 11 5 11 12 0 5-3 9-7 11H12c-4-2-7-6-7-11 0-7 4-12 11-12z" fill="#3a7d5c" stroke="#102e1f" stroke-width="2"/><path d="M11 14c0-3 2-5 5-5s5 2 5 5l-2 9h-6z" fill="#c9a838" stroke="#102e1f" stroke-width="1.8"/><circle cx="13.8" cy="14" r="1.4" fill="#ff5555"/><circle cx="18.2" cy="14" r="1.4" fill="#ff5555"/><path d="M14 21l2 3 2-3" fill="none" stroke="#fff" stroke-width="1.5"/>');
+    case 'steadfast_dragons':
+      return svg('0 0 48 48', '<path d="M9 10l9 7M39 10l-9 7" stroke="#122e22" stroke-width="3.2" stroke-linecap="round"/><path d="M12 18c0-6 5-9 12-9s12 3 12 9l4 9-8 4-3 8H19l-3-8-8-4z" fill="#2f8564" stroke="#122e22" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 21l5 2-3 3zM31 21l-5 2 3 3z" fill="#ffe878"/><path d="M18 33l3-4 3 4 3-4 3 4" fill="none" stroke="#e8fff3" stroke-width="2.2" stroke-linejoin="round"/>');
     default:
       return svg('0 0 32 32', '<circle cx="16" cy="16" r="9" fill="#557" stroke="#222" stroke-width="2"/>');
   }
@@ -218,6 +268,8 @@ export function heroPortraitSvg(heroId) {
       return svg('0 0 64 64', '<rect width="64" height="64" rx="12" fill="#efeaf7"/><circle cx="32" cy="32" r="24" fill="#634385" opacity=".16"/><circle cx="32" cy="28" r="13" fill="#463360" stroke="#1f142e" stroke-width="2.5"/><circle cx="27" cy="27" r="4" fill="#f0c869" stroke="#1f142e" stroke-width="1.8"/><circle cx="37" cy="27" r="4" fill="#f0c869" stroke="#1f142e" stroke-width="1.8"/><path d="M22 47h20l-4-8H26z" fill="#f6f1e7" stroke="#1f142e" stroke-width="2.2" stroke-linejoin="round"/>', 'portrait');
     case 'drok':
       return svg('0 0 64 64', '<rect width="64" height="64" rx="12" fill="#f7ede0"/><circle cx="32" cy="32" r="24" fill="#a35b1c" opacity=".16"/><path d="M20 49L41 18" stroke="#6b4423" stroke-width="5.5" stroke-linecap="round"/><path d="M36 14c7-2 13 3 12 10-4 2-8 2-12 0l-4-4z" fill="#efe3cb" stroke="#3d2410" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 46l6-5 6 5 6-5 6 5" fill="none" stroke="#a35b1c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>', 'portrait');
+    case 'krete':
+      return svg('0 0 64 64', '<rect width="64" height="64" rx="12" fill="#faece3"/><circle cx="32" cy="32" r="24" fill="#a84e24" opacity=".16"/><ellipse cx="26" cy="40" rx="11" ry="13" fill="#c7793a" stroke="#3d1e0c" stroke-width="2.4"/><path d="M33 30L49 14" stroke="#5c3114" stroke-width="4.2" stroke-linecap="round"/><circle cx="26" cy="40" r="3.5" fill="#3d1e0c"/><rect x="37" y="34" width="13" height="17" rx="2.5" fill="#fffaf0" stroke="#8f2930" stroke-width="2"/><path d="M43.5 39l3 3.5-3 3.5-3-3.5z" fill="#8f2930"/>', 'portrait');
     default:
       return '';
   }

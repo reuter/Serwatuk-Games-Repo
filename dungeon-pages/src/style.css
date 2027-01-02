@@ -282,7 +282,7 @@ h1, h2, h3, h4 {
   gap: 8px;
 }
 @media (min-width: 640px) {
-  .matchup-pair { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .matchup-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 }
 .matchup-side {
   display: flex;
@@ -346,8 +346,19 @@ h1, h2, h3, h4 {
   grid-template-columns: 1fr;
   gap: 14px;
 }
+.setup-grid > .sheet + .sheet {
+  margin-top: 0;
+}
 @media (min-width: 840px) {
-  .setup-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+  .setup-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .setup-pane {
+    display: flex;
+    flex-direction: column;
+    height: clamp(500px, 68dvh, 650px);
+  }
 }
 @media (max-width: 839px) {
   .setup-pane.mobile-hidden { display: none; }
@@ -396,10 +407,18 @@ h1, h2, h3, h4 {
 .pick-scroll {
   display: grid;
   grid-template-columns: 1fr;
+  align-content: start;
   gap: 7px;
   max-height: 470px;
   overflow-y: auto;
   padding-right: 3px;
+}
+@media (min-width: 840px) {
+  .setup-pane .pick-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
 }
 @media (max-width: 839px) {
   .pick-scroll { max-height: none; overflow-y: visible; padding-right: 0; }
@@ -890,6 +909,27 @@ h1, h2, h3, h4 {
   z-index: 2;
   line-height: 1;
 }
+.cell .mark-num.circled {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35em;
+  min-height: 1.35em;
+  border-radius: 50%;
+  border: 2px solid var(--plum);
+  box-shadow: 0 0 0 1px var(--sheet);
+}
+.cell.free-mark .mark-num {
+  color: var(--gold);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.cell.green-score {
+  background: radial-gradient(circle, color-mix(in srgb, var(--emerald-soft) 90%, var(--emerald) 18%) 0%, color-mix(in srgb, var(--emerald-soft) 72%, var(--sheet)) 62%, var(--sheet) 64%);
+  border-color: color-mix(in srgb, var(--emerald) 65%, var(--line-soft));
+}
+.cell.green-score.marked.seq-chain {
+  background: radial-gradient(circle, color-mix(in srgb, var(--emerald-soft) 78%, var(--gold-soft)) 0%, var(--gold-soft) 66%);
+  border-color: var(--emerald);
+}
 .cell .bg-ico {
   position: absolute;
   inset: 14%;
@@ -1025,6 +1065,12 @@ h1, h2, h3, h4 {
 }
 .hp-pip.used { color: var(--mute); text-decoration: line-through; opacity: 0.4; }
 .hp-pip.locked { color: var(--mute); opacity: 0.45; }
+.hp-pip.poisoned {
+  color: var(--plum);
+  font-size: 13px;
+  font-weight: 900;
+  opacity: 0.92;
+}
 
 .xp-track {
   display: flex;

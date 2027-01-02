@@ -1,5 +1,5 @@
-// Fuzz / headless game simulator for Dungeon Pages Core Set.
-// Plays N games across all 36 Hero×Region pairs with a tactical heuristic bot
+// Fuzz / headless game simulator for Dungeon Pages (Core Set + Year-Long Batches).
+// Plays N games across all Hero×Region pairs with a tactical heuristic bot
 // to exercise full runs (minor dungeons, sequential XP, weapons, relics, bosses, victories).
 // Run: node dungeon-pages/test/sim.mjs 500
 
@@ -14,6 +14,7 @@ import {
   activateDieOnCell,
   useHealthPotion,
   useIntellectPotion,
+  useStrengthPotion,
   useCoin,
   chooseReward,
   getValidTargets,
@@ -21,6 +22,8 @@ import {
   getOpenRockChutes,
   getUnbridgedChasms,
   getOpenUnderwaterCells,
+  getForceMarkTargets,
+  getWyrmEggTargets,
   getMonstersAdjacentToCell,
   getMonsterDefValue,
   previewMonsterAttacks,
@@ -60,7 +63,7 @@ for (let g = 0; g < GAMES; g++) {
       throw new Error(`Runaway loop in game ${g} (${heroId} vs ${regionId}) phase=${s.phase} pending=${JSON.stringify(s.turn.pending)}`);
     }
 
-    // Pop health potions when low on HP, and pop intellect potions immediately for XP
+    // Pop health potions when low on HP, and pop intellect/strength potions immediately
     const hp = getHealthSummary(s);
     if (s.items.health_potion > 0 && hp.nextLockedIdx !== -1 && hp.remaining <= 5) {
       const nextS = useHealthPotion(s);
@@ -71,6 +74,13 @@ for (let g = 0; g < GAMES; g++) {
     }
     if ((s.items.intellect_potion || 0) > 0) {
       const nextS = useIntellectPotion(s);
+      if (nextS !== s) {
+        s = nextS;
+        continue;
+      }
+    }
+    if ((s.items.strength_potion || 0) > 0 && s.dungeon && !s.dungeon.strengthBreak && s.turn.pending.length === 0) {
+      const nextS = useStrengthPotion(s);
       if (nextS !== s) {
         s = nextS;
         continue;
@@ -98,7 +108,11 @@ for (let g = 0; g < GAMES; g++) {
     if (s.turn.pending.length > 0) {
       const p = s.turn.pending[0];
       if (p.type === 'damage_mitigate') {
-        s = resolvePending(s, { type: 'accept' }, rngDie);
+        if (p.maestroDmg > 0 && s.items.coin > 0) {
+          s = resolvePending(s, { type: 'maestro_coin' }, rngDie);
+        } else {
+          s = resolvePending(s, { type: 'accept' }, rngDie);
+        }
       } else if (p.type === 'poison_dart') {
         const u = s.dice.find((d) => d.status === 'unused');
         s = resolvePending(s, u ? { choice: 'discard', dieId: u.id } : { choice: 'damage' }, rngDie);
@@ -116,6 +130,18 @@ for (let g = 0; g < GAMES; g++) {
           isCellNormallyMarkable(s, c.r, c.c)
         );
         s = resolvePending(s, adj[0], rngDie);
+      } else if (p.type === 'sliding_wall') {
+        const adj = DIRS_ORTHO.map(([dr, dc]) => ({ r: p.originR + dr, c: p.originC + dc })).filter((c) => {
+          const cell = getCell(s.dungeon, c.r, c.c);
+          return cell && cell.type === 'empty' && cell.mark === null && !cell.crushed;
+        });
+        s = resolvePending(s, adj[0], rngDie);
+      } else if (p.type === 'force_mark') {
+        const tgts = getForceMarkTargets(s, p.monsterId, p.val);
+        s = resolvePending(s, tgts.length ? tgts[0] : { r: -1, c: -1 }, rngDie);
+      } else if (p.type === 'wyrm_egg') {
+        const tgts = getWyrmEggTargets(s);
+        s = resolvePending(s, tgts.length ? tgts[0] : { choice: 'skip' }, rngDie);
       } else if (p.type === 'snap_trap_mark') {
         const adj = DIRS_ORTHO.map(([dr, dc]) => ({ r: p.garethR + dr, c: p.garethC + dc })).filter((c) =>
           isCellNormallyMarkable(s, c.r, c.c)
@@ -198,7 +224,7 @@ for (let g = 0; g < GAMES; g++) {
           if (s.items.key > 0) optList.push({ key: true });
           if (s.items.teleport_potion > 0) optList.push({ teleport: true });
           for (const opts of optList) {
-            const tgts = getValidTargets(s, wId, d.val, opts);
+            const tgts = getValidTargets(s, wId, d.val, { ...opts, dieKind: d.kind, dieId: d.id });
             for (const t of tgts) {
               const prev = previewPlacement(s, t.r, t.c, d.val);
               let score = 0;
@@ -225,7 +251,7 @@ for (let g = 0; g < GAMES; g++) {
               let seqNb = false;
               for (const [dr, dc] of DIRS_ORTHO) {
                 const nb = getCell(s.dungeon, t.r + dr, t.c + dc);
-                if (nb && nb.mark !== null && Math.abs(nb.mark - d.val) <= 1) seqNb = true;
+                if (nb && nb.mark !== null && (nb.wild || Math.abs(nb.mark - d.val) <= 1)) seqNb = true;
               }
               if (seqNb) score += 35;
 

@@ -3,6 +3,7 @@
 // and modular Year-Long batches plug cleanly into the shared registries.
 
 import { YLA_1_HEROES, YLA_1_REGIONS } from './content-yla-1.js';
+import { YLA_2_HEROES, YLA_2_REGIONS } from './content-yla-2.js';
 
 export const RANGE_META = {
   orthogonal: {
@@ -73,6 +74,18 @@ export const ITEMS_META = {
     name: 'Intellect Potion',
     short: 'Intellect Pot',
     desc: 'Gain 2 XP immediately (may unlock XP bonuses right away; weapons and relics are still claimed after a sequential dungeon path).',
+  },
+  speed_potion: {
+    id: 'speed_potion',
+    name: 'Speed Potion',
+    short: 'Speed Pot',
+    desc: 'During Explore, cross out to mark a 1, 2, or 3 in any open space in the current dungeon (no die spent).',
+  },
+  strength_potion: {
+    id: 'strength_potion',
+    name: 'Strength Potion',
+    short: 'Strength Pot',
+    desc: 'Cross out to gain Break 5+ (mark walls within range with 5 or 6) for the rest of the current dungeon.',
   },
 };
 
@@ -281,6 +294,7 @@ export const HEROES = {
     ],
   },
   ...YLA_1_HEROES,
+  ...YLA_2_HEROES,
 };
 
 for (const h of Object.values(HEROES)) {
@@ -1085,6 +1099,7 @@ export const REGIONS = {
     ],
   },
   ...YLA_1_REGIONS,
+  ...YLA_2_REGIONS,
 };
 
 for (const r of Object.values(REGIONS)) {
@@ -1107,8 +1122,8 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
   let door = null;
   let chest = null;
 
-  // Detect 2x2 boss anchor (top-left of a 2x2 B block)
-  const bossVisited = new Set();
+  // Detect 2x2 monster/boss anchors (top-left of each 2x2 block)
+  const bigVisited = new Set();
 
   for (let r = 0; r < height; r++) {
     const rowArr = [];
@@ -1118,7 +1133,12 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
         r,
         c,
         type: 'empty', // empty | void | wall | locked | combo_lock | door | chest | trap | item | monster | chasm | lever | stairs | tunnel | plate | chute
-        mark: null,    // null | 1..6
+        mark: null,    // null | 1..6 (or 'F' for Wyrm Egg Free space)
+        wild: false,   // Chalk / Wyrm Egg sequential wildcard
+        free: false,   // Wyrm Egg Free space
+        green: false,  // Bakorio Arena Final Score green space
+        echoDir: null, // Capital City Echo Chamber arrow: 'U'|'D'|'L'|'R'
+        slidWall: false, // Lariss Sliding Wall X-wall
         blockedX: false, // Rock Chute marked with X or Crushing Wall
         bridged: false,  // Chasm bridged by lever
         comboReq: null,  // e.g. [4, 5] for Combination Lock
@@ -1129,6 +1149,9 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
 
       if (tok === '.') {
         cell.type = 'empty';
+      } else if (tok === 'G') {
+        cell.type = 'empty';
+        cell.green = true;
       } else if (tok === '_') {
         cell.type = 'void';
       } else if (tok === '#') {
@@ -1146,6 +1169,9 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
         chest = { r, c };
       } else if (tok === 'X') {
         cell.type = 'trap';
+      } else if (tok.startsWith('X:')) {
+        cell.type = 'trap';
+        cell.echoDir = tok.slice(2);
       } else if (tok === 'CH') {
         cell.type = 'chasm';
       } else if (tok === 'LV') {
@@ -1163,7 +1189,7 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
         cell.type = 'plate';
       } else if (tok === 'RC') {
         cell.type = 'chute';
-      } else if (tok === 'c1' || tok === 'c2' || tok === 'k' || tok === 'hp' || tok === 'pp' || tok === 'tp' || tok === 'ip') {
+      } else if (tok === 'c1' || tok === 'c2' || tok === 'k' || tok === 'hp' || tok === 'pp' || tok === 'tp' || tok === 'ip' || tok === 'sp' || tok === 'strp') {
         const itemId = `it_${items.length}`;
         const map = {
           c1: { kind: 'coin', amount: 1 },
@@ -1173,6 +1199,8 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
           pp: { kind: 'poison_potion', amount: 1 },
           tp: { kind: 'teleport_potion', amount: 1 },
           ip: { kind: 'intellect_potion', amount: 1 },
+          sp: { kind: 'speed_potion', amount: 1 },
+          strp: { kind: 'strength_potion', amount: 1 },
         }[tok];
         cell.type = 'item';
         cell.itemId = itemId;
@@ -1182,8 +1210,8 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
         const mdef = regionDef.monsters[slot];
         const key = `${r},${c}`;
         cell.type = 'monster';
-        if (tok === 'B' && mdef.size === 2) {
-          if (!bossVisited.has(key)) {
+        if (mdef.size === 2) {
+          if (!bigVisited.has(key)) {
             const mId = `mon_${monsters.length}`;
             const coords = [
               { r, c },
@@ -1191,7 +1219,7 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
               { r: r + 1, c },
               { r: r + 1, c: c + 1 },
             ];
-            for (const p of coords) bossVisited.add(`${p.r},${p.c}`);
+            for (const p of coords) bigVisited.add(`${p.r},${p.c}`);
             monsters.push({
               id: mId,
               slot,
@@ -1203,7 +1231,7 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
             });
             cell.monsterId = mId;
           } else {
-            // Link to existing 2x2 boss instance
+            // Link to existing 2x2 monster/boss instance
             const existing = monsters.find((m) => m.cells.some((p) => p.r === r && p.c === c));
             cell.monsterId = existing.id;
           }
@@ -1235,6 +1263,8 @@ export function parseDungeonGrid(dungeonDef, regionDef) {
     evilDice: dungeonDef.evilDice,
     isBoss: dungeonDef.isBoss,
     crushingWall: Boolean(dungeonDef.crushingWall),
+    finalScore: Boolean(dungeonDef.finalScore),
+    strengthBreak: false,
     crushedCols: [],
     itemsCollectedHere: 0,
     height,
