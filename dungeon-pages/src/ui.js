@@ -23,6 +23,8 @@ import {
   useCoin,
   useHealthPotion,
   useIntellectPotion,
+  useStrengthPotion,
+  useSpeedPotion,
   usePoisonPotion,
   useHeroAbility,
   useRelic,
@@ -47,6 +49,10 @@ import {
   getAllOpenTargets,
   getAdjacentToMarkedTargets,
   getPoisonPotionTargets,
+  getLuckyHelmTargets,
+  getWyrmEggTargets,
+  getForceMarkTargets,
+  getChalkTargets,
   getOpenRockChutes,
   getUnbridgedChasms,
   getOpenUnderwaterCells,
@@ -254,7 +260,7 @@ function computeSequentialReachFromDoor(dungeon) {
     if (tnGrp.set.has(curKey)) cands.push(...tnGrp.arr);
     for (const nb of cands) {
       const nk = `${nb.r},${nb.c}`;
-      if (!reached.has(nk) && Math.abs(nb.mark - cur.mark) <= 1) {
+      if (!reached.has(nk) && (cur.wild || nb.wild || Math.abs(nb.mark - cur.mark) <= 1)) {
         reached.add(nk);
         q.push(nb);
       }
@@ -293,10 +299,17 @@ function renderStickyChrome() {
     const ipCount = s.items.intellect_potion || 0;
     const showIp = ipCount > 0 || Boolean(s.dungeon?.items?.some((it) => it.kind === 'intellect_potion'));
     const canPopIp = ipCount > 0 && s.phase !== 'victory' && s.phase !== 'defeat';
+    const spCount = s.items.speed_potion || 0;
+    const showSp = spCount > 0 || Boolean(s.dungeon?.items?.some((it) => it.kind === 'speed_potion'));
+    const strCount = s.items.strength_potion || 0;
+    const showStr = strCount > 0 || Boolean(s.dungeon?.items?.some((it) => it.kind === 'strength_potion'));
+    const canPopStr = strCount > 0 && Boolean(s.dungeon) && !s.dungeon.strengthBreak && s.phase !== 'victory' && s.phase !== 'defeat';
     const inExplore = s.phase === 'explore' && s.turn.pending.length === 0;
     const armKey = ui.armed?.kind === 'key';
     const armTp = ui.armed?.kind === 'teleport';
     const armPp = ui.armed?.kind === 'poison';
+    const armSp = ui.armed?.kind === 'speed_pot';
+    const breakVal = Math.min(s.breakMinVal || 99, s.dungeon?.strengthBreak ? 5 : 99);
 
     hudHtml = `
       <div class="hud-strip" aria-label="Hero status and inventory">
@@ -307,7 +320,7 @@ function renderStickyChrome() {
           ${uiIcon('star')} ${s.xp} XP
         </span>
         <span class="hud-pill" title="Good Dice &amp; Passive Bonuses">
-          🎲 ${s.goodDiceCount} Good${s.rangeBonus ? ` · +${s.rangeBonus} Rng` : ''}${s.tactics ? ' · -1 DEF' : ''}${s.breakMinVal ? ` · Break ${s.breakMinVal}+` : ''}
+          🎲 ${s.goodDiceCount} Good${s.rangeBonus ? ` · +${s.rangeBonus} Rng` : ''}${s.tactics ? ' · -1 DEF' : ''}${breakVal < 99 ? ` · Break ${breakVal}+` : ''}
         </span>
         <span class="hud-pill" title="Gold Coins (+1/-1 on any die)">
           ${itemArt('coin', 1)} ${s.items.coin}
@@ -327,6 +340,16 @@ function renderStickyChrome() {
         ${showIp ? `
           <button class="hud-pill btn-pill" data-act="use-ip" ${!canPopIp ? 'disabled' : ''} title="Use Intellect Potion: gain +2 XP immediately">
             ${itemArt('intellect_potion')} ${ipCount}
+          </button>
+        ` : ''}
+        ${showSp ? `
+          <button class="hud-pill btn-pill ${armSp ? 'armed' : ''}" data-act="arm-speed" ${!inExplore || spCount <= 0 ? 'disabled' : ''} title="Use Speed Potion: mark a 1, 2, or 3 anywhere in this dungeon">
+            ${itemArt('speed_potion')} ${spCount}
+          </button>
+        ` : ''}
+        ${showStr ? `
+          <button class="hud-pill btn-pill" data-act="use-strp" ${!canPopStr ? 'disabled' : ''} title="Use Strength Potion: gain Break 5+ for this dungeon">
+            ${itemArt('strength_potion')} ${strCount}
           </button>
         ` : ''}
       </div>
@@ -730,6 +753,7 @@ function renderPendingPrompt(state) {
     const mitigators = getAvailableDamageMitigationRelics(state, p.source);
     const hp = getHealthSummary(state);
     const canPopHp = state.items.health_potion > 0 && hp.nextLockedIdx !== -1;
+    const canMaestroCoin = (p.maestroDmg || 0) > 0 && state.items.coin > 0;
     const btns = mitigators
       .map((m) => {
         const label = m.baseId === 'smoke_amulet'
@@ -741,10 +765,11 @@ function renderPendingPrompt(state) {
     return `
       <div class="prompt-box danger">
         <h4>Incoming Damage: ${p.amount} DMG (${esc(p.source)})</h4>
-        <p>Current Health: <strong>${hp.remaining}/${hp.unlockedTotal}</strong>. Spend a defensive Relic or Health Potion, or take the damage.</p>
+        <p>Current Health: <strong>${hp.remaining}/${hp.unlockedTotal}</strong>. Spend a defensive Relic${canMaestroCoin ? ', Gold Coin (-2 Maestro DMG),' : ''} or Health Potion, or take the damage.</p>
         <div class="prompt-actions">
+          ${canMaestroCoin ? `<button class="btn btn-sm btn-gold" data-act="pend-maestro-coin">Spend 1 Coin (-${Math.min(2, p.maestroDmg)} Maestro DMG)</button>` : ''}
           ${btns}
-          ${canPopHp ? `<button class="btn btn-sm btn-emerald" data-act="use-hp">Use Health Potion (+${state.health.groups[hp.nextLockedIdx].size} HP)</button>` : ''}
+          ${canPopHp ? `<button class="btn btn-sm btn-emerald" data-act="use-hp">Use Health Potion (+${Math.max(0, state.health.groups[hp.nextLockedIdx].size - (state.health.groups[hp.nextLockedIdx].poisoned || 0))} HP)</button>` : ''}
           <button class="btn btn-sm btn-primary" data-act="pend-mitigate-accept">Take ${p.amount} Damage</button>
         </div>
       </div>
@@ -799,6 +824,40 @@ function renderPendingPrompt(state) {
       <div class="prompt-box">
         <h4>${p.type === 'splatter_plant' ? 'Splatter Plant Burst!' : 'Shifting Tiles Triggered!'}</h4>
         <p>Tap one of the highlighted adjacent spaces on the map to immediately mark a <strong>[1]</strong>.</p>
+      </div>
+    `;
+  }
+
+  if (p.type === 'sliding_wall') {
+    return `
+      <div class="prompt-box danger">
+        <h4>Sliding Wall Triggered!</h4>
+        <p>Tap a highlighted empty adjacent space on the map to seal it with an <strong>[X]</strong> wall.</p>
+      </div>
+    `;
+  }
+
+  if (p.type === 'force_mark') {
+    const tgts = getForceMarkTargets(state, p.monsterId, p.val);
+    return `
+      <div class="prompt-box danger">
+        <h4>${esc(p.source)} — Forced Mark [${p.val}]</h4>
+        <p>${tgts.length > 0
+          ? `Tap a highlighted space diagonal to ${esc(p.source)} or to a [${p.val}] to mark <strong>[${p.val}]</strong>.`
+          : p.noDamageOnEmpty ? 'No legal diagonal spaces available.' : 'No legal diagonal spaces available — must take 1 damage.'}</p>
+        ${tgts.length === 0 ? `<div class="prompt-actions"><button class="btn btn-sm btn-primary" data-act="pend-force-empty">${p.noDamageOnEmpty ? 'Continue' : 'Take 1 Damage'}</button></div>` : ''}
+      </div>
+    `;
+  }
+
+  if (p.type === 'wyrm_egg') {
+    return `
+      <div class="prompt-box">
+        <h4>Wyrm Egg — ${p.remaining} Free Space${p.remaining === 1 ? '' : 's'} Left</h4>
+        <p>Tap any highlighted space within 3 Range to mark a wildcard <strong>Free (★)</strong> space.</p>
+        <div class="prompt-actions">
+          <button class="btn btn-sm btn-ghost" data-act="pend-skip">Skip Remaining</button>
+        </div>
       </div>
     `;
   }
@@ -1005,9 +1064,13 @@ function renderDiceTray(state) {
     const hasUnusedEvil = state.dice.some((d) => d.kind === 'evil' && d.status === 'unused');
     const saraRelic = hasUnusedEvil ? findUnlockedRelicByBase(state, 'saras_amulet') : null;
     const smokeRelic = hasUnusedEvil ? findUnlockedRelicByBase(state, 'smoke_amulet') : null;
+    const hsLute = findUnlockedRelicByBase(state, 'heartstring_lute');
+    const plainLute = findUnlockedRelicByBase(state, 'lute');
+    const hsLuteCount = hsLute ? state.dice.filter((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === (hsLute.rDef.reqVal || 4)).length : 0;
+    const plainLuteCount = plainLute ? state.dice.filter((d) => d.status !== 'sacrificed' && d.status !== 'discarded' && d.val === (plainLute.rDef.reqVal || 4)).length : 0;
     const canGroundShake = hero.ability.id === 'ground_shake' && !state.turn.groundShakeUsed && hasUnusedEvil;
     const attackSummary = preview.attackers.length
-      ? preview.attackers.map((a) => `${esc(a.name)} (${a.dmg} DMG)`).join(', ')
+      ? preview.attackers.map((a) => `${esc(a.name)} (${a.nullified ? '0 DMG — silenced' : `${a.dmg} DMG`})`).join(', ')
       : 'None';
     monsterControls = `
       <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:${dmg > 0 || preview.specials.length ? 'var(--crimson-soft)' : 'var(--emerald-soft)'};border:1.5px solid ${dmg > 0 || preview.specials.length ? 'var(--crimson)' : 'var(--emerald)'}">
@@ -1021,6 +1084,8 @@ function renderDiceTray(state) {
             ${canGroundShake ? `<button class="btn btn-sm btn-gold" data-act="open-ability">✦ Ground Shake</button>` : ''}
             ${saraRelic ? `<button class="btn btn-sm btn-plum" data-act="use-discard-evil" data-id="${saraRelic.rDef.id}">Sara's Amulet (Discard Evil)</button>` : ''}
             ${smokeRelic ? `<button class="btn btn-sm btn-plum" data-act="use-discard-evil" data-id="${smokeRelic.rDef.id}">Smoke Amulet (Discard Evil)</button>` : ''}
+            ${hsLute && hsLuteCount > 0 && dmg > 0 ? `<button class="btn btn-sm btn-plum" data-act="use-discard-evil" data-id="${hsLute.rDef.id}">Heartstring Lute (-${hsLuteCount} mon)</button>` : ''}
+            ${plainLute && plainLuteCount > 0 && dmg > 0 ? `<button class="btn btn-sm btn-plum" data-act="use-discard-evil" data-id="${plainLute.rDef.id}">Lute (-${plainLuteCount} non-boss)</button>` : ''}
             <button class="btn btn-sm ${dmg > 0 ? 'btn-primary' : 'btn-emerald'}" data-act="resolve-monsters">
               ${dmg > 0 ? `Resolve Attacks (Take ${dmg} DMG)` : 'Start Explore →'}
             </button>
@@ -1049,7 +1114,7 @@ function renderDiceTray(state) {
       if (fx?.type === 'reroll_x' && !state.turn.weaponEffectUsed[activeWeapon.id] && fx.values.includes(selDie.val)) {
         weaponFxBtns += `<button class="btn btn-xs btn-cobalt" data-act="weapon-reroll" data-wid="${activeWeapon.id}" data-did="${selDie.id}">↻ ${esc(activeWeapon.name)}: Reroll ${selDie.val}</button>`;
       }
-      if (fx?.type === 'split' && selDie.val % 2 === 0 && getValidTargets(state, activeWeapon.id, selDie.val / 2).length > 0) {
+      if (fx?.type === 'split' && selDie.val % 2 === 0 && getValidTargets(state, activeWeapon.id, selDie.val / 2, { dieKind: selDie.kind, dieId: selDie.id }).length > 0) {
         weaponFxBtns += `<button class="btn btn-xs btn-cobalt" data-act="weapon-split" data-wid="${activeWeapon.id}" data-did="${selDie.id}">✂️ Split ${selDie.val} → [${selDie.val / 2}, ${selDie.val / 2}]</button>`;
       }
       if (fx?.type === 'magic' && selDie.kind === 'good' && !state.turn.weaponEffectUsed[activeWeapon.id]) {
@@ -1097,7 +1162,7 @@ function renderDiceTray(state) {
       return `
         <button class="weapon-chip ${active ? 'active' : ''}" data-act="select-weapon" data-id="${wId}" aria-pressed="${active}">
           ${rangeArt(w.dir)}
-          <span>${esc(w.name)}</span>
+          <span>${esc(w.name)}${w.effect?.type === 'curse' ? ' (-1)' : ''}</span>
           <span class="badge">${effRange}</span>
         </button>
       `;
@@ -1112,20 +1177,32 @@ function renderDiceTray(state) {
       key: 'Key armed: tap a highlighted Locked Door within range to mark it with your selected die.',
       teleport: 'Teleport Potion armed: tap a highlighted Wall or Locked Door within range.',
       poison: 'Poison Potion armed: tap any highlighted adjacent open/trap space to mark a [4] (no die spent).',
+      speed_pot: `Speed Potion armed (value [${ui.armed.val || 1}]): tap ANY open space in this dungeon (no die spent).`,
       magic: `Magic +${activeWeapon.effect?.amount} armed: tap a highlighted space to mark [${selDie ? Math.min(6, selDie.val + activeWeapon.effect.amount) : ''}].`,
       crystal: `Crystal Arrows armed: tap a highlighted space next to a monster to mark [${selDie ? Math.min(6, selDie.val + 2) : ''}].`,
       missile: 'Missile armed: tap ANY open space in the dungeon to mark [1]!',
       final_strike: `Scroll of Final Strike armed: tap a highlighted space to double your last die to [${selDie ? Math.min(6, selDie.val * 2) : ''}]!`,
       steam_boots: 'Steam-Powered Boots armed: tap a space orthogonally adjacent to any marked space to mark [1].',
+      old_boots: 'Old Boots armed: tap a space orthogonally adjacent to any marked space to mark [2].',
+      lucky_helm: `Lucky Helm armed: tap any highlighted space adjacent to an item to mark [${selDie ? selDie.val : ''}]!`,
+      chalk: 'Chalk armed: tap any already-marked space to circle it as a wildcard for sequential paths.',
       cursed_statue: `Cursed Statue armed (value [${ui.armed.val}], takes 2 DMG): tap a highlighted space.`,
     };
+    const speedPicker = ui.armed.kind === 'speed_pot'
+      ? `<span style="display:inline-flex;gap:4px;margin-left:6px">${[1, 2, 3].map((v) => `<button class="btn btn-xs ${(ui.armed.val || 1) === v ? 'btn-cobalt' : 'btn-ghost'}" data-act="speed-val" data-val="${v}">${v}</button>`).join('')}</span>`
+      : '';
     armedBanner = `
-      <div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--emerald-soft);border:1.5px solid var(--emerald);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px">
-        <span><strong>${esc(labels[ui.armed.kind] || '')}</strong></span>
+      <div style="margin-top:8px;padding:7px 10px;border-radius:8px;background:var(--emerald-soft);border:1.5px solid var(--emerald);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;font-size:13px">
+        <span><strong>${esc(labels[ui.armed.kind] || '')}</strong>${speedPicker}</span>
         <button class="btn btn-xs btn-ghost" data-act="cancel-armed">Cancel</button>
       </div>
     `;
   }
+
+  const stunBatsActive =
+    state.turn?.goodNaturalDoubles &&
+    !state.turn?.ignoreNonBossAbilities &&
+    state.dungeon?.monsters?.some((m) => !m.defeated && m.defId === 'stunning_bats');
 
   return `
     ${renderPendingPrompt(state)}
@@ -1134,8 +1211,11 @@ function renderDiceTray(state) {
         <div class="phase-title">
           Turn ${state.turnNumber} · ${state.phase === 'monster_phase' ? 'Monster Phase' : 'Explore Phase'}
           ${state.turn.rangeMod !== 0 ? `<span class="badge ${state.turn.rangeMod > 0 ? 'badge-emerald' : 'badge-crimson'}" style="margin-left:6px">${state.turn.rangeMod > 0 ? `+${state.turn.rangeMod}` : state.turn.rangeMod} Range</span>` : ''}
+          ${stunBatsActive ? `<span class="badge badge-crimson" style="margin-left:6px">Stunning Bats (-1 Rng)</span>` : ''}
           ${state.turn.shadowCloakActive ? `<span class="badge badge-plum" style="margin-left:6px">Shadow Cloak</span>` : ''}
           ${state.turn.heirloomShieldActive ? `<span class="badge badge-plum" style="margin-left:6px">Heirloom Shield</span>` : ''}
+          ${state.turn.heavyPlatemailActive ? `<span class="badge badge-plum" style="margin-left:6px">Heavy Platemail</span>` : ''}
+          ${state.turn.ignoreOneWall ? `<span class="badge badge-cobalt" style="margin-left:6px">Spyglass (Ignore 1 Wall)</span>` : ''}
           ${state.turn.gabrielTimepieceActive ? `<span class="badge badge-gold" style="margin-left:6px">Timepiece (×2 Good)</span>` : ''}
           ${state.turn.ignoreNonBossAbilities ? `<span class="badge badge-emerald" style="margin-left:6px">Love Letter</span>` : ''}
         </div>
@@ -1192,6 +1272,24 @@ function renderDungeonMap(state) {
           targetMap.set(`${nr},${nc}`, { kind: 'special', ghostVal: val, warn: markWarn(prev), danger: markDanger(prev) });
         }
       }
+    } else if (pend.type === 'sliding_wall') {
+      for (const [dr, dc] of DIRS_ORTHO) {
+        const nr = pend.originR + dr;
+        const nc = pend.originC + dc;
+        const nb = dungeon.cells[nr]?.[nc];
+        if (nb && nb.type === 'empty' && nb.mark === null && !nb.crushed) {
+          targetMap.set(`${nr},${nc}`, { kind: 'special', ghostVal: 'X' });
+        }
+      }
+    } else if (pend.type === 'force_mark') {
+      for (const p of getForceMarkTargets(state, pend.monsterId, pend.val)) {
+        const prev = previewPlacement(state, p.r, p.c, pend.val);
+        targetMap.set(`${p.r},${p.c}`, { kind: 'special', ghostVal: pend.val, warn: markWarn(prev), danger: markDanger(prev) });
+      }
+    } else if (pend.type === 'wyrm_egg') {
+      for (const p of getWyrmEggTargets(state)) {
+        targetMap.set(`${p.r},${p.c}`, { kind: 'special', ghostVal: '★' });
+      }
     } else if (pend.type === 'snap_trap_mark') {
       for (const [dr, dc] of DIRS_ORTHO) {
         const nr = pend.garethR + dr;
@@ -1222,16 +1320,32 @@ function renderDungeonMap(state) {
         for (const p of getOpenUnderwaterCells(state)) targetMap.set(`${p.r},${p.c}`, { kind: 'special', ghostVal: td.val });
       }
     }
-  } else if (state.phase === 'explore') {
-    if (ui.armed?.kind === 'poison') {
+  } else if (state.phase === 'explore' || ui.armed?.kind === 'chalk') {
+    if (ui.armed?.kind === 'chalk') {
+      for (const p of getChalkTargets(state)) {
+        targetMap.set(`${p.r},${p.c}`, { kind: 'special', ghostVal: '◯' });
+      }
+    } else if (ui.armed?.kind === 'poison') {
       for (const p of getPoisonPotionTargets(state)) {
         const prev = previewPlacement(state, p.r, p.c, 4);
         targetMap.set(`${p.r},${p.c}`, { kind: 'normal', ghostVal: 4, warn: markWarn(prev), danger: markDanger(prev) });
       }
-    } else if (ui.armed?.kind === 'steam_boots') {
+    } else if (ui.armed?.kind === 'speed_pot') {
+      const v = ui.armed.val || 1;
+      for (const p of getAllOpenTargets(state)) {
+        const prev = previewPlacement(state, p.r, p.c, v);
+        targetMap.set(`${p.r},${p.c}`, { kind: 'normal', ghostVal: v, warn: markWarn(prev), danger: markDanger(prev) });
+      }
+    } else if (ui.armed?.kind === 'steam_boots' || ui.armed?.kind === 'old_boots') {
+      const v = ui.armed.kind === 'old_boots' ? 2 : 1;
       for (const p of getAdjacentToMarkedTargets(state, false)) {
-        const prev = previewPlacement(state, p.r, p.c, 1);
-        targetMap.set(`${p.r},${p.c}`, { kind: 'normal', ghostVal: 1, warn: markWarn(prev), danger: markDanger(prev) });
+        const prev = previewPlacement(state, p.r, p.c, v);
+        targetMap.set(`${p.r},${p.c}`, { kind: 'normal', ghostVal: v, warn: markWarn(prev), danger: markDanger(prev) });
+      }
+    } else if (ui.armed?.kind === 'lucky_helm' && selDie) {
+      for (const p of getLuckyHelmTargets(state, selDie)) {
+        const prev = previewPlacement(state, p.r, p.c, selDie.val);
+        targetMap.set(`${p.r},${p.c}`, { kind: 'special', ghostVal: selDie.val, warn: markWarn(prev), danger: markDanger(prev) });
       }
     } else if (ui.armed?.kind === 'cursed_statue') {
       const rDef = getRelicDef(hero, ui.armed.relicId);
@@ -1243,7 +1357,7 @@ function renderDungeonMap(state) {
       }
     } else if (selDie) {
       let markVal = selDie.val;
-      const opts = {};
+      const opts = { dieKind: selDie.kind, dieId: selDie.id };
       if (ui.armed?.kind === 'key') opts.key = true;
       if (ui.armed?.kind === 'teleport') opts.teleport = true;
       if (ui.armed?.kind === 'missile') opts.missile = true;
@@ -1257,6 +1371,9 @@ function renderDungeonMap(state) {
       if (ui.armed?.kind === 'final_strike') {
         opts.finalStrike = true;
         markVal = Math.min(6, markVal * 2);
+      }
+      if (activeWeapon.effect?.type === 'curse') {
+        markVal = Math.max(1, markVal - (activeWeapon.effect.amount || 1));
       }
       for (const p of getValidTargets(state, activeWeapon.id, markVal, opts)) {
         const prev = previewPlacement(state, p.r, p.c, markVal);
@@ -1273,6 +1390,21 @@ function renderDungeonMap(state) {
   const seqChain = computeSequentialReachFromDoor(dungeon);
   const completedCols = new Set(getCompletedColumns(dungeon));
 
+  // Final Score live green tally for Arena of the People
+  let evenGreen = 0;
+  let oddGreen = 0;
+  if (dungeon.finalScore) {
+    for (let r = 0; r < dungeon.height; r++) {
+      for (let c = 0; c < dungeon.width; c++) {
+        const cell = dungeon.cells[r][c];
+        if (cell.green && typeof cell.mark === 'number') {
+          if (cell.mark % 2 === 0) evenGreen++;
+          else oddGreen++;
+        }
+      }
+    }
+  }
+
   // Build cells HTML
   let cellsHtml = '';
   const skippedBossCells = new Set();
@@ -1283,7 +1415,10 @@ function renderDungeonMap(state) {
       const cell = dungeon.cells[r][c];
       const tgt = targetMap.get(key);
       const classes = ['cell', cell.type];
-      if (cell.crushed) classes.push('crushed');
+      if (cell.crushed || cell.slidWall) classes.push('crushed');
+      if (cell.green) classes.push('green-score');
+      if (cell.wild) classes.push('wild-mark');
+      if (cell.free) classes.push('free-mark');
       if (cell.mark !== null) classes.push('marked');
       if (seqChain.has(key)) classes.push('seq-chain');
       if (state.turn.lastMarkedCell && state.turn.lastMarkedCell.r === r && state.turn.lastMarkedCell.c === c) classes.push('last-marked');
@@ -1297,9 +1432,9 @@ function renderDungeonMap(state) {
       let extraStyle = '';
       let aria = `Row ${r + 1} Col ${c + 1} ${cell.type}`;
 
-      if (cell.crushed) {
+      if (cell.crushed || cell.slidWall) {
         inner = tileArt('crushed');
-        aria = `Row ${r + 1} Col ${c + 1} crushed wall`;
+        aria = `Row ${r + 1} Col ${c + 1} ${cell.slidWall ? 'sliding wall X' : 'crushed wall'}`;
       } else if (cell.type === 'monster' && cell.monsterId) {
         const mon = getMonsterById(dungeon, cell.monsterId);
         const mdef = getMonsterDef(region, mon.slot);
@@ -1327,8 +1462,9 @@ function renderDungeonMap(state) {
         aria = `Lever (${lv.used ? 'activated' : 'pair adjacent numbers to bridge a chasm'})`;
       } else if (cell.mark !== null) {
         const bgIco = cell.type !== 'empty' ? `<span class="bg-ico">${tileArt(cell.type, region.trap.baseId || region.trap.id, cell)}</span>` : '';
-        inner = `${bgIco}<span class="mark-num">${cell.mark}</span>`;
-        aria = `Row ${r + 1} Col ${c + 1} marked ${cell.mark}`;
+        const dispMark = cell.free ? '★' : cell.mark;
+        inner = `${bgIco}<span class="mark-num ${cell.wild ? 'circled' : ''}">${dispMark}</span>`;
+        aria = `Row ${r + 1} Col ${c + 1} marked ${cell.free ? 'Free wildcard' : cell.mark}${cell.wild && !cell.free ? ' (Chalk wildcard)' : ''}`;
       } else if (cell.type !== 'empty' && cell.type !== 'void' && cell.type !== 'wall') {
         inner = tileArt(cell.type, region.trap.baseId || region.trap.id, cell);
         if (cell.type === 'trap') aria = `${region.trap.name} trap (Disarm ${region.trap.disarm})`;
@@ -1377,6 +1513,7 @@ function renderDungeonMap(state) {
             ${dungeon.evilDice} Evil ${dungeon.evilDice === 1 ? 'Die' : 'Dice'}${dungeon.evilDice >= 2 ? ' · ✳ Wandering Monster on Evil doubles' : ''}
             · ${completedCols.size} Col XP
             ${dungeon.crushingWall ? ` · <strong style="color:var(--crimson)">Crushing Wall: ${dungeon.crushedCols?.length || 0}/${dungeon.width}</strong>` : ''}
+            ${dungeon.finalScore ? ` · <strong style="color:${oddGreen > evenGreen ? 'var(--crimson)' : 'var(--emerald)'}">Green Even ${evenGreen} / Odd ${oddGreen}</strong>` : ''}
           </div>
         </div>
         ${isWideBoss ? `
@@ -1420,6 +1557,11 @@ function renderMonstersPanel(state) {
       dispDmg = dungeon ? countUnmarkedTraps(dungeon) : '?';
     } else if (mdef.id === 'vhor_gi_shan') {
       dispDmg = 1 + (state.unmarkedCursedRunesPast || 0) + (dungeon ? countUnmarkedTraps(dungeon) : 0);
+    } else if (mdef.id === 'the_maestro') {
+      const uniq = new Set((state.dice || []).filter((d) => d.status !== 'sacrificed' && d.status !== 'discarded').map((d) => d.val)).size;
+      dispDmg = uniq > 0 ? uniq : '*';
+    } else if (mdef.id === 'koraviss') {
+      dispDmg = mdef.dmg + (state.poisonedHpCount || 0);
     }
 
     return `
@@ -1474,12 +1616,21 @@ function renderHeroSheet(state) {
   const hp = getHealthSummary(state);
 
   const hpGroupsHtml = state.health.groups.map((g, idx) => {
+    const p = g.poisoned || 0;
+    const usable = Math.max(0, g.size - p);
     let pips = '';
     for (let i = 0; i < g.size; i++) {
-      const cls = !g.unlocked ? 'locked' : i < g.used ? 'used' : '';
-      pips += `<span class="hp-pip ${cls}">${!g.unlocked ? '+' : i < g.used ? '✕' : '+'}</span>`;
+      if (i >= usable) {
+        pips += `<span class="hp-pip poisoned" title="Poisoned (crossed out &amp; circled)">⊗</span>`;
+      } else {
+        const cls = !g.unlocked ? 'locked' : i < g.used ? 'used' : '';
+        pips += `<span class="hp-pip ${cls}">${!g.unlocked ? '+' : i < g.used ? '✕' : '+'}</span>`;
+      }
     }
-    return `<div class="hp-group ${g.unlocked ? 'unlocked' : ''}" title="Group ${idx + 1}: ${g.size} HP (${g.unlocked ? `${g.size - g.used} left` : 'Locked'})">${pips}</div>`;
+    const statusTxt = g.unlocked
+      ? `${Math.max(0, usable - g.used)} left${p > 0 ? `, ${p} poisoned` : ''}`
+      : p > 0 ? `Locked (${p} poisoned)` : 'Locked';
+    return `<div class="hp-group ${g.unlocked ? 'unlocked' : ''}" title="Group ${idx + 1}: ${g.size} HP (${statusTxt})">${pips}</div>`;
   }).join('');
 
   const xpNodesHtml = hero.xpBonuses.map((b, idx) => {
@@ -1526,8 +1677,9 @@ function renderHeroSheet(state) {
       'runed_shield',
       'crystal_arrows',
       'scroll_of_final_strike',
+      'scarlet_tunic',
     ].includes(base);
-    const anytimeInDungeon = ['elder_salve', 'improved_salve', 'frost_giant_hand'].includes(base);
+    const anytimeInDungeon = ['elder_salve', 'improved_salve', 'frost_giant_hand', 'chalk'].includes(base);
     const canClick =
       owned &&
       chargesLeft > 0 &&
@@ -1572,8 +1724,8 @@ function renderHeroSheet(state) {
       </div>
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
-        <strong style="font-size:12.5px;text-transform:uppercase;letter-spacing:0.04em">Health (${hp.remaining}/${hp.unlockedTotal})</strong>
-        ${state.items.health_potion > 0 && hp.nextLockedIdx !== -1 ? `<button class="btn btn-xs btn-emerald" data-act="use-hp">Unlock Next (+${state.health.groups[hp.nextLockedIdx].size})</button>` : ''}
+        <strong style="font-size:12.5px;text-transform:uppercase;letter-spacing:0.04em">Health (${hp.remaining}/${hp.unlockedTotal})${hp.poisonedTotal > 0 ? ` · <span style="color:var(--plum)">⊗${hp.poisonedTotal}</span>` : ''}</strong>
+        ${state.items.health_potion > 0 && hp.nextLockedIdx !== -1 ? `<button class="btn btn-xs btn-emerald" data-act="use-hp">Unlock Next (+${Math.max(0, state.health.groups[hp.nextLockedIdx].size - (state.health.groups[hp.nextLockedIdx].poisoned || 0))})</button>` : ''}
       </div>
       <div class="health-groups">${hpGroupsHtml}</div>
 
@@ -1690,6 +1842,15 @@ function canUseHeroAbilityNow(state) {
       state.dice.some((d) => d.kind === 'evil' && d.status === 'unused')
     );
   }
+  if (abId === 'two_of_a_kind') {
+    const doubles = state.turn.naturalDoublesVals || [];
+    return (
+      !state.turn.twoOfAKindUsed &&
+      state.turn.wanderingResolved &&
+      doubles.length > 0 &&
+      state.dice.some((d) => d.status === 'unused' && doubles.some((v) => d.val !== v))
+    );
+  }
   const unusedGood = state.dice.filter((d) => d.kind === 'good' && d.status === 'unused');
   if (unusedGood.length === 0) return false;
   if (abId === 'finesse') return !state.turn.finesseUsed;
@@ -1705,6 +1866,28 @@ function openAbilityModal(sel = {}) {
   const unusedGood = s.dice.filter((d) => d.kind === 'good' && d.status === 'unused');
   const unusedEvil = s.dice.filter((d) => d.kind === 'evil' && d.status === 'unused');
   const unusedAll = s.dice.filter((d) => d.status === 'unused');
+
+  if (ab.id === 'two_of_a_kind') {
+    const doubles = s.turn.naturalDoublesVals || [];
+    const btns = [];
+    for (const mv of doubles) {
+      for (const d of unusedAll) {
+        if (d.val !== mv) {
+          btns.push(`<button class="btn btn-cobalt" data-mact="two-of-a-kind" data-val="${mv}" data-id="${d.id}">${d.kind === 'good' ? 'Good' : 'Evil'} [${d.val} → ${mv}]</button>`);
+        }
+      }
+    }
+    openModal(`
+      <div class="modal-head"><h3>${esc(ab.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
+      <div class="modal-body">
+        <p>${esc(ab.desc)}</p>
+        <div class="prompt-actions">
+          ${btns.join('') || '<p>No eligible die to match your natural doubles.</p>'}
+        </div>
+      </div>
+    `);
+    return;
+  }
 
   if (ab.id === 'ground_shake') {
     openModal(`
@@ -1868,6 +2051,16 @@ function openRelicModal(relicId) {
     }
     return;
   }
+  if (base === 'heartstring_lute' || base === 'lute') {
+    const next = useRelic(s, relicId);
+    if (next === s) {
+      const req = rDef.reqVal || 4;
+      openModal(`<div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div><div class="modal-body"><p>Usable during the Monster Phase before monsters attack when at least one <strong>${req}</strong> is in your active dice pool.</p></div>`);
+    } else {
+      setState(next);
+    }
+    return;
+  }
   if (base === 'ring_of_confounding') {
     const next = useRelic(s, relicId);
     if (next === s) {
@@ -1877,10 +2070,34 @@ function openRelicModal(relicId) {
     }
     return;
   }
-  if (base === 'frost_giant_hand' || base === 'gabriels_timepiece' || base === 'love_letter') {
+  if (base === 'ring_of_repeat') {
+    const next = useRelic(s, relicId);
+    if (next === s) {
+      openModal(`<div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div><div class="modal-body"><p>No matching unused dice to reroll right now.</p></div>`);
+    } else {
+      setState(next);
+    }
+    return;
+  }
+  if (
+    base === 'frost_giant_hand' ||
+    base === 'gabriels_timepiece' ||
+    base === 'love_letter' ||
+    base === 'heavy_platemail' ||
+    base === 'festarios_spyglass'
+  ) {
     const next = useRelic(s, relicId);
     if (next === s) {
       openModal(`<div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div><div class="modal-body"><p>${esc(rDef.name)} is already active or not usable right now.</p></div>`);
+    } else {
+      setState(next);
+    }
+    return;
+  }
+  if (base === 'wyrm_egg') {
+    const next = useRelic(s, relicId);
+    if (next === s) {
+      openModal(`<div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div><div class="modal-body"><p>Usable during Explore after completing at least 1 dungeon, when an open space is within 3 Range.</p></div>`);
     } else {
       setState(next);
     }
@@ -1898,7 +2115,8 @@ function openRelicModal(relicId) {
   if (base === 'heirloom_shield') {
     const next = useRelic(s, relicId);
     if (next === s) {
-      openModal(`<div class="modal-head"><h3>Heirloom Shield</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div><div class="modal-body"><p>You must have a <strong>6</strong> in your active dice pool to activate Heirloom Shield.</p></div>`);
+      const req = rDef.reqVal || 6;
+      openModal(`<div class="modal-head"><h3>Heirloom Shield</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div><div class="modal-body"><p>You must have a <strong>${req}</strong> in your active dice pool to activate Heirloom Shield.</p></div>`);
     } else {
       setState(next);
     }
@@ -1907,6 +2125,67 @@ function openRelicModal(relicId) {
   if (base === 'steam_powered_boots') {
     ui.armed = { kind: 'steam_boots', relicId };
     render();
+    return;
+  }
+  if (base === 'old_boots') {
+    if (s.phase !== 'explore' || s.turn.relicOncePerTurnUsed[relicId]) {
+      openModal(`<div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div><div class="modal-body"><p>Old Boots can be used once per turn during Explore to mark [2] adjacent to a marked space.</p></div>`);
+      return;
+    }
+    ui.armed = { kind: 'old_boots', relicId };
+    render();
+    return;
+  }
+  if (base === 'chalk') {
+    ui.armed = { kind: 'chalk', relicId };
+    render();
+    return;
+  }
+  if (base === 'lucky_helm') {
+    if (!s.turn.attackedThisTurn || s.phase !== 'explore') {
+      openModal(`<div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div><div class="modal-body"><p>Lucky Helm can only be used during Explore on a turn in which you were attacked.</p></div>`);
+      return;
+    }
+    ui.armed = { kind: 'lucky_helm', relicId };
+    render();
+    return;
+  }
+  if (base === 'liars_lyre') {
+    const unusedGood = s.dice.filter((d) => d.kind === 'good' && d.status === 'unused');
+    const unusedEvil = s.dice.filter((d) => d.kind === 'evil' && d.status === 'unused');
+    const seen = new Set();
+    const pairs = [];
+    for (const g of unusedGood) {
+      for (const e of unusedEvil) {
+        if (g.val === e.val) continue;
+        const k = `${g.val}-${e.val}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        pairs.push({ g, e });
+      }
+    }
+    openModal(`
+      <div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
+      <div class="modal-body">
+        <p>${esc(rDef.desc)}</p>
+        <div class="prompt-actions">
+          ${pairs.map(({ g, e }) => `<button class="btn btn-plum" data-mact="liars-lyre" data-id="${relicId}" data-gid="${g.id}" data-eid="${e.id}">Swap Good [${g.val}] ↔ Evil [${e.val}]</button>`).join('') || '<p>Need an unused Good Die and Evil Die with different values to swap.</p>'}
+        </div>
+      </div>
+    `);
+    return;
+  }
+  if (base === 'wand_of_shrinking') {
+    const unused = s.dice.filter((d) => d.status === 'unused' && d.val > 1);
+    openModal(`
+      <div class="modal-head"><h3>${esc(rDef.name)}</h3><button class="btn btn-xs btn-ghost" data-modal-close>✕</button></div>
+      <div class="modal-body">
+        <p>Decrease an unused die by 1 (min 1):</p>
+        <div class="prompt-actions">
+          ${unused.map((d) => `<button class="btn btn-plum" data-mact="relic-die" data-id="${relicId}" data-did="${d.id}">${d.kind} [${d.val} → ${d.val - 1}]</button>`).join('') || '<p>No dice above 1.</p>'}
+        </div>
+      </div>
+    `);
     return;
   }
   if (base === 'cursed_statue_any' || base === 'cursed_statue_adj') {
@@ -2214,8 +2493,22 @@ function handleCellClick(r, c) {
       else go();
       return;
     }
-    if (pend.type === 'pressure_plate' || pend.type === 'vodan_chute' || pend.type === 'lever_bridge') {
+    if (pend.type === 'pressure_plate' || pend.type === 'vodan_chute' || pend.type === 'lever_bridge' || pend.type === 'sliding_wall') {
       setState(resolvePending(s, { r, c }));
+      return;
+    }
+    if (pend.type === 'force_mark') {
+      const prev = previewPlacement(s, r, c, pend.val);
+      const go = () => setState(resolvePending(s, { r, c }));
+      if (needsConfirm(prev)) confirmPlacementModal(prev, go);
+      else go();
+      return;
+    }
+    if (pend.type === 'wyrm_egg') {
+      const prev = previewPlacement(s, r, c, 'F');
+      const go = () => setState(resolvePending(s, { r, c }));
+      if (needsConfirm(prev)) confirmPlacementModal(prev, go);
+      else go();
       return;
     }
     if (pend.type === 'repeat_mark') {
@@ -2235,6 +2528,18 @@ function handleCellClick(r, c) {
   }
 
   // Armed special items/relics
+  if (ui.armed?.kind === 'chalk') {
+    setState(useRelic(s, ui.armed.relicId, { r, c }));
+    return;
+  }
+  if (ui.armed?.kind === 'speed_pot') {
+    const val = ui.armed.val || 1;
+    const prev = previewPlacement(s, r, c, val);
+    const go = () => setState(useSpeedPotion(s, r, c, val));
+    if (needsConfirm(prev)) confirmPlacementModal(prev, go);
+    else go();
+    return;
+  }
   if (ui.armed?.kind === 'poison') {
     const prev = previewPlacement(s, r, c, 4);
     const go = () => setState(usePoisonPotion(s, r, c));
@@ -2242,10 +2547,21 @@ function handleCellClick(r, c) {
     else go();
     return;
   }
-  if (ui.armed?.kind === 'steam_boots') {
-    const prev = previewPlacement(s, r, c, 1);
+  if (ui.armed?.kind === 'steam_boots' || ui.armed?.kind === 'old_boots') {
+    const val = ui.armed.kind === 'old_boots' ? 2 : 1;
+    const prev = previewPlacement(s, r, c, val);
     const relicId = ui.armed.relicId;
     const go = () => setState(useRelic(s, relicId, { r, c }));
+    if (needsConfirm(prev)) confirmPlacementModal(prev, go);
+    else go();
+    return;
+  }
+  if (ui.armed?.kind === 'lucky_helm') {
+    const die = s.dice.find((d) => d.id === ui.selectedDieId && d.status === 'unused');
+    if (!die) return;
+    const relicId = ui.armed.relicId;
+    const prev = previewPlacement(s, r, c, die.val);
+    const go = () => setState(useRelic(s, relicId, { dieId: die.id, r, c }));
     if (needsConfirm(prev)) confirmPlacementModal(prev, go);
     else go();
     return;
@@ -2281,6 +2597,9 @@ function handleCellClick(r, c) {
     opts.finalStrike = true;
     markVal = Math.min(6, markVal * 2);
   }
+  if (w.effect?.type === 'curse') {
+    markVal = Math.max(1, markVal - (w.effect.amount || 1));
+  }
 
   const prev = previewPlacement(s, r, c, markVal);
   const go = () => setState(activateDieOnCell(s, die.id, w.id, r, c, opts));
@@ -2301,8 +2620,8 @@ function confirmPlacementModal(prev, onConfirm) {
         <p>Marking a <strong>Snap Trap</strong> with less than <strong>6</strong> triggers it and <strong>immediately loses the quest</strong>!</p>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
-        <button class="btn btn-sm btn-primary" data-mact="confirm-place">Trigger Trap (Lose)</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" data-mact="confirm-place">Trigger Trap (Lose)</button>
       </div>
     `);
   } else if (prev.bossIncomplete) {
@@ -2312,8 +2631,8 @@ function confirmPlacementModal(prev, onConfirm) {
         <p>Marking this space completes a path to the Boss Dungeon's Treasure Chest <strong>before all Boss monsters are defeated</strong>, which immediately loses the quest!</p>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
-        <button class="btn btn-sm btn-primary" data-mact="confirm-place">Mark Anyway (Lose)</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" data-mact="confirm-place">Mark Anyway (Lose)</button>
       </div>
     `);
   } else {
@@ -2323,8 +2642,8 @@ function confirmPlacementModal(prev, onConfirm) {
         <p>Marking this space connects the Door to the Treasure Chest with a <strong>non-sequential path</strong>. You will exit the dungeon immediately for <strong>0 XP</strong> and no Weapon/Relic reward (you still keep collected items).</p>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
-        <button class="btn btn-sm btn-gold" data-mact="confirm-place">Exit Non-Sequentially</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-modal-close>Cancel</button>
+        <button type="button" class="btn btn-sm btn-gold" data-mact="confirm-place">Exit Non-Sequentially</button>
       </div>
     `);
   }
@@ -2446,6 +2765,16 @@ root.addEventListener('click', (e) => {
     setState(useHealthPotion(ui.state));
   } else if (act === 'use-ip') {
     setState(useIntellectPotion(ui.state));
+  } else if (act === 'use-strp') {
+    setState(useStrengthPotion(ui.state));
+  } else if (act === 'arm-speed') {
+    ui.armed = ui.armed?.kind === 'speed_pot' ? null : { kind: 'speed_pot', val: 1 };
+    render();
+  } else if (act === 'speed-val') {
+    if (ui.armed?.kind === 'speed_pot') {
+      ui.armed.val = Number(el.dataset.val) || 1;
+      render();
+    }
   } else if (act === 'arm-key') {
     ui.armed = ui.armed?.kind === 'key' ? null : { kind: 'key' };
     render();
@@ -2492,8 +2821,12 @@ root.addEventListener('click', (e) => {
     render();
   } else if (act === 'pend-mitigate-relic') {
     setState(resolvePending(ui.state, { type: 'use_relic', relicId: el.dataset.id }));
+  } else if (act === 'pend-maestro-coin') {
+    setState(resolvePending(ui.state, { type: 'maestro_coin' }));
   } else if (act === 'pend-mitigate-accept') {
     setState(resolvePending(ui.state, { type: 'accept' }));
+  } else if (act === 'pend-force-empty') {
+    setState(resolvePending(ui.state, { r: -1, c: -1 }));
   } else if (act === 'pend-poison-discard') {
     setState(resolvePending(ui.state, { choice: 'discard', dieId: el.dataset.id }));
   } else if (act === 'pend-poison-dmg') {
@@ -2569,9 +2902,15 @@ dlg.addEventListener('click', (e) => {
   } else if (mact === 'finesse-flip') {
     closeModal();
     setState(useHeroAbility(ui.state, { targetDieId: el.dataset.id }));
+  } else if (mact === 'two-of-a-kind') {
+    closeModal();
+    setState(useHeroAbility(ui.state, { matchVal: Number(el.dataset.val), targetDieId: el.dataset.id }));
   } else if (mact === 'trick-shot') {
     closeModal();
     setState(useHeroAbility(ui.state, { sacrificeDieId: el.dataset.id }));
+  } else if (mact === 'liars-lyre') {
+    closeModal();
+    setState(useRelic(ui.state, el.dataset.id, { goodDieId: el.dataset.gid, evilDieId: el.dataset.eid }));
   } else if (mact === 'arm-cursed') {
     const relicId = el.dataset.id;
     const val = Number(el.dataset.val);

@@ -15,6 +15,8 @@ import {
   useHealthPotion,
   useIntellectPotion,
   usePoisonPotion,
+  useSpeedPotion,
+  useStrengthPotion,
   useHeroAbility,
   useRelic,
   useWeaponReroll,
@@ -22,9 +24,15 @@ import {
   useXpReroll,
   chooseReward,
   getValidTargets,
+  getEffectiveWeaponRange,
   getHealthSummary,
   getMonsterDefValue,
   getFairyEligibleItems,
+  getForceMarkTargets,
+  getWyrmEggTargets,
+  getLuckyHelmTargets,
+  getAdjacentToMarkedTargets,
+  getChalkTargets,
   hasComboDiceInPool,
   evaluateDungeonPath,
   previewMonsterAttacks,
@@ -38,9 +46,9 @@ function seqRng(vals) {
   return () => vals[i++ % vals.length];
 }
 
-test('All 12 heroes and 12 regions (60 dungeons) parse cleanly with doors, chests, and valid grids', () => {
-  assert.equal(HERO_LIST.length, 12);
-  assert.equal(REGION_LIST.length, 12);
+test('All 18 heroes and 18 regions (90 dungeons) parse cleanly with doors, chests, and valid grids', () => {
+  assert.equal(HERO_LIST.length, 18);
+  assert.equal(REGION_LIST.length, 18);
 
   for (const hId of HERO_LIST) {
     const h = HEROES[hId];
@@ -67,10 +75,10 @@ test('All 12 heroes and 12 regions (60 dungeons) parse cleanly with doors, chest
       }
     }
   }
-  assert.equal(totalDungeons, 60);
+  assert.equal(totalDungeons, 90);
 });
 
-test('Mix & Match: any of the 6 heroes can pair with any of the 6 regions', () => {
+test('Mix & Match: any of the 18 heroes can pair with any of the 18 regions', () => {
   for (const hId of HERO_LIST) {
     for (const rId of REGION_LIST) {
       const s = createGame(hId, rId);
@@ -582,5 +590,326 @@ test('Batch 1 Bosses & Traps: Gareth + Snap Trap, Splatter Plant + Horror Vampir
   const bossLoss = resolveMonsterAttacks(boss, seqRng([5])); // Roll 5 > 2 XP -> defeat!
   assert.equal(bossLoss.phase, 'defeat');
 });
+
+test('Batch 2 Items & Hero Abilities: Speed Potion, Strength Potion (Break 5+), Two of a Kind, Cursed Musket', () => {
+  // 1. Speed Potion marks 1, 2, or 3 anywhere in the dungeon without spending a die
+  let s = createGame('flynn_red_glove', 'capital_city');
+  s.items.speed_potion = 1;
+  s = enterDungeon(s, 'drum_and_lyre');
+  s = rollDice(s, seqRng([4, 2]));
+  s = useSpeedPotion(s, 3, 4, 2);
+  assert.equal(s.items.speed_potion, 0);
+  assert.equal(s.dungeon.cells[3][4].mark, 2);
+
+  // 2. Strength Potion grants Break 5+ for the current dungeon (lets 5 or 6 break a wall)
+  let st = createGame('krete_kreeg_renowned', 'capital_city');
+  st.items.strength_potion = 1;
+  st = enterDungeon(st, 'drum_and_lyre');
+  st = rollDice(st, seqRng([5, 1]));
+  st = useStrengthPotion(st);
+  assert.equal(st.items.strength_potion, 0);
+  assert.equal(st.dungeon.strengthBreak, true);
+  // Put a wall orthogonally adjacent to door (2,0) -> (2,1)
+  st.dungeon.cells[2][1].type = 'wall';
+  const tgts5 = getValidTargets(st, st.selectedWeaponId, 5);
+  assert.equal(tgts5.some((t) => t.r === 2 && t.c === 1), true);
+  const tgts4 = getValidTargets(st, st.selectedWeaponId, 4);
+  assert.equal(tgts4.some((t) => t.r === 2 && t.c === 1), false);
+
+  // 3. Krete & Kreeg Two of a Kind: natural doubles allow changing another die to match (1/turn)
+  let kk = createGame('krete_kreeg_renowned', 'capital_city');
+  kk = enterDungeon(kk, 'drum_and_lyre'); // 2 evil dice
+  kk = rollDice(kk, seqRng([3, 3, 5])); // Good=3, Evil=3,5 -> natural doubles on 3!
+  assert.deepEqual(kk.turn.naturalDoublesVals, [3]);
+  kk = useHeroAbility(kk, { matchVal: 3, targetDieId: 'e1' });
+  assert.equal(kk.dice.find((d) => d.id === 'e1').val, 3);
+  assert.equal(kk.turn.twoOfAKindUsed, true);
+
+  // 4. Cursed Musket (Amador Woodward): marks die value - 1 (min 1)
+  let sy = createGame('amador_woodward', 'capital_city');
+  sy.weapons.push('cursed_musket');
+  sy = enterDungeon(sy, 'hidden_bazaar'); // door (1,0), 1 evil die
+  sy = rollDice(sy, seqRng([5, 2]));
+  sy = activateDieOnCell(sy, 'g0', 'cursed_musket', 1, 1); // adjacent to door (1,0)
+  assert.equal(sy.dungeon.cells[1][1].mark, 4); // 5 - 1 = 4
+});
+
+test('Batch 2 Relics: Spyglass, Lutes, Liars Lyre, Lucky Helm, Ring of Repeat, Wand of Shrinking, Old Boots, Heavy Platemail, Scarlet Tunic, Chalk, Wyrm Egg, Heirloom Shield (4)', () => {
+  // 1. Festario's Spyglass: ignore 1 wall when counting range this turn
+  let sp = createGame('flynn_red_glove', 'capital_city');
+  sp.relics.festarios_spyglass.unlocked = true;
+  sp.rangeBonus = 1; // effective range 2 on Leather Gauntlet (ortho)
+  sp = enterDungeon(sp, 'drum_and_lyre'); // door at (2,0)
+  sp.dungeon.cells[2][1].type = 'wall'; // blocks straight line to (2,2)
+  sp = rollDice(sp, seqRng([4, 2, 1]));
+  assert.equal(getValidTargets(sp, sp.selectedWeaponId, 4).some((t) => t.r === 2 && t.c === 2), false);
+  sp = useRelic(sp, 'festarios_spyglass');
+  assert.equal(sp.turn.ignoreOneWall, true);
+  assert.equal(getValidTargets(sp, sp.selectedWeaponId, 4).some((t) => t.r === 2 && t.c === 2), true);
+
+  // 2. Heartstring Lute (Flynn) & Lute (Krete & Kreeg): 4s in pool silence monsters during Monster Phase
+  let hl = createGame('flynn_red_glove', 'capital_city');
+  hl.relics.heartstring_lute.unlocked = true;
+  for (const d of REGIONS.capital_city.dungeons.filter((x) => !x.isBoss)) hl.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  hl = enterDungeon(hl, 'opera_house'); // Stunning Bats (4+) & The Maestro (5+)
+  hl = rollDice(hl, seqRng([4, 4, 5, 2])); // Two 4s in pool!
+  assert.ok(previewMonsterAttacks(hl).totalDamage > 0);
+  hl = useRelic(hl, 'heartstring_lute'); // Silences 2 monsters (including boss!)
+  assert.equal(hl.turn.luteNullifyAll, 2);
+
+  // 3. Liar's Lyre (Flynn) swaps Good & Evil die values
+  let ll = createGame('flynn_red_glove', 'capital_city');
+  ll.relics.liars_lyre.unlocked = true;
+  ll = enterDungeon(ll, 'drum_and_lyre');
+  ll = rollDice(ll, seqRng([2, 6, 1]));
+  ll = useRelic(ll, 'liars_lyre', { goodDieId: 'g0', evilDieId: 'e0' });
+  assert.equal(ll.dice.find((d) => d.id === 'g0').val, 6);
+  assert.equal(ll.dice.find((d) => d.id === 'e0').val, 2);
+
+  // 4. Wand of Shrinking (Amador, -1) & Ring of Repeat (Krete & Kreeg, reroll matching dice)
+  let ws = createGame('amador_woodward', 'capital_city');
+  ws.relics.wand_of_shrinking.unlocked = true;
+  ws = enterDungeon(ws, 'drum_and_lyre');
+  ws = rollDice(ws, seqRng([4, 2, 1]));
+  ws = useRelic(ws, 'wand_of_shrinking', { dieId: 'g0' });
+  assert.equal(ws.dice.find((d) => d.id === 'g0').val, 3);
+
+  let rr = createGame('krete_kreeg_renowned', 'capital_city');
+  rr.relics.ring_of_repeat.unlocked = true;
+  rr = enterDungeon(rr, 'hidden_bazaar'); // 1 good + 1 evil
+  rr = rollDice(rr, seqRng([4, 4])); // matching 4s
+  rr = useRelic(rr, 'ring_of_repeat', {}, seqRng([6, 1]));
+  assert.deepEqual(rr.dice.map((d) => d.val), [6, 1]);
+
+  // 5. Heirloom Shield (reqVal: 4 on Zafinn Elemental) + Heavy Platemail (Amador: ignore all damage this turn)
+  let hs = createGame('zafinn_elemental', 'capital_city');
+  hs.relics.heirloom_shield_zafinn_e.unlocked = true;
+  hs = enterDungeon(hs, 'hidden_bazaar');
+  hs = rollDice(hs, seqRng([4, 2]));
+  hs = useRelic(hs, 'heirloom_shield_zafinn_e');
+  assert.equal(hs.turn.heirloomShieldActive, true);
+
+  let hpRel = createGame('amador_woodward', 'capital_city');
+  hpRel.relics.heavy_platemail.unlocked = true;
+  hpRel = enterDungeon(hpRel, 'hidden_bazaar');
+  hpRel = rollDice(hpRel, seqRng([2, 5])); // Stunning Bats trigger 4+
+  const hpStart = getHealthSummary(hpRel).remaining;
+  hpRel = useRelic(hpRel, 'heavy_platemail');
+  hpRel = resolveMonsterAttacks(hpRel);
+  assert.equal(getHealthSummary(hpRel).remaining, hpStart);
+
+  // 6. Scarlet Tunic (Zafinn Elemental): blocks 1 DMG per even die in active pool
+  let st = createGame('zafinn_elemental', 'capital_city');
+  st.relics.scarlet_tunic.unlocked = true;
+  st = enterDungeon(st, 'hidden_bazaar'); // Stunning Bats (4+, 1 DMG)
+  st = rollDice(st, seqRng([2, 6])); // 2 even dice in pool, 6 triggers Stunning Bats -> Scarlet Tunic blocks 2 DMG!
+  const stHp0 = getHealthSummary(st).remaining;
+  st = resolveMonsterAttacks(st);
+  assert.equal(st.turn.pending[0]?.type, 'damage_mitigate');
+  st = resolvePending(st, { type: 'use_relic', relicId: 'scarlet_tunic' });
+  assert.equal(getHealthSummary(st).remaining, stHp0);
+
+  // 7. Old Boots (Amador: mark 2 adjacent to marked) & Lucky Helm (Krete & Kreeg: mark next to item when attacked)
+  let ob = createGame('amador_woodward', 'capital_city');
+  ob.relics.old_boots.unlocked = true;
+  ob = enterDungeon(ob, 'hidden_bazaar');
+  ob = rollDice(ob, seqRng([3, 2]));
+  ob.dungeon.cells[1][1].mark = 3;
+  const obTgts = getAdjacentToMarkedTargets(ob, false);
+  assert.ok(obTgts.length > 0);
+  ob = useRelic(ob, 'old_boots', obTgts[0]);
+  assert.equal(ob.dungeon.cells[obTgts[0].r][obTgts[0].c].mark, 2);
+
+  let lh = createGame('krete_kreeg_renowned', 'capital_city');
+  lh.relics.lucky_helm.unlocked = true;
+  lh = enterDungeon(lh, 'hidden_bazaar'); // has items
+  lh = rollDice(lh, seqRng([5, 5])); // Stunning Bats attack -> attackedThisTurn = true
+  lh = resolveMonsterAttacks(lh);
+  assert.equal(lh.turn.attackedThisTurn, true);
+  const lhTgts = getLuckyHelmTargets(lh, lh.dice[0]);
+  assert.ok(lhTgts.length > 0);
+  lh = useRelic(lh, 'lucky_helm', { dieId: 'g0', r: lhTgts[0].r, c: lhTgts[0].c });
+  assert.equal(lh.dungeon.cells[lhTgts[0].r][lhTgts[0].c].mark, 5);
+
+  // 8. Chalk (Zafinn Elemental) makes a marked space wildcard for sequential paths; Wyrm Egg (Sygrid Banished) marks Free wildcard spaces
+  let ch = createGame('zafinn_elemental', 'capital_city');
+  ch.relics.chalk.unlocked = true;
+  ch = enterDungeon(ch, 'caravans_end'); // door (0,0), chest (5,5)
+  ch = rollDice(ch, seqRng([1, 2, 3]));
+  // Build a non-sequential path along row 0 -> col 5 with a gap: 1 -> 6 -> 1
+  ch.dungeon.cells[0][1].mark = 1;
+  ch.dungeon.cells[0][2].mark = 6; // breaks sequence unless wild!
+  ch.dungeon.cells[0][3].mark = 1;
+  ch.dungeon.cells[0][4].mark = 2;
+  ch.dungeon.cells[0][5].mark = 3;
+  ch.dungeon.cells[1][5].mark = 4;
+  ch.dungeon.cells[2][5].mark = 5;
+  ch.dungeon.cells[3][5].mark = 5;
+  ch.dungeon.cells[4][5].mark = 5;
+  assert.equal(evaluateDungeonPath(ch.dungeon).sequential, false);
+  assert.ok(getChalkTargets(ch).some((t) => t.r === 0 && t.c === 2));
+  ch = useRelic(ch, 'chalk', { r: 0, c: 2 });
+  assert.equal(ch.dungeon.cells[0][2].wild, true);
+  assert.equal(evaluateDungeonPath(ch.dungeon).sequential, true);
+
+  let we = createGame('sygrid_banished', 'capital_city');
+  we.relics.wyrm_egg.unlocked = true;
+  we.completedDungeons.drum_and_lyre = { sequential: true, xpEarned: 4 };
+  we = enterDungeon(we, 'caravans_end');
+  we = rollDice(we, seqRng([2, 1, 3]));
+  we = useRelic(we, 'wyrm_egg');
+  assert.equal(we.turn.pending[0]?.type, 'wyrm_egg');
+  assert.equal(we.turn.pending[0]?.remaining, 1);
+  const weTgts = getWyrmEggTargets(we);
+  assert.ok(weTgts.length > 0);
+  we = resolvePending(we, weTgts[0]);
+  assert.equal(we.dungeon.cells[weTgts[0].r][weTgts[0].c].free, true);
+  assert.equal(we.dungeon.cells[weTgts[0].r][weTgts[0].c].wild, true);
+});
+
+test('Batch 2 Monsters, Bosses & Traps: Echo Chamber, Maestro, Lightning Orb, Berserk Rats, Corrupt Dragon, Shallow Grave, Hin Vaka, Powderkeg, Faz Dinder, Arena Final Score, Sliding Wall, Poison Serpent + Koraviss, Twin Steadfast Dragons', () => {
+  // 1. Capital City: Echo Chamber chains directional marks; Stunning Bats reduce range on Good doubles; Maestro DMG = unique dice & Coin mitigates -2
+  let cc = createGame('flynn_red_glove', 'capital_city');
+  cc.goodDiceCount = 2;
+  cc.rangeBonus = 1; // base range 2 on Leather Gauntlet
+  cc = enterDungeon(cc, 'hidden_bazaar'); // Echo Chamber (0,3,'D') -> chains down column 3; Stunning Bats alive
+  cc = rollDice(cc, seqRng([3, 3, 2])); // Good natural doubles (3,3) -> Stunning Bats reduce range by 1!
+  assert.equal(getEffectiveWeaponRange(cc, HEROES.flynn_red_glove.weapons[0]), 1);
+  cc.dungeon.cells[0][4].mark = 3;
+  cc = activateDieOnCell(cc, 'g0', cc.selectedWeaponId, 0, 3); // < 4 triggers Echo Chamber Down!
+  assert.equal(cc.dungeon.cells[0][3].mark, 3);
+  assert.equal(cc.dungeon.cells[1][3].mark, 3);
+
+  let op = createGame('flynn_red_glove', 'capital_city');
+  op.items.coin = 1;
+  for (const d of REGIONS.capital_city.dungeons.filter((x) => !x.isBoss)) op.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  op = enterDungeon(op, 'opera_house');
+  op = rollDice(op, seqRng([1, 2, 5, 6])); // 4 unique dice -> Maestro DMG = 4
+  assert.equal(previewMonsterAttacks(op).attackers.find((a) => a.defId === 'the_maestro')?.dmg, 4);
+  op = resolveMonsterAttacks(op);
+  assert.equal(op.turn.pending[0]?.type, 'damage_mitigate');
+  assert.equal(op.turn.pending[0]?.maestroDmg, 4);
+  op = resolvePending(op, { type: 'maestro_coin' }); // Spend 1 Coin -> -2 Maestro DMG!
+  assert.equal(op.items.coin, 0);
+  assert.equal(op.turn.pending[0]?.maestroDmg, 2);
+
+  // 2. Stormshield: Berserk Rats (+1 DMG when Evil sum > Good sum), Lightning Orb rerolls on <5, Corrupt Dragon boosts traps to 5+
+  let ss = createGame('krete_kreeg_renowned', 'stormshield');
+  ss = enterDungeon(ss, 'mole_fancier'); // Berserk Rats (trigger 4+, base 1 DMG)
+  ss = rollDice(ss, seqRng([1, 4, 2])); // Evil sum 6 > Good sum 1 -> 2 DMG each!
+  const brAtk = previewMonsterAttacks(ss).attackers.filter((a) => a.defId === 'berserk_rats');
+  assert.equal(brAtk[0].dmg, 2);
+
+  let lo = createGame('krete_kreeg_renowned', 'stormshield');
+  lo = enterDungeon(lo, 'outer_ramparts'); // Lightning Orb at (2,0)
+  lo = rollDice(lo, seqRng([3, 2]));
+  lo.dungeon.cells[3][0].mark = 3;
+  lo = activateDieOnCell(lo, 'g0', lo.selectedWeaponId, 2, 0, {}, seqRng([6])); // < 5 rerolls to 6!
+  assert.equal(lo.dungeon.cells[2][0].mark, 6);
+
+  // 3. Hungry Isles: Shallow Grave blocks Evil Dice; Teracrab is 2x2; Hin Vaka requires unused 6 sacrifice
+  let hi = createGame('amador_woodward', 'the_hungry_isles');
+  hi = enterDungeon(hi, 'isolated_hut');
+  assert.equal(hi.dungeon.monsters[0].cells.length, 4); // 2x2 Teracrab!
+
+  let sg = createGame('amador_woodward', 'the_hungry_isles');
+  sg = enterDungeon(sg, 'tree_home'); // Shallow Grave at (2,5)
+  sg = rollDice(sg, seqRng([3, 3, 2]));
+  sg.dungeon.cells[2][4].mark = 3;
+  assert.equal(getValidTargets(sg, sg.selectedWeaponId, 3, { dieKind: 'good', dieId: 'g0' }).some((t) => t.r === 2 && t.c === 5), true);
+  assert.equal(getValidTargets(sg, sg.selectedWeaponId, 3, { dieKind: 'evil', dieId: 'e0' }).some((t) => t.r === 2 && t.c === 5), false);
+
+  let hv = createGame('amador_woodward', 'the_hungry_isles');
+  for (const d of REGIONS.the_hungry_isles.dungeons.filter((x) => !x.isBoss)) hv.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  hv = enterDungeon(hv, 'hungry_crypt'); // Hin Vaka at (4,5)
+  hv = rollDice(hv, seqRng([5, 2, 3, 6])); // e2 is 6!
+  hv = resolveMonsterAttacks(hv);
+  hv.dungeon.cells[4][3].mark = 5; // adjacent to (4,4) which is adjacent to Hin Vaka (4,5)
+  // Without another 6 -> cannot mark (4,4) with e2 itself; WITH e2=6 unused, g0(5) CAN mark (4,4) and sacrifices e2!
+  assert.equal(getValidTargets(hv, hv.selectedWeaponId, 6, { dieKind: 'evil', dieId: 'e2' }).some((t) => t.r === 4 && t.c === 4), false);
+  assert.equal(getValidTargets(hv, hv.selectedWeaponId, 5, { dieKind: 'good', dieId: 'g0' }).some((t) => t.r === 4 && t.c === 4), true);
+  hv = activateDieOnCell(hv, 'g0', hv.selectedWeaponId, 4, 4);
+  assert.equal(hv.dice.find((d) => d.id === 'e2').status, 'sacrificed');
+
+  // 4. Bakorio Province: Powderkeg (1 DMG on odd), Linemen Goblin (force_mark 1 diag), Arena Final Score (Even >= Odd -> +1 XP/even green, Odd > Even -> defeat)
+  let pk = createGame('zafinn_elemental', 'bakorio_province');
+  pk = enterDungeon(pk, 'stitchers_shop'); // Powderkeg at (2,3)
+  pk = rollDice(pk, seqRng([3, 2, 1]));
+  const pkHp0 = getHealthSummary(pk).remaining;
+  pk.dungeon.cells[2][2].mark = 3;
+  pk = activateDieOnCell(pk, 'g0', pk.selectedWeaponId, 2, 3); // odd 3 -> 1 DMG!
+  assert.equal(getHealthSummary(pk).remaining, pkHp0 - 1);
+
+  let ar = createGame('zafinn_elemental', 'bakorio_province');
+  for (const d of REGIONS.bakorio_province.dungeons.filter((x) => !x.isBoss)) ar.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  ar = enterDungeon(ar, 'arena_of_the_people');
+  assert.equal(ar.dungeon.finalScore, true);
+  // Defeat Faz Dinder and fill a sequential path from door (2,0) to chest (2,10) with even numbers on green spaces
+  for (const m of ar.dungeon.monsters) { m.hp = 0; m.defeated = true; }
+  ar = rollDice(ar, seqRng([2, 2, 2, 2]));
+  for (let c = 1; c <= 8; c++) {
+    if (ar.dungeon.cells[2][c].type === 'empty' || ar.dungeon.cells[2][c].type === 'trap') {
+      ar.dungeon.cells[2][c].mark = 2;
+    }
+  }
+  // Ensure continuous path around monster at (2,4): route (2,1)-(2,2)-(2,3)-(1,3)-(1,4)-(1,5)-(2,5)-(2,6)-(2,7)-(2,8) -> finish at (2,9)
+  ar.dungeon.cells[1][3].mark = 2;
+  ar.dungeon.cells[1][4].mark = 2;
+  ar.dungeon.cells[1][5].mark = 2;
+  ar.dungeon.cells[2][4].mark = null;
+  // Verify defeat when Odd green spaces outnumber Even green spaces
+  const arOdd = structuredClone(ar);
+  for (let r = 0; r < arOdd.dungeon.height; r++) {
+    for (let c = 0; c < arOdd.dungeon.width; c++) {
+      if (arOdd.dungeon.cells[r][c].green) arOdd.dungeon.cells[r][c].mark = 3; // odd!
+    }
+  }
+  const arLost = activateDieOnCell(arOdd, 'g0', arOdd.selectedWeaponId, 2, 9);
+  assert.equal(arLost.phase, 'defeat');
+
+  // Verify victory & bonus XP when Even green spaces >= Odd green spaces
+  const arEven = structuredClone(ar);
+  for (let r = 0; r < arEven.dungeon.height; r++) {
+    for (let c = 0; c < arEven.dungeon.width; c++) {
+      if (arEven.dungeon.cells[r][c].green) arEven.dungeon.cells[r][c].mark = 2; // even!
+    }
+  }
+  const arWon = activateDieOnCell(arEven, 'g0', arEven.selectedWeaponId, 2, 9);
+  assert.equal(arWon.phase, 'victory');
+  assert.ok(arWon.xp >= 7, 'Should include +1 XP per even green space');
+
+  // 5. Lariss: Sliding Wall turns adjacent open space into X wall; Poison Serpent poisons unearned + & boosts Koraviss DMG
+  let lr = createGame('sygrid_banished', 'lariss');
+  lr = enterDungeon(lr, 'portal_guild'); // Sliding Wall at (1,2), open empty cell at (1,1)
+  lr = rollDice(lr, seqRng([2, 1, 3]));
+  lr.dungeon.cells[1][3].mark = 2;
+  lr = activateDieOnCell(lr, 'g0', lr.selectedWeaponId, 1, 2); // < 4 triggers sliding_wall!
+  assert.equal(lr.turn.pending[0]?.type, 'sliding_wall');
+  lr = resolvePending(lr, { r: 1, c: 1 });
+  assert.equal(lr.dungeon.cells[1][1].type, 'wall');
+  assert.equal(lr.dungeon.cells[1][1].slidWall, true);
+
+  let ps = createGame('sygrid_banished', 'lariss');
+  ps = enterDungeon(ps, 'gheriks_stage'); // 2 Poison Serpents (4+, 1 DMG)
+  ps = rollDice(ps, seqRng([2, 5, 1]));
+  ps = resolveMonsterAttacks(ps);
+  assert.equal(ps.poisonedHpCount, 2);
+  ps.phase = 'select_dungeon';
+  ps.dungeon = null;
+  for (const d of REGIONS.lariss.dungeons.filter((x) => !x.isBoss)) ps.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  ps = enterDungeon(ps, 'stronghold_of_the_serpent_lord'); // Koraviss base 2 DMG + 2 poisoned = 4 DMG
+  ps = rollDice(ps, seqRng([2, 5, 1, 3]));
+  assert.equal(previewMonsterAttacks(ps).attackers.find((a) => a.defId === 'koraviss')?.dmg, 4);
+
+  // 6. Filgan Forest: Twin 2x2 Steadfast Dragons in Oldwood Palace
+  let ff = createGame('gloria_daredevil', 'filgan_forest');
+  for (const d of REGIONS.filgan_forest.dungeons.filter((x) => !x.isBoss)) ff.completedDungeons[d.id] = { sequential: true, xpEarned: 4 };
+  ff = enterDungeon(ff, 'oldwood_palace');
+  const dragons = ff.dungeon.monsters.filter((m) => m.defId === 'steadfast_dragons');
+  assert.equal(dragons.length, 2);
+  assert.equal(dragons[0].cells.length, 4);
+  assert.equal(dragons[1].cells.length, 4);
+});
+
 
 
