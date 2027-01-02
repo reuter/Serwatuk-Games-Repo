@@ -282,7 +282,7 @@ h1, h2, h3, h4 {
   gap: 8px;
 }
 @media (min-width: 640px) {
-  .matchup-pair { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .matchup-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 }
 .matchup-side {
   display: flex;
@@ -346,8 +346,19 @@ h1, h2, h3, h4 {
   grid-template-columns: 1fr;
   gap: 14px;
 }
+.setup-grid > .sheet + .sheet {
+  margin-top: 0;
+}
 @media (min-width: 840px) {
-  .setup-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+  .setup-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .setup-pane {
+    display: flex;
+    flex-direction: column;
+    height: clamp(500px, 68dvh, 650px);
+  }
 }
 @media (max-width: 839px) {
   .setup-pane.mobile-hidden { display: none; }
@@ -396,10 +407,18 @@ h1, h2, h3, h4 {
 .pick-scroll {
   display: grid;
   grid-template-columns: 1fr;
+  align-content: start;
   gap: 7px;
   max-height: 470px;
   overflow-y: auto;
   padding-right: 3px;
+}
+@media (min-width: 840px) {
+  .setup-pane .pick-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+  }
 }
 @media (max-width: 839px) {
   .pick-scroll { max-height: none; overflow-y: visible; padding-right: 0; }
